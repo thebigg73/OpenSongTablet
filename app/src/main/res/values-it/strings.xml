@@ -30,7 +30,7 @@
     <string name="actionbar_info">Modifica l\'aspetto delle informazioni nella barra delle azioni</string>
     <string name="actionbar_left">Barra delle azioni sinistra</string>
     <string name="actionbar_minimise">Minimizza le icone della barra delle azioni</string>
-    <string name="actionbar_minimise_info">Sposta le icone non essenziali nel menu di overflow per lasciare più spazio al titolo della brano</string>
+    <string name="actionbar_minimise_info">Sposta le icone non essenziali nel menu di overflow per lasciare più spazio al titolo del brano</string>
     <string name="actionbar_right">Barra delle azioni destra</string>
     <string name="actions">Azioni</string>
     <string name="actions_current_song">Azioni per il brano corrente</string>
@@ -249,7 +249,7 @@
     <string name="church">Chiesa</string>
     <string name="clear">Chiaro</string>
     <string name="client">Cliente</string>
-    <string name="clipboard_info">Quando trovi i testi/accordi del brano che desideri importare, evidenziali e tocca sull\'opzione Copia negli appunti.</string>
+    <string name="clipboard_info">Quando trovi i testi/accordi del brano che desideri importare, evidenziali e tocca l\'opzione Copia negli appunti.</string>
     <string name="clock">Orologio</string>
     <string name="close">Chiudi</string>
     <string name="code">Codice</string>
@@ -409,7 +409,7 @@
     <string name="drum_sequencer">Sequencer di batteria</string>
     <string name="drum_sequencer_info">Crea, modifica e assegna tracce di batteria ai brani</string>
     <string name="drum_sequencer_info1">Tocca il ritmo per scorrere diverse velocità</string>
-    <string name="drum_sequencer_info2">Tiene premuto per cancellare un battito</string>
+    <string name="drum_sequencer_info2">Tieni premuto per cancellare un battito</string>
     <string name="drum_snare">Trappola</string>
     <string name="drum_splash">Schizzi</string>
     <string name="drum_stick">Bastone</string>
@@ -418,8 +418,8 @@
     <string name="drum_tom_mid">Tom medio</string>
     <string name="drummer">batterista</string>
     <string name="drummer_assign">Assegnare</string>
-    <string name="drummer_assign_error">Prima di assegnare un batterista a una brano, è necessario salvare prima il file del batterista</string>
-    <string name="drummer_assign_info">Assegna questo batterista alla brano corrente</string>
+    <string name="drummer_assign_error">Prima di assegnare un batterista a un brano, è necessario salvare prima il file del batterista</string>
+    <string name="drummer_assign_info">Assegna questo batterista al brano corrente</string>
     <string name="drummer_fill">Riempimento del batterista</string>
     <string name="drummer_kit">Kit per batteria</string>
     <string name="drummer_main">Battito principale</string>
@@ -567,7 +567,7 @@
     <string name="hex_color_code">Codice colore esadecimale</string>
     <string name="hide">Nascondi</string>
     <string name="hide_inline_midi">Nascondi il MIDI in linea</string>
-    <string name="hide_inline_midi_info">Nascondi eventuali messaggi MIDI incorporati nel testo della brano (altrimenti verranno visualizzati come commenti).</string>
+    <string name="hide_inline_midi_info">Nascondi eventuali messaggi MIDI incorporati nel testo del brano (altrimenti verranno visualizzati come commenti).</string>
     <string name="highligher_drag">Utilizzare questo pulsante per spostare la casella degli strumenti</string>
     <string name="highligher_tool_current">Visualizza lo strumento evidenziatore attivo.  Tocca per modificare lo strumento/impostazioni</string>
     <string name="highlight">Evidenziatore</string>
@@ -642,7 +642,7 @@
     <string name="initialising">Inizializzazione</string>
     <string name="inline">In linea</string>
     <string name="inline_midi">Comandi MIDI in linea</string>
-    <string name="inline_midi_info">Comandi MIDI che possono essere attivati toccando su una sezione del brano</string>
+    <string name="inline_midi_info">Comandi MIDI che possono essere attivati toccando una sezione del brano</string>
     <string name="inline_search">Ricerca inline</string>
     <string name="inline_search_info">Cerca ed estrai contenuti direttamente nell\'app</string>
     <string name="inline_set_move_to_next">Passa all\'elemento successivo della scaletta</string>
@@ -668,7 +668,7 @@
     <string name="key_original">Tonalità originale</string>
     <string name="key_original_transpose">Ritrasporre il brano alla tonalità originale</string>
     <string name="keyboard_smart_ribbon">Barra multifunzione intelligente della tastiera</string>
-    <string name="keyboard_smart_ribbon_info">Durante la modifica del testo di una brano, la barra multifunzione intelligente viene visualizzata sopra la tastiera virtuale e offre scorciatoie per aggiungere diverse sezioni al testo. Se è stata impostata anche una tonalità, verranno mostrati anche gli accordi più comuni.</string>
+    <string name="keyboard_smart_ribbon_info">Durante la modifica del testo di un brano, la barra multifunzione intelligente viene visualizzata sopra la tastiera virtuale e offre scorciatoie per aggiungere diverse sezioni al testo. Se è stata impostata anche una tonalità, verranno mostrati anche gli accordi più comuni.</string>
     <string name="keyword">Parola chiave</string>
     <string name="kit_kick">Calcio</string>
     <string name="kit_snare">Trappola</string>
@@ -975,7 +975,7 @@
     <string name="pedal_scroll_before_move">Scorre lo schermo prima di passare al brano successivo/precedente</string>
     <string name="pedal_scroll_before_move_info">Consente ai pulsanti dei pedali impostati per passare al brano successivo/precedente, di funzionare anche come pulsanti di scorrimento</string>
     <string name="pedal_test">Testare il pedale collegato</string>
-    <string name="pedal_test_info">Per testare un pedale collegato, premere il pulsante sul pedale.  Verrà visualizzato il codice inviato.  Tiene premuto un pulsante del pedale per consentire all\'app di provare a identificare la modalità di pressione prolungata consigliata da utilizzare (se disponibile).</string>
+    <string name="pedal_test_info">Per testare un pedale collegato, premere il pulsante sul pedale.  Verrà visualizzato il codice inviato.  Tieni premuto un pulsante del pedale per consentire all\'app di provare a identificare la modalità di pressione prolungata consigliata da utilizzare (se disponibile).</string>
     <string name="pedal_up">Pedale su (rilasciato)</string>
     <string name="pedal_waiting">In attesa della pressione del pulsante del pedale….</string>
     <string name="pedal_waiting_ended">Non è stata rilevata alcuna pressione del pulsante del pedale</string>
@@ -1235,7 +1235,7 @@
     <string name="song_notes">Note adesive del brano</string>
     <string name="song_notes_edit">Modifica le note adesive del brano</string>
     <string name="song_sections">Sezioni del brano</string>
-    <string name="song_sections_info">Le sezioni trovate nel contenuto dei tuoi brani sono visualizzate di seguito. Tocca i pulsanti per aggiungere all\'ordine di presentazione.</string>
+    <string name="song_sections_info">Le sezioni trovate nel contenuto dei tuoi brani sono visualizzate di seguito. Tocca i pulsanti per aggiungerle all\'ordine di presentazione.</string>
     <string name="song_sections_project">Tocca una sezione del brano per inviarla ai dispositivi collegati</string>
     <string name="song_select_warning">Il sito SongSelect richiede un account valido.  È necessario utilizzare il pulsante di download all\'interno della pagina interessata per scaricare il brano ricercato.  Il file verrà quindi salvato nella cartella OpenSong/Songs/.</string>
     <string name="song_select_warning_more">A causa delle restrizioni di SongSelect, ora dovrai scaricare manualmente il file del brano e importarlo nell\'app. Dopo aver scaricato il file, verrai reindirizzato a questa pagina e potrai toccare il pulsante "Importa download" per importare il file scaricato in OpenSongApp.</string>
@@ -1435,7 +1435,7 @@
     <string name="tap_tempo">Tocca più volte per impostare il tempo</string>
     <string name="tempo">Tempo</string>
     <string name="temporary_database">Database temporaneo</string>
-    <string name="temporary_database_info">Questo database viene creato all\'avvio dell\'app e quando i brani vengono indicizzati.  Questo è costruito estraendo le informazioni dai file dei brani OpenSong e dalle informazioni corrispondenti presenti nel database persistente relativamente ai files PDF/immagine trovati nella cartella dei brani</string>
+    <string name="temporary_database_info">Questo database viene creato all\'avvio dell\'app e quando i brani vengono indicizzati.  Questo è costruito estraendo le informazioni dai file dei brani OpenSong e dalle informazioni corrispondenti presenti nel database persistente relativamente ai file PDF/immagine trovati nella cartella dei brani</string>
     <string name="text">Testo</string>
     <string name="text_as_message">Testo come contenuto del messaggio</string>
     <string name="text_as_message_info">Quando si esportano più file in alcune app (ad esempio WhatsApp), l\'app a volte si interrompe dopo aver ricevuto un messaggio di testo e i file non sono inclusi.  Puoi disattivare questa opzione e forzare l\'app ricevente a gestire i file anziché solo il messaggio.</string>
