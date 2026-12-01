@@ -562,4 +562,8 @@ public class ABCNotation {
     public boolean getPopupPlayingMidi() {
         return popupPlayingMidi;
     }
+
+    public ABCPopup getAbcPopup() {
+        return abcPopup;
+    }
 }

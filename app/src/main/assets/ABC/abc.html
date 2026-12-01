@@ -126,6 +126,14 @@
         var padding = 4;
         var isPopup = false;
 
+        // To avoid scrolling triggering taps
+        var downX = 0;
+        var downY = 0;
+        var downT = 0;
+        var moved = false;
+        var playNoteOnTap = true;
+
+
         // ---- Tap a note on the score: sound it, and move playback to that point ----
         var noteInfo = {};            // ABC text position (startChar) -> { ms, midiPitches }
         var noteInfoFor = null;       // the tune the map was built for
@@ -256,6 +264,7 @@
             beatSubdivisions: 2,
             onReady: function() {},
             onStart: function() {
+                notifyMidiPlaying(true);
                 var svg = document.querySelector("#paper svg");
                 if (!svg) return;
                 var old = svg.querySelector(".abcjs-cursor");
@@ -300,6 +309,7 @@
                 }
             },
             onFinished: function() {
+                notifyMidiPlaying(false);
                 clearPlayingHighlight();
                 var cursor = document.querySelector("#paper svg .abcjs-cursor");
                 if (cursor) {
@@ -545,7 +555,9 @@
         }
 
         function scoreClickListener(abcelem, tuneNumber, classes, analysis, drag, mouseEvent) {
-            if (!isPopup || !showTransport || !visualObj || !abcelem) return;
+
+            // Don't play if we scrolled
+            if (!isPopup || !showTransport || !visualObj || !abcelem || moved) return;
             if (noteInfoFor !== visualObj) buildNoteInfo(visualObj);
             var info = noteInfo[abcelem.startChar];
             if (!info) return;                                   // bar line, title, etc.
@@ -581,8 +593,59 @@
             }
         }
 
+        function teardownAudio() {
+            notifyMidiPlaying(false);
+            try {
+                if (synthControl) {
+                    if (typeof synthControl.stop === "function") {
+                        synthControl.stop();
+                    } else if (typeof synthControl.pause === "function") {
+                        synthControl.pause();
+                    }
+                }
+            } catch (e) {}
+
+            clearPlayingHighlight();
+            var cursor = document.querySelector("#paper svg .abcjs-cursor");
+            if (cursor) cursor.remove();
+
+            try {
+                if (ABCJS && ABCJS.synth && typeof ABCJS.synth.stopAll === "function") {
+                    ABCJS.synth.stopAll();
+                }
+            } catch (e) {}
+
+            if (audioContext) {
+                try {
+                    audioContext.close();
+                } catch (e) {}
+                audioContext = null;
+            }
+
+            synthControl = null;
+            lastAudioTune = null;
+        }
+
+        function notifyMidiPlaying(playing) {
+            try {
+                if (window.AndroidApp && typeof window.AndroidApp.isPlayingMidi === "function") {
+                    window.AndroidApp.isPlayingMidi(!!playing);
+                }
+            } catch (e) {}
+        }
+
         window.addEventListener('DOMContentLoaded', function() {
             preloadSoundFont();
+
+            var paper = document.getElementById("paper");
+            paper.addEventListener("pointerdown", e => {
+                downX = e.clientX;
+                downY = e.clientY;
+                downT =  Date.now();
+                moved = false; });
+            paper.addEventListener("pointermove", e => {
+                if (Math.hypot(e.clientX - downX, e.clientY -  downY) > 10) moved = true; });
+            paper.addEventListener("pointercancel", () => { moved = true; }); // the WebView took over to scroll
         });
     </script>
 </head>

@@ -94,9 +94,25 @@ public class ABCPopup {
 
             // Deal with the moveable element (from the top bar)
             setupDrag();
+
+            popupWindow.setOnDismissListener(this::tearDownAudio);
         }
     }
 
+    public void cancelAutohide() {
+        handler.removeCallbacks(autoCloseScoreRunnable);
+    }
+
+    private void tearDownAudio() {
+        handler.removeCallbacks(autoCloseScoreRunnable);
+        mainActivityInterface.getAbcNotation().setPopupPlayingMidi(false);
+        if (inlineAbcWebView != null) {
+            inlineAbcWebView.post(() -> {
+                inlineAbcWebView.evaluateJavascript("javascript:teardownAudio();", null);
+                inlineAbcWebView.loadUrl("about:blank");
+            });
+        }
+    }
     @SuppressLint("SetJavaScriptEnabled")
     @SuppressWarnings("deprecation")
     private void setupViews() {
@@ -184,7 +200,10 @@ public class ABCPopup {
     }
 
     private void setListeners() {
-        closeButton.setOnClickListener(v -> popupWindow.dismiss());
+        closeButton.setOnClickListener(v -> {
+            tearDownAudio();
+            popupWindow.dismiss();
+        });
     }
 
     private void getPositionAndSize() {
@@ -237,7 +256,7 @@ public class ABCPopup {
 
     private void dealWithAutohide() {
         Handler handler = new Handler(Looper.getMainLooper());
-        long displayTime = mainActivityInterface.getPreferences().getMyPreferenceInt("timeToDisplaySticky",0) * 1000L;
+        long displayTime = mainActivityInterface.getPreferences().getMyPreferenceInt("timeToDisplayScore",0) * 1000L;
         if (displayTime>0) {
             try {
                 handler.postDelayed(autoCloseScoreRunnable, displayTime);
@@ -261,4 +280,5 @@ public class ABCPopup {
             }
         });
     }
+
 }
