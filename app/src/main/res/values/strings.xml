@@ -1948,4 +1948,8 @@
     <string name="zefania" translatable="false">Zefania</string>
     <string name="zone">Zone</string>
     <string name="zoom_level">Zoom level</string>
+    <string name="sticky_note_add">Add sticky note</string>
+    <string name="sync_server_changed">The server has changed since it was last checked. The comparison has been refreshed. Please check and try again.</string>
+    <string name="sync_sets_other_songs_title">Songs outside the shared folder</string>
+    <string name="sync_sets_other_songs_warning">These sets use songs that aren\'t in the shared folder (the number of songs is shown in brackets). OpenSongApp will still find them on devices that have them, but other apps such as JustChords will show them as missing.</string>
 </resources>
