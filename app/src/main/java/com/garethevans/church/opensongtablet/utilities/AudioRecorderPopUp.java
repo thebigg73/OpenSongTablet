@@ -40,7 +40,7 @@ public class AudioRecorderPopUp {
     private final Context c;
     private final MainActivityInterface mainActivityInterface;
     private final int posX, posY, colorInactive, colorActive;
-    private final Drawable recordStart, recordStop;
+    private final Drawable recordStart, recordStop, previewPlay, deleteIcon;
     private final float recordingAlpha;
     private final MediaPlayer mediaPlayer = new MediaPlayer();
     private PopupWindow popupWindow;
@@ -72,6 +72,8 @@ public class AudioRecorderPopUp {
         posY = (int) ((float) mainActivityInterface.getToolbar().getActionBarHeight(mainActivityInterface.needActionBar()) * 1.2f);
         recordStart = ContextCompat.getDrawable(c, R.drawable.record);
         recordStop = ContextCompat.getDrawable(c, R.drawable.stop);
+        previewPlay = ContextCompat.getDrawable(c, R.drawable.play);
+        deleteIcon = ContextCompat.getDrawable(c, R.drawable.delete);
         colorInactive = mainActivityInterface.getPalette().secondaryVariant;
         colorActive = mainActivityInterface.getPalette().errorColor;
         float pageButtonAlpha = mainActivityInterface.getMyThemeColors().getPageButtonAlpha();
@@ -213,7 +215,7 @@ public class AudioRecorderPopUp {
                 if (!mediaPlayerIsPrepared && !isPlaying) {
                     prepareMediaPlayer();
                 } else {
-                    if (isPlaying) {
+                    if (!isPlaying) {
                         startMediaPlayer();
                     } else {
                         stopMediaPlayer();
@@ -222,6 +224,7 @@ public class AudioRecorderPopUp {
             }
         });
         deleteButton.setOnClickListener(view -> {
+            changeDeleteButtonIcon(deleteIcon);
             if (tempFilename != null) {
                 if (tempFilename.delete()) {
                     dealWithAudioLayout.setVisibility(View.GONE);
@@ -247,6 +250,7 @@ public class AudioRecorderPopUp {
                 new int[]{colorActive}
         ));
         floatWindow.setAlpha(recordingAlpha);
+        changeDeleteButtonIcon(deleteIcon);
     }
     private void stopRecording() {
         stopMediaRecorder();
@@ -261,6 +265,7 @@ public class AudioRecorderPopUp {
 
         recordButton.setVisibility(View.GONE);
         dealWithAudioLayout.setVisibility(View.VISIBLE);
+        changeDeleteButtonIcon(deleteIcon);
     }
     private void stopMediaRecorder() {
         if (mediaRecorder!=null) {
@@ -326,8 +331,10 @@ public class AudioRecorderPopUp {
                 showMessage(success_string);
                 // Now show the link button
                 linkButtonLayout.setVisibility(View.VISIBLE);
+                changeDeleteButtonIcon(recordStart);
             } else {
                 showMessage(error_string);
+                changeDeleteButtonIcon(deleteIcon);
             }
         }
     }
@@ -358,6 +365,14 @@ public class AudioRecorderPopUp {
         mediaRecorder = null;
     }
 
+    private void changeDeleteButtonIcon(Drawable drawable) {
+        deleteButton.post(() -> {
+            if (deleteButton!=null) {
+                deleteButton.setImageDrawable(drawable);
+            }
+        });
+    }
+
     // The mediaPlayer (to start and stop the preview playback properly)
     private void prepareMediaPlayer() {
         try {
@@ -380,21 +395,24 @@ public class AudioRecorderPopUp {
         try {
             if (mediaPlayerIsPrepared && (!isPlaying || !mediaPlayer.isPlaying())) {
                 mediaPlayer.start();
+                previewButton.setImageDrawable(recordStop);
+                isPlaying = true;
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
-        isPlaying = true;
     }
     private void stopMediaPlayer() {
         try {
             if (isPlaying || mediaPlayer.isPlaying()) {
-                mediaPlayer.stop();
+                mediaPlayer.pause();
+                mediaPlayer.seekTo(0);
+                previewButton.setImageDrawable(previewPlay);
+                isPlaying = false;
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
-        isPlaying = false;
     }
     private void resetMediaPlayer() {
         if (!isPlaying) {
