@@ -35,7 +35,7 @@ public class AudioPlayerPopUp {
     private int posX, posY;
     private final float pageButtonAlpha, playingAlpha;
     private boolean isPlaying = false, isPaused = false, mediaPlayerIsPrepared = false,
-            isDragging = false, playingBeforeDrag = false, minimised = false;
+            isDragging = false, playingBeforeDrag = false, minimised = false, isReleased = false;;
     private PopupWindow popupWindow;
     private FloatWindow floatWindow;
     private MyFloatingActionButton closeButton, minimiseButton, playPauseButton, stopButton;
@@ -193,7 +193,9 @@ public class AudioPlayerPopUp {
             public void onStartTrackingTouch(@NonNull Slider slider) {
                 isDragging = true;
                 playingBeforeDrag = isPlaying;
-                pauseAudio();
+                if (!isPaused && isPlaying) {
+                    pauseAudio();
+                }
             }
 
             @Override
@@ -218,7 +220,7 @@ public class AudioPlayerPopUp {
 
     private void setupTimers() {
         // If we are playing, we need to start the timer service
-        if (isPlaying) {
+        if (isPlaying && mediaPlayerIsPrepared) {
             scheduledExecutorService = Executors.newSingleThreadScheduledExecutor();
             runnable = () -> {
                 // Update the seekbar to match the mediaPlayer position
@@ -242,20 +244,23 @@ public class AudioPlayerPopUp {
 
     private void setUpMediaPlayer() {
         mediaPlayer.setOnPreparedListener(mediaPlayer -> {
+            mediaPlayerIsPrepared = true;
             if (seekBar!=null) {
                 songDuration = Math.round(mediaPlayer.getDuration()/1000f);
                 songTime = mainActivityInterface.getTimeTools().getMinsSecsFromSecs(songDuration);
                 seekBar.setValueTo(songDuration);
                 updateTime();
                 mediaPlayer.seekTo(0);
+                checkButtonsAndViews();
                 setEnabled(true);
             }
         });
         mediaPlayer.setOnCompletionListener(mediaPlayer -> {
             if (seekBar!=null) {
                 isPlaying = false;
-                isPaused = false;
-                seekBar.setValue(seekBar.getValueTo());
+                isPaused = true;
+                seekBar.setValue(0);
+                checkButtonsAndViews();
                 updateTime();
             }
         });
@@ -271,11 +276,15 @@ public class AudioPlayerPopUp {
     }
 
     private void updateTime() {
-        int[] current = mainActivityInterface.getTimeTools().getMinsSecsFromSecs(Math.round(mediaPlayer.getCurrentPosition()/1000f));
-        seekBar.setHint(String.format(Locale.getDefault(),"%02d", current[0]) + ":" +
-                String.format(Locale.getDefault(),"%02d", current[1]) + " / " +
-                String.format(Locale.getDefault(),"%02d", songTime[0]) + ":" +
-                String.format(Locale.getDefault(),"%02d", songTime[1]));
+        if (mediaPlayerIsPrepared && !isReleased) {
+            int[] current = mainActivityInterface.getTimeTools().getMinsSecsFromSecs(Math.round(mediaPlayer.getCurrentPosition() / 1000f));
+            if (seekBar!=null && songTime!=null) {
+                seekBar.setHint(String.format(Locale.getDefault(), "%02d", current[0]) + ":" +
+                        String.format(Locale.getDefault(), "%02d", current[1]) + " / " +
+                        String.format(Locale.getDefault(), "%02d", songTime[0]) + ":" +
+                        String.format(Locale.getDefault(), "%02d", songTime[1]));
+            }
+        }
     }
 
     private void setEnabled(boolean enabled) {
@@ -286,7 +295,7 @@ public class AudioPlayerPopUp {
 
     private void seekAudio() {
         // Move the mediaPlayer to the correct position
-        if (!isPlaying) {
+        if (!isPlaying && mediaPlayerIsPrepared) {
             try {
                 int valueRequested = Math.round(seekBar.getValue() * 1000f);
                 if (valueRequested>mediaPlayer.getDuration()) {
@@ -301,56 +310,66 @@ public class AudioPlayerPopUp {
 
     private void playAudio() {
         // Play the audio
-        try {
-            mediaPlayer.start();
-            isPlaying = true;
-            isPaused = false;
-        } catch (Exception e) {
-            e.printStackTrace();
-            isPlaying = false;
-            isPaused = false;
+        if (mediaPlayerIsPrepared) {
+            try {
+                mediaPlayer.start();
+                isPlaying = true;
+                isPaused = false;
+            } catch (Exception e) {
+                e.printStackTrace();
+                isPlaying = false;
+                isPaused = false;
+            }
         }
-        playPauseButton.setImageDrawable(isPlaying ? pauseDrawable : playDrawable);
-        floatWindow.setAlpha(isPlaying ? playingAlpha : pageButtonAlpha);
-
+        checkButtonsAndViews();
         setupTimers();
     }
 
     private void pauseAudio() {
-        if (isPaused) {
-            isPaused = false;
-            playAudio();
-        } else if (isPlaying) {
-            isPlaying = false;
-            try {
-                mediaPlayer.pause();
-                isPaused = true;
-            } catch (Exception e) {
-                e.printStackTrace();
+        if (mediaPlayerIsPrepared) {
+            if (isPaused) {
                 isPaused = false;
+                playAudio();
+            } else if (isPlaying) {
+                isPlaying = false;
+                try {
+                    mediaPlayer.pause();
+                    isPaused = true;
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    isPaused = false;
+                }
             }
         }
-        playPauseButton.setImageDrawable(isPlaying ? pauseDrawable : playDrawable);
-        floatWindow.setAlpha(isPlaying ? playingAlpha : pageButtonAlpha);
-
+        checkButtonsAndViews();
         setupTimers();
     }
 
     private void stopAudio() {
-        isPlaying = false;
-        isPaused = false;
-        try {
-            mediaPlayer.seekTo(0);
-            mediaPlayer.pause();
-            seekBar.setValue(0);
+        if (mediaPlayerIsPrepared) {
+            try {
+                if (isPlaying && !isPaused) {
+                    mediaPlayer.pause();
+                }
 
-        } catch (Exception e) {
-            e.printStackTrace();
+                mediaPlayer.seekTo(0);
+                seekBar.setValue(0);
+                isPlaying = false;
+                isPaused = true;
+
+                checkButtonsAndViews();
+
+                setupTimers();
+
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         }
-        playPauseButton.setImageDrawable(playDrawable);
-        floatWindow.setAlpha(pageButtonAlpha);
+    }
 
-        setupTimers();
+    private void checkButtonsAndViews() {
+        playPauseButton.setImageDrawable(isPlaying ? pauseDrawable : playDrawable);
+        floatWindow.setAlpha(isPlaying ? playingAlpha : pageButtonAlpha);
     }
 
     private void minimiseAction() {
@@ -364,29 +383,51 @@ public class AudioPlayerPopUp {
     }
 
     private void releaseMediaPlayer() {
-        if (!isPlaying) {
-            try {
-                mediaPlayer.release();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
+        try {
+            mediaPlayer.reset();
+            mediaPlayer.release();
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 
     // Close down the popup and completely stop and release all resources
     public void destroyPopup() {
         try {
-            stopAudio();
+            isReleased = true;
+            mediaPlayerIsPrepared = false;
+            isPlaying = false;
+            isPaused = false;
+
+            if (scheduledExecutorService != null) {
+                scheduledExecutorService.shutdownNow();
+                scheduledExecutorService = null;
+            }
+
+            mediaPlayer.setOnCompletionListener(null);
+            mediaPlayer.setOnPreparedListener(null);
+            mediaPlayer.setOnErrorListener(null);
+            mediaPlayer.setOnSeekCompleteListener(null);
+            mediaPlayer.setOnBufferingUpdateListener(null);
+            mediaPlayer.setOnInfoListener(null);
+
             releaseMediaPlayer();
+
             closeButton = null;
             floatWindow = null;
             seekBar = null;
             playPauseButton = null;
             stopButton = null;
             minimiseButton = null;
+            playContent = null;
+
             if (popupWindow != null) {
-                popupWindow.dismiss();
+                PopupWindow pw = popupWindow;
                 popupWindow = null;
+                pw.setOnDismissListener(null);
+                if (pw.isShowing()) {
+                    pw.dismiss();
+                }
             }
             mainActivityInterface.removeAudioPlayerPopUp();
         } catch (Exception e) {
