@@ -13,6 +13,8 @@
     <string name="abc_not_available">ABC notation view not allowed here</string>
     <string name="abc_popup_width">Popup width</string>
     <string name="abc_popup_width_info">The width of the popup window as a percentage of the screen width</string>
+    <string name="abc_show_transport">Popup transport controls</string>
+    <string name="abc_show_transport_info">Include MIDI playback controls on the ABC popup window</string>
     <string name="abc_transpose_to_song">Auto transpose to song key</string>
     <string name="abc_transpose_to_song_info">If a key is set in the song and in the abc notation, the app will try to adjust the output of the abc notation to match the song key.</string>
     <string name="about">About</string>
@@ -107,8 +109,11 @@
     <string name="background">Background</string>
     <string name="backing">Backing</string>
     <string name="backup">Backup</string>
+    <string name="backup_complete">Backup complete</string>
+    <string name="backup_error">the backup is INCOMPLETE (see the crash log).</string>
     <string name="backup_highlighter">Include highlighter notes</string>
     <string name="backup_import">Import OpenSongApp backup</string>
+    <string name="backup_incomplete">Backup finished, but some items could not be added</string>
     <string name="backup_info">OpenSongApp Backup file</string>
     <string name="backup_now">Create a backup now</string>
     <string name="backup_osb">Create a backup of OpenSongApp songs (*.osb)</string>
@@ -612,7 +617,10 @@
     <string name="filter_songs">Filter the list of songs shown</string>
     <string name="filtering">Filtering</string>
     <string name="filters">Filters</string>
+    <string name="find_and_replace">Find and replace</string>
     <string name="find_existing">Find previous installation locations for OpenSong files</string>
+    <string name="find_next">Find Next</string>
+    <string name="find_what">Find what</string>
     <string name="finger">Finger</string>
     <string name="fingering">Fingering</string>
     <string name="first_run">Either this is your first time running the app, or something has changed. Due to Android permissions, we need you to set your desired storage location for the app to store its files.</string>
@@ -654,6 +662,7 @@
     <string name="github" translatable="false">GitHub</string>
     <string name="github_description">Contribute to app development</string>
     <string name="global">Global</string>
+    <string name="gp2abc_extract">Extract from file (.gp, .gpx, .xml, .mxl)</string>
     <string name="grace_time">Allow song grace time</string>
     <string name="grace_time_info">This allows you to browse songs quickly and only sends information to other connected devices after a grace time period of 2s.</string>
     <string name="green">Green</string>
@@ -775,40 +784,40 @@
     <string name="key">Key</string>
     <array name="key_choice" translatable="false">
     <item/>
-        <item>A#</item>
-        <item>A#m</item>
         <item>A</item>
-        <item>Ab</item>
-        <item>Abm</item>
-        <item>Am</item>
-        <item>B</item>
+        <item>A#</item>
         <item>Bb</item>
+        <item>B</item>
+        <item>C</item>
+        <item>C#</item>
+        <item>Db</item>
+        <item>D</item>
+        <item>D#</item>
+        <item>Eb</item>
+        <item>E</item>
+        <item>F</item>
+        <item>F#</item>
+        <item>Gb</item>
+        <item>G</item>
+        <item>G#</item>
+        <item>Ab</item>
+        <item>Am</item>
+        <item>A#m</item>
         <item>Bbm</item>
         <item>Bm</item>
-        <item>C#</item>
-        <item>C#m</item>
-        <item>C</item>
         <item>Cm</item>
-        <item>D#</item>
-        <item>D#m</item>
-        <item>D</item>
-        <item>Db</item>
+        <item>C#m</item>
         <item>Dbm</item>
         <item>Dm</item>
-        <item>E</item>
-        <item>Eb</item>
+        <item>D#m</item>
         <item>Ebm</item>
         <item>Em</item>
-        <item>F#</item>
-        <item>F#m</item>
-        <item>F</item>
         <item>Fm</item>
-        <item>G#</item>
-        <item>G#m</item>
-        <item>G</item>
-        <item>Gb</item>
+        <item>F#m</item>
         <item>Gbm</item>
         <item>Gm</item>
+        <item>G#m</item>
+        <item>Abm</item>
     </array>
     <string name="key_original">Original key</string>
     <string name="key_original_transpose">Transpose the song back to the original key</string>
@@ -861,6 +870,8 @@
     <string name="link_search_document">Select a document on your device. If you want to allow synchronising across devices, this file should be saved somewhere inside your OpenSong folder.</string>
     <string name="link_search_web">Search for this song on the internet. If you find a suitable web page, copy the web address to the clipboard, then return here and paste it into the box above.</string>
     <string name="link_search_youtube">Try to find this song on YouTube. If you find the correct item, select the \'Share\' option and then copy the link to the clipboard. You can then return here and paste the link above.</string>
+    <string name="link_view_media">Link media open</string>
+    <string name="link_view_media_info">Quickly open linked files for this song</string>
     <string name="link_web">Online link</string>
     <string name="link_youtube">YouTube link</string>
     <string name="listen">Listen</string>
@@ -876,6 +887,7 @@
     <string name="logs">Logs</string>
     <string name="long_press">Long press/hold</string>
     <string name="long_press_action">Select long press action</string>
+    <string name="long_press_to_edit">Long press to edit</string>
     <string name="loop">Loop</string>
     <string name="loop_slide_pages">Loop pages in custom slide</string>
     <string name="looper">Looper</string>
@@ -895,6 +907,7 @@
     <string name="margins_system">System margins</string>
     <string name="margins_system_info">Leave space for detected device controls (bottom navigation bar and side menus)</string>
     <string name="master">Master</string>
+    <string name="match_case">Match case</string>
     <string name="max_font_size">Maximum autoscale font size</string>
     <string name="max_pdf_scale">Maximum scale size of PDF/Print</string>
     <string name="max_pdf_scale_info">The maximum scaling to use.  Choose lower values for smaller text.  Text size will not scale beyond page width.  75% is a good starting point for most.</string>
@@ -1049,8 +1062,10 @@
     <string name="next">Next</string>
     <string name="no_previous_found">No previous installations found.</string>
     <string name="no_suitable_application">No application is available or installed that can open this item.</string>
+    <string name="not_added">Not added</string>
     <string name="not_allowed">This function is not allowed for this item</string>
     <string name="not_available">Not available</string>
+    <string name="not_found">Not found</string>
     <string name="not_saved">Not saved</string>
     <string name="not_saved_filename">Please enter a filename for your song</string>
     <string name="not_saved_folder">Please select a folder for your song</string>
@@ -1254,6 +1269,10 @@
     <string name="repeat_mode_count">Number of key up commands to qualify as a long press (in the time stated above)</string>
     <string name="repeat_mode_info">For pedals that send repeated key down and up commands this can simulate a long press action</string>
     <string name="repeat_mode_time">Time to listen for repeated key down and key up commands</string>
+    <string name="replace">Replace</string>
+    <string name="replace_all">Replace All</string>
+    <string name="replace_with">Replace with</string>
+    <string name="replacements_made">replacements made</string>
     <string name="reprise">Reprise</string>
     <string name="requires_internet">This feature requires internet access</string>
     <string name="reset">Reset</string>
@@ -1417,6 +1436,7 @@
     <string name="song_select_warning">This site requires a valid account.  You must use the download button within the SongSelect web page to trigger the download required.  The file will be imported into your OpenSong/Songs/ folder after it has been downloaded.</string>
     <string name="song_select_warning_more">Due to SongSelect restrictions, you will now have to manually download your song file and then import it into the app.  After downloading the file, you will be returned to this page and can click on the \'Import download\' button to import the downloaded file into OpenSongApp.</string>
     <string name="song_specific">Song specific</string>
+    <string name="song_sticky_positions">Use song specific sticky positions</string>
     <string name="song_swipe_toggle">Allow swiping between songs</string>
     <string name="song_title">Song title</string>
     <string name="songs">Songs</string>
@@ -1450,6 +1470,7 @@
     <string name="stems">Stems</string>
     <string name="step">Step</string>
     <string name="sticky">Sticky</string>
+    <string name="sticky_note_add">Add sticky note</string>
     <string name="stop">Stop</string>
     <string name="stopping">Stopping…</string>
     <string name="storage">Storage</string>
@@ -1564,6 +1585,9 @@
     <string name="sync_same">Up to date</string>
     <string name="sync_server_no_matching_folder">This folder does not exist on the remote server</string>
     <string name="sync_server_noresponse_error">There was no response from the server</string>
+    <string name="sync_server_changed">The server has changed since it was last checked. The comparison has been refreshed. Please check and try again.</string>
+    <string name="sync_sets_other_songs_title">Songs outside the shared folder</string>
+    <string name="sync_sets_other_songs_warning">These sets use songs that aren\'t in the shared folder (the number of songs is shown in brackets). OpenSongApp will still find them on devices that have them, but other apps such as JustChords will show them as missing.</string>
     <string name="sync_set_downloaded">New setlist pulled/downloaded</string>
     <string name="sync_set_force_downloaded">Setlist force pulled/download</string>
     <string name="sync_set_force_uploaded">Setlist force pushed/uploaded</string>
@@ -1758,30 +1782,8 @@
  Loving each other, since Christ first loved us
 .C          G/B             Am7        C/D      D
  Sharing my Saviour\'s love, showing my Father\'s heart
-
-.| G  |"</string>
 ;(Slow to end)
-[Outro]
-    <string name="abc_show_transport">Popup transport controls</string>
-    <string name="abc_show_transport_info">Include MIDI playback controls on the ABC popup window</string>
-    <string name="backup_complete">Backup complete</string>
-    <string name="backup_error">the backup is INCOMPLETE (see the crash log).</string>
-    <string name="backup_incomplete">Backup finished, but some items could not be added</string>
-    <string name="find_and_replace">Find and replace</string>
-    <string name="find_next">Find Next</string>
-    <string name="find_what">Find what</string>
-    <string name="gp2abc_extract">Extract from file (.gp, .gpx, .xml, .mxl)</string>
-    <string name="link_view_media">Link media open</string>
-    <string name="link_view_media_info">Quickly open linked files for this song</string>
-    <string name="long_press_to_edit">Long press to edit</string>
-    <string name="match_case">Match case</string>
-    <string name="not_added">Not added</string>
-    <string name="not_found">Not found</string>
-    <string name="replace">Replace</string>
-    <string name="replace_all">Replace All</string>
-    <string name="replace_with">Replace with</string>
-    <string name="replacements_made">replacements made</string>
-    <string name="song_sticky_positions">Use song specific sticky positions</string>
+[Outro]"</string>
     <string name="utilities">Utilities</string>
     <string name="utilities_info">Other tools for musicians</string>
     <string name="utility">Utility</string>
@@ -1948,8 +1950,4 @@
     <string name="zefania" translatable="false">Zefania</string>
     <string name="zone">Zone</string>
     <string name="zoom_level">Zoom level</string>
-    <string name="sticky_note_add">Add sticky note</string>
-    <string name="sync_server_changed">The server has changed since it was last checked. The comparison has been refreshed. Please check and try again.</string>
-    <string name="sync_sets_other_songs_title">Songs outside the shared folder</string>
-    <string name="sync_sets_other_songs_warning">These sets use songs that aren\'t in the shared folder (the number of songs is shown in brackets). OpenSongApp will still find them on devices that have them, but other apps such as JustChords will show them as missing.</string>
 </resources>

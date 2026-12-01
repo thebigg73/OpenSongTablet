@@ -1273,6 +1273,7 @@
     <string name="stems">גבעולים</string>
     <string name="step">שָׁלָב</string>
     <string name="sticky">דָבִיק</string>
+    <string name="sticky_note_add">הוסף פתק דביק</string>
     <string name="stop">לְהַפְסִיק</string>
     <string name="stopping">סְתִימָה…</string>
     <string name="storage">אִחסוּן</string>
@@ -1385,6 +1386,7 @@
     <string name="sync_remote_song_deleted">שיר מרחוק נמחק</string>
     <string name="sync_remote_update_item">פריט עודכן במכשיר מרוחק.</string>
     <string name="sync_same">מעודכן</string>
+    <string name="sync_server_changed">השרת השתנה מאז הבדיקה האחרונה. ההשוואה רעננה. אנא בדוק ונסה שוב.</string>
     <string name="sync_server_no_matching_folder">תיקייה זו אינה קיימת בשרת המרוחק</string>
     <string name="sync_server_noresponse_error">לא הייתה תגובה מהשרת</string>
     <string name="sync_set_downloaded">רשימת שירים חדשה נמשכה/הורדה</string>
@@ -1393,6 +1395,8 @@
     <string name="sync_set_update_downloaded">רשימת שירים מעודכנת נמשכה/הורדה</string>
     <string name="sync_set_update_uploaded">רשימת שירים מעודכנת נשלחה/הועלתה</string>
     <string name="sync_set_uploaded">רשימת שירים חדשה הועלה/פורסמה</string>
+    <string name="sync_sets_other_songs_title">שירים מחוץ לתיקייה המשותפת</string>
+    <string name="sync_sets_other_songs_warning">סטים אלה משתמשים בשירים שאינם בתיקייה המשותפת (מספר השירים מוצג בסוגריים). OpenSongApp עדיין ימצא אותם במכשירים שיש בהם אותם, אך אפליקציות אחרות כמו JustChords יציגו אותם כחסרים.</string>
     <string name="sync_show_new_updated_info">הסתר את כל הפריטים שכבר מעודכנים</string>
     <string name="sync_show_new_updated_only">הצג רק חדשות/מעודכנות</string>
     <string name="sync_song_downloaded">שיר חדש הוסר/הורד</string>

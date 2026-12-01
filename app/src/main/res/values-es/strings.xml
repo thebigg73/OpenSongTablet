@@ -1272,6 +1272,7 @@
     <string name="stems">Tallos</string>
     <string name="step">Paso</string>
     <string name="sticky">Pegajoso</string>
+    <string name="sticky_note_add">Agregar nota adhesiva</string>
     <string name="stop">Parar</string>
     <string name="stopping">Parada…</string>
     <string name="storage">Almacenamiento</string>
@@ -1384,6 +1385,7 @@
     <string name="sync_remote_song_deleted">Canción remota eliminada</string>
     <string name="sync_remote_update_item">Se ha actualizado un elemento en un dispositivo remoto.</string>
     <string name="sync_same">A hoy</string>
+    <string name="sync_server_changed">El servidor ha cambiado desde la última vez que se revisó. La comparación se ha actualizado. Por favor, verifique y vuelva a intentarlo.</string>
     <string name="sync_server_no_matching_folder">Esta carpeta no existe en el servidor remoto.</string>
     <string name="sync_server_noresponse_error">No hubo respuesta del servidor.</string>
     <string name="sync_set_downloaded">Nueva lista de canciones extraída/descargada</string>
@@ -1392,6 +1394,8 @@
     <string name="sync_set_update_downloaded">Lista de canciones actualizada extraída/descargada</string>
     <string name="sync_set_update_uploaded">Setlist actualizado enviado/subido</string>
     <string name="sync_set_uploaded">Nueva lista de canciones enviada/subida</string>
+    <string name="sync_sets_other_songs_title">Canciones fuera de la carpeta compartida</string>
+    <string name="sync_sets_other_songs_warning">Estos conjuntos utilizan canciones que no se encuentran en la carpeta compartida (el número de canciones se muestra entre paréntesis). OpenSongApp las encontrará en los dispositivos que las tengan, pero otras aplicaciones como JustChords las mostrarán como faltantes.</string>
     <string name="sync_show_new_updated_info">Ocultar todos los elementos que ya están actualizados</string>
     <string name="sync_show_new_updated_only">Mostrar solo nuevos/actualizados</string>
     <string name="sync_song_downloaded">Nueva canción extraída/descargada</string>

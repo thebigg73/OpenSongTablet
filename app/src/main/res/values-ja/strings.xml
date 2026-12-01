@@ -1272,6 +1272,7 @@
     <string name="stems">茎</string>
     <string name="step">ステップ</string>
     <string name="sticky">スティッキー</string>
+    <string name="sticky_note_add">付箋を追加する</string>
     <string name="stop">停止</string>
     <string name="stopping">停止しています…</string>
     <string name="storage">ストレージ</string>
@@ -1384,6 +1385,7 @@
     <string name="sync_remote_song_deleted">リモートソングが削除されました</string>
     <string name="sync_remote_update_item">リモートデバイス上でアイテムが更新されました。</string>
     <string name="sync_same">最新の</string>
+    <string name="sync_server_changed">前回確認時以降、サーバーが変更されました。比較結果を更新しました。ご確認の上、再度お試しください。</string>
     <string name="sync_server_no_matching_folder">このフォルダーはリモートサーバー上に存在しません</string>
     <string name="sync_server_noresponse_error">サーバーから応答がありませんでした</string>
     <string name="sync_set_downloaded">新しいセットリストがプル/ダウンロードされました</string>
@@ -1392,6 +1394,8 @@
     <string name="sync_set_update_downloaded">更新されたセットリストがプル/ダウンロードされました</string>
     <string name="sync_set_update_uploaded">更新されたセットリストがプッシュ/アップロードされました</string>
     <string name="sync_set_uploaded">新しいセットリストがプッシュ/アップロードされました</string>
+    <string name="sync_sets_other_songs_title">共有フォルダ外の曲</string>
+    <string name="sync_sets_other_songs_warning">これらのセットでは、共有フォルダにない曲が使用されます（曲数は括弧内に示されています）。OpenSongAppは、これらの曲が保存されているデバイスでは検出できますが、JustChordsなどの他のアプリでは見つからないと表示されます。</string>
     <string name="sync_show_new_updated_info">すでに最新のアイテムをすべて非表示にする</string>
     <string name="sync_show_new_updated_only">新着/更新のみ表示</string>
     <string name="sync_song_downloaded">新しい曲がプル/ダウンロードされました</string>

@@ -1272,6 +1272,7 @@
     <string name="stems">Stonky</string>
     <string name="step">Krok</string>
     <string name="sticky">Lepkavý</string>
+    <string name="sticky_note_add">Přidat poznámku</string>
     <string name="stop">Zastavení</string>
     <string name="stopping">Zastavení…</string>
     <string name="storage">Skladování</string>
@@ -1384,6 +1385,7 @@
     <string name="sync_remote_song_deleted">Vzdálená skladba byla smazána</string>
     <string name="sync_remote_update_item">Položka byla aktualizována na vzdáleném zařízení.</string>
     <string name="sync_same">Aktuální</string>
+    <string name="sync_server_changed">Server se od poslední kontroly změnil. Porovnání bylo obnoveno. Zkontrolujte to prosím a zkuste to znovu.</string>
     <string name="sync_server_no_matching_folder">Tato složka na vzdáleném serveru neexistuje</string>
     <string name="sync_server_noresponse_error">Ze serveru nepřišla žádná odpověď</string>
     <string name="sync_set_downloaded">Nový setlist stažen/stažen</string>
@@ -1392,6 +1394,8 @@
     <string name="sync_set_update_downloaded">Aktualizovaný setlist stažen/stažen</string>
     <string name="sync_set_update_uploaded">Aktualizovaný setlist odeslán/nahrán</string>
     <string name="sync_set_uploaded">Nový setlist odeslán/nahrán</string>
+    <string name="sync_sets_other_songs_title">Skladby mimo sdílenou složku</string>
+    <string name="sync_sets_other_songs_warning">Tyto sady používají skladby, které nejsou ve sdílené složce (počet skladeb je uveden v závorkách). OpenSongApp je stále najde na zařízeních, která je mají, ale jiné aplikace, jako například JustChords, je zobrazí jako chybějící.</string>
     <string name="sync_show_new_updated_info">Skryjte všechny položky, které jsou již aktuální</string>
     <string name="sync_show_new_updated_only">Zobrazit pouze nové/aktualizované</string>
     <string name="sync_song_downloaded">Nová skladba stažena/stažena</string>

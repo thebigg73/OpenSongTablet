@@ -1272,6 +1272,7 @@
     <string name="stems">Łodygi</string>
     <string name="step">Krok</string>
     <string name="sticky">Lepki</string>
+    <string name="sticky_note_add">Dodaj notatkę samoprzylepną</string>
     <string name="stop">Zatrzymaj</string>
     <string name="stopping">Zatrzymywanie…</string>
     <string name="storage">Przechowywanie</string>
@@ -1384,6 +1385,7 @@
     <string name="sync_remote_song_deleted">Zdalny utwór został usunięty</string>
     <string name="sync_remote_update_item">Element został zaktualizowany na urządzeniu zdalnym.</string>
     <string name="sync_same">Aktualny</string>
+    <string name="sync_server_changed">Serwer uległ zmianie od czasu ostatniego sprawdzenia. Porównanie zostało odświeżone. Sprawdź i spróbuj ponownie.</string>
     <string name="sync_server_no_matching_folder">Ten folder nie istnieje na serwerze zdalnym</string>
     <string name="sync_server_noresponse_error">Serwer nie odpowiedział</string>
     <string name="sync_set_downloaded">Pobrano/pobrano nową setlistę</string>
@@ -1392,6 +1394,8 @@
     <string name="sync_set_update_downloaded">Zaktualizowana setlista pobrana/pobrana</string>
     <string name="sync_set_update_uploaded">Zaktualizowana setlista przesłana/przesłana</string>
     <string name="sync_set_uploaded">Nowa setlista została wysłana/przesłana</string>
+    <string name="sync_sets_other_songs_title">Utwory poza folderem współdzielonym</string>
+    <string name="sync_sets_other_songs_warning">Te zestawy zawierają utwory, których nie ma w folderze współdzielonym (liczba utworów jest podana w nawiasach). OpenSongApp nadal je znajdzie na urządzeniach, które je mają, ale inne aplikacje, takie jak JustChords, oznaczą je jako brakujące.</string>
     <string name="sync_show_new_updated_info">Ukryj wszystkie elementy, które są już aktualne</string>
     <string name="sync_show_new_updated_only">Pokaż tylko nowe/zaktualizowane</string>
     <string name="sync_song_downloaded">Nowa piosenka pobrana/pobrana</string>

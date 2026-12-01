@@ -1272,6 +1272,7 @@
     <string name="stems">කඳන්</string>
     <string name="step">පියවර</string>
     <string name="sticky">ඇලෙන සුළුය</string>
+    <string name="sticky_note_add">ඇලෙන සුළු සටහනක් එක් කරන්න</string>
     <string name="stop">නවත්වන්න</string>
     <string name="stopping">නවතිනවා…</string>
     <string name="storage">ගබඞා</string>
@@ -1384,6 +1385,7 @@
     <string name="sync_remote_song_deleted">දුරස්ථ ගීතය මකා දමන ලදී</string>
     <string name="sync_remote_update_item">දුරස්ථ උපාංගයක අයිතමයක් යාවත්කාලීන කර ඇත.</string>
     <string name="sync_same">යාවත්කාලීනව</string>
+    <string name="sync_server_changed">අවසන් වරට පරීක්ෂා කළ දා සිට සේවාදායකය වෙනස් වී ඇත. සංසන්දනය නැවුම් කර ඇත. කරුණාකර පරීක්ෂා කර නැවත උත්සාහ කරන්න.</string>
     <string name="sync_server_no_matching_folder">මෙම ෆෝල්ඩරය දුරස්ථ සේවාදායකයේ නොමැත</string>
     <string name="sync_server_noresponse_error">සේවාදායකයෙන් ප්‍රතිචාරයක් නැත</string>
     <string name="sync_set_downloaded">නව කට්ටල ලැයිස්තුව ඇද/බාගෙන ඇත</string>
@@ -1392,6 +1394,8 @@
     <string name="sync_set_update_downloaded">යාවත්කාලීන කරන ලද කට්ටල ලැයිස්තුව ඇද/බාගෙන ඇත</string>
     <string name="sync_set_update_uploaded">යාවත්කාලීන කරන ලද කට්ටල ලැයිස්තුව තල්ලු කර/උඩුගත කරන ලදී</string>
     <string name="sync_set_uploaded">නව කට්ටල ලැයිස්තුව තල්ලු කර/උඩුගත කරන ලදී</string>
+    <string name="sync_sets_other_songs_title">බෙදාගත් ෆෝල්ඩරයෙන් පිටත ගීත</string>
+    <string name="sync_sets_other_songs_warning">මෙම කට්ටල බෙදාගත් ෆෝල්ඩරයේ නොමැති ගීත භාවිතා කරයි (ගීත ගණන වරහන් තුළ දක්වා ඇත). OpenSongApp ඒවා ඇති උපාංගවල තවමත් ඒවා සොයා ගනු ඇත, නමුත් JustChords වැනි අනෙකුත් යෙදුම් ඒවා අතුරුදහන් වී ඇති බව පෙන්වනු ඇත.</string>
     <string name="sync_show_new_updated_info">දැනටමත් යාවත්කාලීන කර ඇති සියලුම අයිතම සඟවන්න</string>
     <string name="sync_show_new_updated_only">නව/යාවත්කාලීන පමණක් පෙන්වන්න</string>
     <string name="sync_song_downloaded">නව ගීතය ඇද / බාගත කර ඇත</string>

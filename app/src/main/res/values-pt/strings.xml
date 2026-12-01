@@ -1272,6 +1272,7 @@
     <string name="stems">Caules</string>
     <string name="step">Etapa</string>
     <string name="sticky">Pegajoso</string>
+    <string name="sticky_note_add">Adicione um post-it</string>
     <string name="stop">Parar</string>
     <string name="stopping">Parando…</string>
     <string name="storage">Armazenamento</string>
@@ -1384,6 +1385,7 @@
     <string name="sync_remote_song_deleted">Música remota excluída</string>
     <string name="sync_remote_update_item">Um item foi atualizado em um dispositivo remoto.</string>
     <string name="sync_same">Atualizado</string>
+    <string name="sync_server_changed">O servidor foi alterado desde a última verificação. A comparação foi atualizada. Verifique novamente e tente mais uma vez.</string>
     <string name="sync_server_no_matching_folder">Esta pasta não existe no servidor remoto</string>
     <string name="sync_server_noresponse_error">Não houve resposta do servidor</string>
     <string name="sync_set_downloaded">Nova setlist retirada/baixada</string>
@@ -1392,6 +1394,8 @@
     <string name="sync_set_update_downloaded">Setlist atualizado extraído/baixado</string>
     <string name="sync_set_update_uploaded">Setlist atualizado enviado/enviado</string>
     <string name="sync_set_uploaded">Nova setlist enviada/enviada</string>
+    <string name="sync_sets_other_songs_title">Músicas fora da pasta compartilhada</string>
+    <string name="sync_sets_other_songs_warning">Esses conjuntos usam músicas que não estão na pasta compartilhada (o número de músicas é mostrado entre parênteses). O OpenSongApp ainda as encontrará em dispositivos que as possuem, mas outros aplicativos, como o JustChords, as mostrarão como ausentes.</string>
     <string name="sync_show_new_updated_info">Ocultar todos os itens que já estão atualizados</string>
     <string name="sync_show_new_updated_only">Mostrar apenas novos/atualizados</string>
     <string name="sync_song_downloaded">Nova música extraída/baixada</string>

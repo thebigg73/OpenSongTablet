@@ -1385,6 +1385,7 @@
     <string name="sync_remote_song_deleted">Eliminato brano presente in cartella remota</string>
     <string name="sync_remote_update_item">Un elemento è stato aggiornato su un dispositivo remoto.</string>
     <string name="sync_same">Aggiornato</string>
+    <string name="sync_server_changed">Il server è cambiato dall\'ultimo controllo. Il confronto è stato aggiornato. Si prega di verificare e riprovare.</string>
     <string name="sync_server_no_matching_folder">Questa cartella non esiste sul server remoto</string>
     <string name="sync_server_noresponse_error">Errore. Nessuna risposta dal server remoto</string>
     <string name="sync_set_downloaded">Scaricata scaletta da cartella remota</string>
@@ -1393,6 +1394,8 @@
     <string name="sync_set_update_downloaded">Scaricato aggiornamento scaletta da cartella remota</string>
     <string name="sync_set_update_uploaded">Caricato aggiornamento scaletta da cartella locale</string>
     <string name="sync_set_uploaded">Nuova scaletta caricata</string>
+    <string name="sync_sets_other_songs_title">Brani al di fuori della cartella condivisa</string>
+    <string name="sync_sets_other_songs_warning">Questi set utilizzano brani che non sono presenti nella cartella condivisa (il numero di brani è indicato tra parentesi). OpenSongApp li troverà comunque sui dispositivi che li contengono, ma altre app come JustChords li segnaleranno come mancanti.</string>
     <string name="sync_show_new_updated_info">Nascondi tutti gli elementi che sono già aggiornati</string>
     <string name="sync_show_new_updated_only">Mostra solo nuovi/aggiornati</string>
     <string name="sync_song_downloaded">Nuova brano scaricato</string>

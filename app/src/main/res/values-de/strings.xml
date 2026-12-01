@@ -1272,6 +1272,7 @@
     <string name="stems">Stiele</string>
     <string name="step">Schritt</string>
     <string name="sticky">Klebrig</string>
+    <string name="sticky_note_add">Haftnotiz hinzufügen</string>
     <string name="stop">Stop</string>
     <string name="stopping">Anhalten …</string>
     <string name="storage">Speicherort</string>
@@ -1384,6 +1385,7 @@
     <string name="sync_remote_song_deleted">Remote-Song gelöscht</string>
     <string name="sync_remote_update_item">Ein Element wurde auf einem Remote-Gerät aktualisiert.</string>
     <string name="sync_same">Aktuell</string>
+    <string name="sync_server_changed">Der Server hat sich seit der letzten Überprüfung geändert. Der Vergleich wurde aktualisiert. Bitte überprüfen Sie die Einstellungen und versuchen Sie es erneut.</string>
     <string name="sync_server_no_matching_folder">Dieser Ordner ist auf dem Remote-Server nicht vorhanden</string>
     <string name="sync_server_noresponse_error">Es gab keine Antwort vom Server</string>
     <string name="sync_set_downloaded">Neue Setlist abgerufen/heruntergeladen</string>
@@ -1392,6 +1394,8 @@
     <string name="sync_set_update_downloaded">Aktualisierte Setlist abgerufen/heruntergeladen</string>
     <string name="sync_set_update_uploaded">Aktualisierte Setlist gepusht/hochgeladen</string>
     <string name="sync_set_uploaded">Neue Setlist gepusht/hochgeladen</string>
+    <string name="sync_sets_other_songs_title">Songs außerhalb des freigegebenen Ordners</string>
+    <string name="sync_sets_other_songs_warning">Diese Sets verwenden Lieder, die sich nicht im freigegebenen Ordner befinden (die Anzahl der Lieder ist in Klammern angegeben). OpenSongApp findet sie trotzdem auf Geräten, auf denen sie vorhanden sind, andere Apps wie JustChords zeigen sie jedoch als fehlend an.</string>
     <string name="sync_show_new_updated_info">Alle Elemente ausblenden, die bereits aktuell sind</string>
     <string name="sync_show_new_updated_only">Nur neue/aktualisierte anzeigen</string>
     <string name="sync_song_downloaded">Neuer Song gezogen/heruntergeladen</string>

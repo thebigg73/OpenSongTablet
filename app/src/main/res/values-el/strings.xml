@@ -1272,6 +1272,7 @@
     <string name="stems">Στελέχη</string>
     <string name="step">Βήμα</string>
     <string name="sticky">Κολλώδης</string>
+    <string name="sticky_note_add">Προσθήκη αυτοκόλλητης σημείωσης</string>
     <string name="stop">Σταμάτα</string>
     <string name="stopping">Στάθμευση…</string>
     <string name="storage">Αποθηκευτικός χώρος</string>
@@ -1384,6 +1385,7 @@
     <string name="sync_remote_song_deleted">Το απομακρυσμένο τραγούδι διαγράφηκε</string>
     <string name="sync_remote_update_item">Ένα στοιχείο έχει ενημερωθεί σε μια απομακρυσμένη συσκευή.</string>
     <string name="sync_same">Σύγχρονος</string>
+    <string name="sync_server_changed">Ο διακομιστής έχει αλλάξει από τον τελευταίο έλεγχο. Η σύγκριση έχει ανανεωθεί. Ελέγξτε και δοκιμάστε ξανά.</string>
     <string name="sync_server_no_matching_folder">Αυτός ο φάκελος δεν υπάρχει στον απομακρυσμένο διακομιστή</string>
     <string name="sync_server_noresponse_error">Δεν υπήρξε απάντηση από τον διακομιστή</string>
     <string name="sync_set_downloaded">Έγινε/λήψη νέας λίστας setlist</string>
@@ -1392,6 +1394,8 @@
     <string name="sync_set_update_downloaded">Έγινε/λήψη ενημερωμένης λίστας setlist</string>
     <string name="sync_set_update_uploaded">Το ενημερωμένο setlist προωθήθηκε/μεταφορτώθηκε</string>
     <string name="sync_set_uploaded">Πραγματοποιήθηκε ώθηση/μεταφόρτωση νέου setlist</string>
+    <string name="sync_sets_other_songs_title">Τραγούδια εκτός του κοινόχρηστου φακέλου</string>
+    <string name="sync_sets_other_songs_warning">Αυτά τα σετ χρησιμοποιούν τραγούδια που δεν βρίσκονται στον κοινόχρηστο φάκελο (ο αριθμός των τραγουδιών εμφανίζεται σε παρενθέσεις). Το OpenSongApp θα τα βρει ακόμα σε συσκευές που τα διαθέτουν, αλλά άλλες εφαρμογές όπως το JustChords θα τα εμφανίσουν ως ελλείποντα.</string>
     <string name="sync_show_new_updated_info">Απόκρυψη όλων των στοιχείων που είναι ήδη ενημερωμένα</string>
     <string name="sync_show_new_updated_only">Εμφάνιση μόνο νέων/ενημερωμένων</string>
     <string name="sync_song_downloaded">Τράβηξε/κατέβασε νέο τραγούδι</string>

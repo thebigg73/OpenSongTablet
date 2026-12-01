@@ -1272,6 +1272,7 @@
     <string name="stems">Stingels</string>
     <string name="step">Stap</string>
     <string name="sticky">Klewerig</string>
+    <string name="sticky_note_add">Voeg kleefnota by</string>
     <string name="stop">Stop</string>
     <string name="stopping">Stop tans…</string>
     <string name="storage">Stoor</string>
@@ -1384,6 +1385,7 @@
     <string name="sync_remote_song_deleted">Afgeleë liedjie is uitgevee</string>
     <string name="sync_remote_update_item">\'n Item is op \'n afgeleë toestel opgedateer.</string>
     <string name="sync_same">Op datum</string>
+    <string name="sync_server_changed">Die bediener het verander sedert dit laas nagegaan is. Die vergelyking is verfris. Kontroleer asseblief en probeer weer.</string>
     <string name="sync_server_no_matching_folder">Hierdie vouer bestaan nie op die afgeleë bediener nie</string>
     <string name="sync_server_noresponse_error">Daar was geen reaksie vanaf die bediener nie</string>
     <string name="sync_set_downloaded">Nuwe stellys getrek/afgelaai</string>
@@ -1392,6 +1394,8 @@
     <string name="sync_set_update_downloaded">Opgedateerde stellys getrek/afgelaai</string>
     <string name="sync_set_update_uploaded">Opgedateerde stellys gestoot/opgelaai</string>
     <string name="sync_set_uploaded">Nuwe stellys gestoot/opgelaai</string>
+    <string name="sync_sets_other_songs_title">Liedjies buite die gedeelde vouer</string>
+    <string name="sync_sets_other_songs_warning">Hierdie stelle gebruik liedjies wat nie in die gedeelde vouer is nie (die aantal liedjies word tussen hakies aangedui). OpenSongApp sal hulle steeds vind op toestelle wat hulle het, maar ander programme soos JustChords sal hulle as ontbreek wys.</string>
     <string name="sync_show_new_updated_info">Versteek alle items wat reeds op datum is</string>
     <string name="sync_show_new_updated_only">Wys slegs nuwe/bygewerkte</string>
     <string name="sync_song_downloaded">Nuwe liedjie getrek/afgelaai</string>

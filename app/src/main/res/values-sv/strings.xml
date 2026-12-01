@@ -1272,6 +1272,7 @@
     <string name="stems">Stammar</string>
     <string name="step">Steg</string>
     <string name="sticky">Klibbig</string>
+    <string name="sticky_note_add">Lägg till post-it</string>
     <string name="stop">Sluta</string>
     <string name="stopping">Stoppar…</string>
     <string name="storage">Lagring</string>
@@ -1384,6 +1385,7 @@
     <string name="sync_remote_song_deleted">Fjärrlåten raderad</string>
     <string name="sync_remote_update_item">Ett objekt har uppdaterats på en fjärrenhet.</string>
     <string name="sync_same">Uppdaterad</string>
+    <string name="sync_server_changed">Servern har ändrats sedan den senast kontrollerades. Jämförelsen har uppdaterats. Kontrollera och försök igen.</string>
     <string name="sync_server_no_matching_folder">Den här mappen finns inte på fjärrservern</string>
     <string name="sync_server_noresponse_error">Det kom inget svar från servern</string>
     <string name="sync_set_downloaded">Ny setlist hämtad/nedladdad</string>
@@ -1392,6 +1394,8 @@
     <string name="sync_set_update_downloaded">Uppdaterad setlista hämtas/laddas ned</string>
     <string name="sync_set_update_uploaded">Uppdaterad setlista pushad/uppladdad</string>
     <string name="sync_set_uploaded">Ny setlist pushad/uppladdad</string>
+    <string name="sync_sets_other_songs_title">Låtar utanför den delade mappen</string>
+    <string name="sync_sets_other_songs_warning">Dessa uppsättningar använder låtar som inte finns i den delade mappen (antalet låtar visas inom parentes). OpenSongApp hittar dem fortfarande på enheter som har dem, men andra appar som JustChords visar att de saknas.</string>
     <string name="sync_show_new_updated_info">Dölj alla objekt som redan är uppdaterade</string>
     <string name="sync_show_new_updated_only">Visa endast nya/uppdaterade</string>
     <string name="sync_song_downloaded">Ny låt hämtad/laddad</string>

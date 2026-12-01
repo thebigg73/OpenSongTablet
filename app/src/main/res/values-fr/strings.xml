@@ -1272,6 +1272,7 @@
     <string name="stems">Tiges</string>
     <string name="step">Étape</string>
     <string name="sticky">Collant</string>
+    <string name="sticky_note_add">Ajouter un post-it</string>
     <string name="stop">Arrêter</string>
     <string name="stopping">Arrêt…</string>
     <string name="storage">Stockage</string>
@@ -1384,6 +1385,7 @@
     <string name="sync_remote_song_deleted">Chanson distante supprimée</string>
     <string name="sync_remote_update_item">Un élément a été mis à jour sur un appareil distant.</string>
     <string name="sync_same">À jour</string>
+    <string name="sync_server_changed">Le serveur a changé depuis la dernière vérification. La comparaison a été actualisée. Veuillez vérifier et réessayer.</string>
     <string name="sync_server_no_matching_folder">Ce dossier n\'existe pas sur le serveur distant</string>
     <string name="sync_server_noresponse_error">Il n\'y a pas eu de réponse du serveur</string>
     <string name="sync_set_downloaded">Nouvelle setlist extraite/téléchargée</string>
@@ -1392,6 +1394,8 @@
     <string name="sync_set_update_downloaded">Setlist mise à jour extraite/téléchargée</string>
     <string name="sync_set_update_uploaded">Setlist mise à jour poussée/téléchargée</string>
     <string name="sync_set_uploaded">Nouvelle setlist poussée/téléchargée</string>
+    <string name="sync_sets_other_songs_title">Chansons en dehors du dossier partagé</string>
+    <string name="sync_sets_other_songs_warning">Ces ensembles utilisent des morceaux qui ne se trouvent pas dans le dossier partagé (le nombre de morceaux est indiqué entre parenthèses). OpenSongApp les trouvera tout de même sur les appareils qui les possèdent, mais d\'autres applications comme JustChords les indiqueront comme manquants.</string>
     <string name="sync_show_new_updated_info">Masquer tous les éléments déjà à jour</string>
     <string name="sync_show_new_updated_only">Afficher uniquement les nouveautés/mises à jour</string>
     <string name="sync_song_downloaded">Nouvelle chanson extraite/téléchargée</string>

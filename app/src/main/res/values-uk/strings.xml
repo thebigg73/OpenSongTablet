@@ -1272,6 +1272,7 @@
     <string name="stems">Стебла</string>
     <string name="step">Крок</string>
     <string name="sticky">Липкий</string>
+    <string name="sticky_note_add">Додати стікер</string>
     <string name="stop">Стоп</string>
     <string name="stopping">Зупинка…</string>
     <string name="storage">Сховище</string>
@@ -1384,6 +1385,7 @@
     <string name="sync_remote_song_deleted">Віддалену пісню видалено</string>
     <string name="sync_remote_update_item">Елемент оновлено на віддаленому пристрої.</string>
     <string name="sync_same">Актуальний</string>
+    <string name="sync_server_changed">Сервер змінився з моменту останньої перевірки. Порівняння оновлено. Перевірте та спробуйте ще раз.</string>
     <string name="sync_server_no_matching_folder">Ця папка не існує на віддаленому сервері</string>
     <string name="sync_server_noresponse_error">Відповіді від сервера не було</string>
     <string name="sync_set_downloaded">Вилучено/завантажено новий сет-лист</string>
@@ -1392,6 +1394,8 @@
     <string name="sync_set_update_downloaded">Оновлений сет-лист вилучено/завантажено</string>
     <string name="sync_set_update_uploaded">Оновлений сет-лист надіслано/завантажено</string>
     <string name="sync_set_uploaded">Новий сет-лист надіслано/завантажено</string>
+    <string name="sync_sets_other_songs_title">Пісні поза спільною папкою</string>
+    <string name="sync_sets_other_songs_warning">Ці набори використовують пісні, яких немає у спільній папці (кількість пісень вказана в дужках). OpenSongApp все одно знайде їх на пристроях, на яких вони є, але інші програми, такі як JustChords, покажуть їх як відсутні.</string>
     <string name="sync_show_new_updated_info">Приховати всі елементи, які вже оновлені</string>
     <string name="sync_show_new_updated_only">Показати лише нові/оновлені</string>
     <string name="sync_song_downloaded">Нова пісня витягнута/завантажена</string>

@@ -1272,6 +1272,7 @@
     <string name="stems">Стебли</string>
     <string name="step">Шаг</string>
     <string name="sticky">Липкий</string>
+    <string name="sticky_note_add">Добавить стикер</string>
     <string name="stop">Стоп</string>
     <string name="stopping">Останавливаем…</string>
     <string name="storage">Хранилище</string>
@@ -1384,6 +1385,7 @@
     <string name="sync_remote_song_deleted">Удаленная песня удалена.</string>
     <string name="sync_remote_update_item">На удалённом устройстве произошло обновление элемента.</string>
     <string name="sync_same">До настоящего времени</string>
+    <string name="sync_server_changed">С момента последней проверки сервер изменился. Сравнение обновлено. Пожалуйста, проверьте и попробуйте снова.</string>
     <string name="sync_server_no_matching_folder">Эта папка не существует на удаленном сервере</string>
     <string name="sync_server_noresponse_error">Ответа от сервера не было</string>
     <string name="sync_set_downloaded">Новый сетлист получен/загружен</string>
@@ -1392,6 +1394,8 @@
     <string name="sync_set_update_downloaded">Обновленный сетлист получен/загружен.</string>
     <string name="sync_set_update_uploaded">Обновленный сетлист отправлен/загружен</string>
     <string name="sync_set_uploaded">Новый сетлист отправлен/загружен</string>
+    <string name="sync_sets_other_songs_title">Песни вне общей папки</string>
+    <string name="sync_sets_other_songs_warning">В этих наборах используются песни, которых нет в общей папке (количество песен указано в скобках). OpenSongApp всё равно найдёт их на устройствах, где они есть, но другие приложения, такие как JustChords, будут отображать их как отсутствующие.</string>
     <string name="sync_show_new_updated_info">Скрыть все элементы, которые уже актуальны</string>
     <string name="sync_show_new_updated_only">Показывать только новые/обновленные</string>
     <string name="sync_song_downloaded">Новая песня извлечена/скачана</string>

@@ -1272,6 +1272,7 @@
     <string name="stems">Szárak</string>
     <string name="step">Lépés</string>
     <string name="sticky">Ragadós</string>
+    <string name="sticky_note_add">Öntapadó jegyzet hozzáadása</string>
     <string name="stop">Időzítő megállítása</string>
     <string name="stopping">Leállítás…</string>
     <string name="storage">Tárolás</string>
@@ -1384,6 +1385,7 @@
     <string name="sync_remote_song_deleted">A távoli dal törölve</string>
     <string name="sync_remote_update_item">Egy elem frissítve lett egy távoli eszközön.</string>
     <string name="sync_same">Naprakész</string>
+    <string name="sync_server_changed">A szerver megváltozott a legutóbbi ellenőrzés óta. Az összehasonlítás frissült. Kérjük, ellenőrizze és próbálja újra.</string>
     <string name="sync_server_no_matching_folder">Ez a mappa nem létezik a távoli kiszolgálón</string>
     <string name="sync_server_noresponse_error">Nem érkezett válasz a szervertől</string>
     <string name="sync_set_downloaded">Új setlist húzva/letöltve</string>
@@ -1392,6 +1394,8 @@
     <string name="sync_set_update_downloaded">Frissített setlist lehúzva/letöltve</string>
     <string name="sync_set_update_uploaded">Frissített setlist elküldve/feltöltve</string>
     <string name="sync_set_uploaded">Új setlist küldve/feltöltve</string>
+    <string name="sync_sets_other_songs_title">A megosztott mappán kívüli dalok</string>
+    <string name="sync_sets_other_songs_warning">Ezek a készletek olyan dalokat használnak, amelyek nincsenek a megosztott mappában (a dalok száma zárójelben látható). Az OpenSongApp továbbra is megtalálja őket azokon az eszközökön, amelyeken vannak, de más alkalmazások, például a JustChords, hiányzóként jelenítik meg őket.</string>
     <string name="sync_show_new_updated_info">Minden olyan elem elrejtése, amely már naprakész</string>
     <string name="sync_show_new_updated_only">Csak az új/frissített megjelenítés</string>
     <string name="sync_song_downloaded">Új dal húzva/letöltve</string>

@@ -1272,6 +1272,7 @@
     <string name="stems">Proizlazi</string>
     <string name="step">Korak</string>
     <string name="sticky">Lepljive</string>
+    <string name="sticky_note_add">Dodaj lepljivu belešku</string>
     <string name="stop">Zaustavi</string>
     <string name="stopping">Zaustavljanje…</string>
     <string name="storage">Memorija</string>
@@ -1386,6 +1387,9 @@
     <string name="sync_same">U toku</string>
     <string name="sync_server_no_matching_folder">Ovaj folder ne postoji na udaljenom serveru</string>
     <string name="sync_server_noresponse_error">Nije bilo odgovora sa servera</string>
+    <string name="sync_server_changed">Server se promenio od poslednje provere. Poređenje je osveženo. Molimo proverite i pokušajte ponovo.</string>
+    <string name="sync_sets_other_songs_title">Pesme van deljenog foldera</string>
+    <string name="sync_sets_other_songs_warning">Ovi setovi koriste pesme koje nisu u deljenom folderu (broj pesama je prikazan u zagradama). OpenSongApp će ih ipak pronaći na uređajima koji ih imaju, ali druge aplikacije poput JustChords će ih prikazati kao nedostajuće.</string>
     <string name="sync_set_downloaded">Nova setlista povučena/preuzeta</string>
     <string name="sync_set_force_downloaded">Setlista sila povučena/preuzeta</string>
     <string name="sync_set_force_uploaded">Setlista sila gurnuo / otpremio</string>
