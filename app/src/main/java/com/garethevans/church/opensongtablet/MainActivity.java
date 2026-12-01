@@ -4,7 +4,9 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.SearchManager;
 import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
@@ -136,6 +138,7 @@ import com.garethevans.church.opensongtablet.interfaces.NearbyReturnActionsInter
 import com.garethevans.church.opensongtablet.interfaces.SwipeDrawingInterface;
 import com.garethevans.church.opensongtablet.justchords.ConvertJustChords;
 import com.garethevans.church.opensongtablet.justchords.JustChordsObject;
+import com.garethevans.church.opensongtablet.links.LinksBottomSheet;
 import com.garethevans.church.opensongtablet.links.LinksFragment;
 import com.garethevans.church.opensongtablet.midi.Midi;
 import com.garethevans.church.opensongtablet.midi.MidiActionBottomSheet;
@@ -368,6 +371,7 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
     private final Handler mainLooper = new Handler(Looper.getMainLooper());
     private final Handler updatingToolbarHandler = new Handler(Looper.getMainLooper());
     private Runnable updatingToolbarRunnable;
+    private LinksBottomSheet linksBottomSheet;
 
     // Variables used
     private ArrayList<View> targets;
@@ -546,6 +550,17 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
             }
         };
         this.getOnBackPressedDispatcher().addCallback(this, onBackPressedCallback);
+
+        // Make sure YouTube web link share (or any web share) doesn't try to link to OpenSongApp by default
+        // Only enabled when using linkBottomSheet.
+        if (!Intent.ACTION_SEND.equals(getIntent().getAction())) {
+            ComponentName alias = new ComponentName(this, getPackageName() + ".YouTubeShareAlias");
+            getPackageManager().setComponentEnabledSetting(
+                    alias,
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    PackageManager.DONT_KILL_APP
+            );
+        }
 
         if (myView == null) {
             myView = ActivityBinding.inflate(getLayoutInflater());
@@ -860,59 +875,90 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
         super.onNewIntent(intent);
     }
 
+    @Nullable
+    public String extractSharedUrl(@Nullable Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) {
+            return null;
+        }
+        if (!"text/plain".equals(intent.getType())) {
+            return null;
+        }
+        CharSequence extraText = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        if (extraText == null) {
+            return null;
+        }
+        String text = extraText.toString().trim();
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("https?://\\S+")
+                .matcher(text);
+        if (matcher.find()) {
+            String url = matcher.group();
+            // Clear the intent extra so configuration changes don't re-trigger it
+            intent.removeExtra(Intent.EXTRA_TEXT);
+            return url;
+        }
+        return text.startsWith("http") ? text : null;
+    }
+
+
     @Override
     public void dealWithIntent(int navigationId) {
-        boolean dealtWith = getPreferences().getMyPreferenceBoolean("intentAlreadyDealtWith", false);
-        getThreadPoolExecutor().execute(() -> {
-            if (fileOpenIntent != null && fileOpenIntent.getDataString() != null && fileOpenIntent.getDataString().startsWith(getOpenChordsAPI().getAppFolderTrigger())) {
-                // This should trigger the GET request to sync OpenChords
-                try {
-                    getPreferences().setMyPreferenceBoolean("intentAlreadyDealtWith", true);
-                    String uuid = Objects.requireNonNull(fileOpenIntent.getData()).toString().replace(getOpenChordsAPI().getAppFolderTrigger(), "");
-                    getOpenChordsAPI().setOpenChordsFolderUuid(uuid);
-                    getOpenChordsAPI().setReceivedFolderLink(true);
-                    setWhattodo("openchordsintent");
-                    getMainHandler().post(() -> navigateToFragment(getString(R.string.deeplink_openchords), 0));
+        String potentialYouTubeLink = extractSharedUrl(fileOpenIntent);
+        if (linksBottomSheet!=null && potentialYouTubeLink!=null) {
+            linksBottomSheet.applySharedLink(potentialYouTubeLink);
+        } else {
+            boolean dealtWith = getPreferences().getMyPreferenceBoolean("intentAlreadyDealtWith", false);
+            getThreadPoolExecutor().execute(() -> {
+                if (fileOpenIntent != null && fileOpenIntent.getDataString() != null && fileOpenIntent.getDataString().startsWith(getOpenChordsAPI().getAppFolderTrigger())) {
+                    // This should trigger the GET request to sync OpenChords
+                    try {
+                        getPreferences().setMyPreferenceBoolean("intentAlreadyDealtWith", true);
+                        String uuid = Objects.requireNonNull(fileOpenIntent.getData()).toString().replace(getOpenChordsAPI().getAppFolderTrigger(), "");
+                        getOpenChordsAPI().setOpenChordsFolderUuid(uuid);
+                        getOpenChordsAPI().setReceivedFolderLink(true);
+                        setWhattodo("openchordsintent");
+                        getMainHandler().post(() -> navigateToFragment(getString(R.string.deeplink_openchords), 0));
 
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+
+                } else if (!dealtWith && fileOpenIntent != null && (fileOpenIntent.getDataString() != null || fileOpenIntent.getData() != null)) {
+                    if (getStorageAccess().getFileSizeFromUri(fileOpenIntent.getData()) > 0) {
+                        getPreferences().setMyPreferenceBoolean("intentAlreadyDealtWith", true);
+                        importUri = fileOpenIntent.getData();
+
+                        getMainHandler().post(() -> navController.popBackStack(navigationId, false));
+
+                        // We need to copy this file to our temp storage for now to have later permission
+                        InputStream inputStream;
+                        try {
+                            inputStream = getContentResolver().openInputStream(importUri);
+                            importFilename = getStorageAccess().getFileNameFromUri(importUri);
+                            if (inputStream != null) {
+                                File tempFile = getStorageAccess().getAppSpecificFile("Import", "", importFilename);
+                                FileOutputStream outputStream = new FileOutputStream(tempFile);
+                                getStorageAccess().updateFileActivityLog(TAG + " dealWithIntent CopyFile " + importUri + " to " + tempFile);
+                                getStorageAccess().copyFile(inputStream, outputStream);
+                                importUri = Uri.fromFile(tempFile);
+                                openFragmentBasedOnFileImport();
+                            }
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                    }
+                }
+                // Try to clear the intent
+                fileOpenIntent = null;
+                try {
+                    getIntent().setData(null);
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
 
-            } else if (!dealtWith && fileOpenIntent != null && (fileOpenIntent.getDataString() != null || fileOpenIntent.getData() != null)) {
-                if (getStorageAccess().getFileSizeFromUri(fileOpenIntent.getData()) > 0) {
-                    getPreferences().setMyPreferenceBoolean("intentAlreadyDealtWith", true);
-                    importUri = fileOpenIntent.getData();
-
-                    getMainHandler().post(() -> navController.popBackStack(navigationId, false));
-
-                    // We need to copy this file to our temp storage for now to have later permission
-                    InputStream inputStream;
-                    try {
-                        inputStream = getContentResolver().openInputStream(importUri);
-                        importFilename = getStorageAccess().getFileNameFromUri(importUri);
-                        if (inputStream != null) {
-                            File tempFile = getStorageAccess().getAppSpecificFile("Import", "", importFilename);
-                            FileOutputStream outputStream = new FileOutputStream(tempFile);
-                            getStorageAccess().updateFileActivityLog(TAG + " dealWithIntent CopyFile " + importUri + " to " + tempFile);
-                            getStorageAccess().copyFile(inputStream, outputStream);
-                            importUri = Uri.fromFile(tempFile);
-                            openFragmentBasedOnFileImport();
-                        }
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                }
-            }
-            // Try to clear the intent
-            fileOpenIntent = null;
-            try {
-                getIntent().setData(null);
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-
-        });
-        getPreferences().setMyPreferenceBoolean("intentAlreadyDealtWith", false);
+            });
+            getPreferences().setMyPreferenceBoolean("intentAlreadyDealtWith", false);
+        }
     }
 
     private void setupHelpers() {
@@ -4042,6 +4088,9 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
                     break;
                 case "MidiFragment":
                     midiFragment = (MidiFragment) frag;
+                    break;
+                case "LinksBottomSheet":
+                    linksBottomSheet = (LinksBottomSheet) frag;
                     break;
             }
         } else if (whatFragName.equals("BootUpFragment")) {

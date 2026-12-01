@@ -39,6 +39,8 @@ public class LinksBottomSheet extends BottomSheetCommon {
             music_string="", link_audio_string="", link_search_document_string="", link_web_string="",
             link_search_web_string="", link_file_string="", success_string="", error_string="",
             nothing_selected_string="", link_error_string="";
+    private final String PKG_YOUTUBE = "com.google.android.youtube";
+    private final String PKG_YOUTUBE_MUSIC = "com.google.android.apps.youtube.music";
 
     public LinksBottomSheet() {
         // Default constructor required to avoid re-instantiation failures
@@ -68,6 +70,8 @@ public class LinksBottomSheet extends BottomSheetCommon {
         myView = BottomSheetLinksBinding.inflate(inflater, container, false);
 
         myView.dialogHeading.setClose(this);
+
+        mainActivityInterface.registerFragment(this,"LinksBottomSheet");
 
         prepareStrings();
 
@@ -168,7 +172,7 @@ public class LinksBottomSheet extends BottomSheetCommon {
             default:
                 myView.dialogHeading.setText(link_youtube_string);
                 myView.linkLocation.setText(mainActivityInterface.getSong().getLinkyoutube());
-                if (myView.linkLocation.getText().toString().contains("https://music.youtube.com")) {
+                if (myView.linkLocation.getText().toString().contains("music.youtube.com")) {
                     myView.youTubeOrMusic.setSliderPos(1);
                 } else {
                     myView.youTubeOrMusic.setSliderPos(0);
@@ -179,10 +183,12 @@ public class LinksBottomSheet extends BottomSheetCommon {
                 myView.openLink.setOnClickListener(view -> openDocument());
                 myView.searchLink.setHint(link_search_youtube_string);
                 myView.searchLink.setOnClickListener(view -> {
-                    if (myView.youTubeOrMusic.getValue()==0) {
-                        openBrowser("https://www.youtube.com/search?q=");
+                    String query = Uri.encode((mainActivityInterface.getSong().getTitle() + " " +
+                            mainActivityInterface.getSong().getAuthor()).trim());
+                    if (myView.youTubeOrMusic.getValue() == 0) {
+                        openYouTubeUrl("https://www.youtube.com/results?search_query=" + query, PKG_YOUTUBE);
                     } else {
-                        openBrowser("https://music.youtube.com/search?q=");
+                        openYouTubeUrl("https://music.youtube.com/search?q=" + query, PKG_YOUTUBE_MUSIC);
                     }
                 });
                 myView.youTubeOrMusic.setVisibility(View.VISIBLE);
@@ -195,12 +201,13 @@ public class LinksBottomSheet extends BottomSheetCommon {
         myView.saveLink.setOnClickListener(view -> updateSong());
     }
 
-    private void openBrowser(String address) {
-        address += mainActivityInterface.getSong().getTitle() + " " +
-                mainActivityInterface.getSong().getAuthor();
+    private void openBrowser(String baseUrl) {
+        String query = Uri.encode((mainActivityInterface.getSong().getTitle() + " " +
+                mainActivityInterface.getSong().getAuthor()).trim());
+        String address = baseUrl + query;
 
         if (!address.trim().startsWith("http://") && !address.trim().startsWith("https://")) {
-            address = "http://"+address.trim();
+            address = "https://" + address.trim();
             myView.linkLocation.setText(address);
         }
         mainActivityInterface.openDocument(address);
@@ -235,16 +242,43 @@ public class LinksBottomSheet extends BottomSheetCommon {
     }
 
     private void openDocument() {
-        Log.d(TAG,"getLinkText(): "+getLinkText());
-        // Try to open the file or webpage if it isn't null
-        if (!getLinkText().isEmpty() && !getLinkText().contains("http")) {
-            Uri uri = mainActivityInterface.getStorageAccess().fixLocalisedUri(getLinkText());
-            mainActivityInterface.openDocument(uri.toString());
-        } else if (!getLinkText().isEmpty()) {
-            mainActivityInterface.openDocument(getLinkText());
-        } else {
+        String link = getLinkText().trim();
+        Log.d(TAG, "getLinkText(): " + link);
+
+        if (link.isEmpty()) {
             myView.linkLocation.requestFocus();
+            return;
         }
+
+        if (!link.contains("http")) {
+            Uri uri = mainActivityInterface.getStorageAccess().fixLocalisedUri(link);
+            mainActivityInterface.openDocument(uri.toString());
+        } else if (link.contains("music.youtube.com")) {
+            openYouTubeUrl(link, PKG_YOUTUBE_MUSIC);
+        } else if (link.contains("youtube.com") || link.contains("youtu.be")) {
+            openYouTubeUrl(link, PKG_YOUTUBE);
+        } else {
+            mainActivityInterface.openDocument(link);
+        }
+    }
+
+    private void openYouTubeUrl(String url, String targetPackage) {
+        if (getContext() != null) {
+            setShareRecipientEnabled(true);
+            try {
+                Intent appIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                appIntent.setPackage(targetPackage);
+                appIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(appIntent);
+                return;
+            } catch (android.content.ActivityNotFoundException e) {
+                Log.d(TAG, "App not installed (" + targetPackage + "), falling back to web: " + url);
+            } catch (Exception e) {
+                Log.e(TAG, "Error opening app intent, falling back to web", e);
+            }
+        }
+        // Fallback to web version if the app isn't installed or couldn't handle the link
+        mainActivityInterface.openDocument(url);
     }
 
     private void resetLink() {
@@ -284,9 +318,26 @@ public class LinksBottomSheet extends BottomSheetCommon {
         }
     }
 
+    // Called from MainActivity if we receive a YouTube link
+    public void applySharedLink(@NonNull String url) {
+        if (myView == null) {
+            return;
+        }
+        myView.linkLocation.setText(url);
+        if (myView.youTubeOrMusic != null) {
+            if (url.contains("music.youtube.com")) {
+                myView.youTubeOrMusic.setSliderPos(1);
+            } else if (url.contains("youtube.com") || url.contains("youtu.be")) {
+                myView.youTubeOrMusic.setSliderPos(0);
+            }
+        }
+    }
+
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        setShareRecipientEnabled(false);
+        mainActivityInterface.registerFragment(null,"LinksBottomSheet");
         activityResultLauncher.unregister();
         myView = null;
     }
@@ -342,6 +393,23 @@ public class LinksBottomSheet extends BottomSheetCommon {
             doSetLinkAsPad();
         }
 
+    }
+
+    private void setShareRecipientEnabled(boolean enable) {
+        if (getContext() == null) return;
+        android.content.ComponentName alias = new android.content.ComponentName(
+                getContext().getPackageName(),
+                getContext().getPackageName() + ".YouTubeShareAlias"
+        );
+        int newState = enable
+                ? android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                : android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+
+        getContext().getPackageManager().setComponentEnabledSetting(
+                alias,
+                newState,
+                android.content.pm.PackageManager.DONT_KILL_APP
+        );
     }
 
     private void noLink () {
