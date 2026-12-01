@@ -28,7 +28,7 @@ public class OpenChordsForceBottomSheet extends BottomSheetCommon {
             song_string = "", set_list_string = "", files_replaced_local_string="",
             files_replaced_remote_string="",
             sync_force_uploaded_string="",
-            sync_force_downloaded_string="";
+            sync_force_downloaded_string="", sync_sets_other_songs_title="";
     private final ArrayList<String> itemsAffected = new ArrayList<>();
 
     OpenChordsForceBottomSheet(OpenChordsFragment openChordsFragment) {
@@ -66,6 +66,7 @@ public class OpenChordsForceBottomSheet extends BottomSheetCommon {
             files_replaced_remote_string = getString(R.string.sync_newer_items_remote_replaced);
             sync_force_uploaded_string = getString(R.string.sync_last_force_uploaded);
             sync_force_downloaded_string = getString(R.string.sync_last_force_download);
+            sync_sets_other_songs_title = getString(R.string.sync_sets_other_songs_title);
         }
     }
 
@@ -77,11 +78,12 @@ public class OpenChordsForceBottomSheet extends BottomSheetCommon {
 
         boolean isOwner = mainActivityInterface.getOpenChordsAPI().getIsOwner();
         boolean isReadOnly = mainActivityInterface.getOpenChordsAPI().getIsReadOnly();
+        boolean folderExists = mainActivityInterface.getOpenChordsAPI().getFolderExists();
 
         // If we are the owner, we can upload fine.  If not, we can only upload if the folder isn't read only
-        boolean canUpload = isOwner || !isReadOnly;
-        myView.forcePush.setVisibility(canUpload? View.VISIBLE:View.GONE);
-
+        // If the folder isn't on the server yet, we can create it.  (This matches the main screen)
+        boolean canUpload = isOwner || !isReadOnly || !folderExists;
+        myView.forcePush.setVisibility(canUpload ? View.VISIBLE : View.GONE);
     }
 
     private void setupListeners() {
@@ -89,85 +91,89 @@ public class OpenChordsForceBottomSheet extends BottomSheetCommon {
             itemsAffected.clear();
 
             // Add a note of any items that will be deleted in the remote folder
-            // These are the ones that aren't in the local folder)
+            // These are the ones that aren't in the local folder
             boolean needSpace = false;
-            if (mainActivityInterface.getOpenChordsAPI().getSongsNotOnLocalCount()!=0 ||
-                mainActivityInterface.getOpenChordsAPI().getSetListsNotOnLocalCount()!=0) {
-                String[] songs = mainActivityInterface.getOpenChordsAPI().getSongsNotOnLocalString().split(",");
-                String[] sets = mainActivityInterface.getOpenChordsAPI().getSetListsNotOnLocalString().split(",");
-                itemsAffected.add(files_deleted_remote_string+":");
+            ArrayList<String> songs = mainActivityInterface.getOpenChordsAPI().getSongsNotOnLocalTitles();
+            ArrayList<String> sets = mainActivityInterface.getOpenChordsAPI().getSetListsNotOnLocalTitles();
+            if (!songs.isEmpty() || !sets.isEmpty()) {
+                itemsAffected.add(files_deleted_remote_string + ":");
                 updateFilesAffected(songs, sets);
                 needSpace = true;
             }
 
             // Add a note of any newer items that will be replaced in the remote folder by older local items
-            if (mainActivityInterface.getOpenChordsAPI().getSongsOnLocalOlderCount()!=0 ||
-                mainActivityInterface.getOpenChordsAPI().getSetListsOnLocalOlderCount()!=0) {
-                String[] songs = mainActivityInterface.getOpenChordsAPI().getSongsOnLocalOlderString().split(",");
-                String[] sets = mainActivityInterface.getOpenChordsAPI().getSetListsOnLocalOlderString().split(",");
+            songs = mainActivityInterface.getOpenChordsAPI().getSongsOnLocalOlderTitles();
+            sets = mainActivityInterface.getOpenChordsAPI().getSetListsOnLocalOlderTitles();
+            if (!songs.isEmpty() || !sets.isEmpty()) {
                 if (needSpace) {
                     itemsAffected.add("\n\n");
                 }
-                itemsAffected.add(files_replaced_remote_string+":");
-                updateFilesAffected(songs,sets);
+                itemsAffected.add(files_replaced_remote_string + ":");
+                updateFilesAffected(songs, sets);
+                needSpace = true;
+            }
+
+            // Sets that use songs outside the shared folder will show those songs as missing in other apps
+            java.util.LinkedHashMap<String, Integer> outsideSongs = mainActivityInterface.getOpenChordsAPI().
+                    getSetListsUsingSongsOutsideFolder(false, false, true);
+            if (!outsideSongs.isEmpty()) {
+                if (needSpace) {
+                    itemsAffected.add("\n\n");
+                }
+                itemsAffected.add(sync_sets_other_songs_title + ":");
+                for (java.util.Map.Entry<String, Integer> entry : outsideSongs.entrySet()) {
+                    itemsAffected.add(set_list_string + ": " + entry.getKey() + " (" + entry.getValue() + ")");
+                }
             }
 
             // Dismiss this fragment and ask if the user is sure!
-            dismiss();
-            AreYouSureBottomSheet areYouSureBottomSheet = new AreYouSureBottomSheet(
-                    "openChordsForcePush", force_push_warning_string, itemsAffected,
-                    "openChordsFragment", openChordsFragment, null);
-            areYouSureBottomSheet.show(mainActivityInterface.getMyFragmentManager(), "areYouSure");
+            showAreYouSure("openChordsForcePush", force_push_warning_string);
         });
+
         myView.forcePull.setOnClickListener(view -> {
             itemsAffected.clear();
 
             // Add a note of any items that will be deleted in the local folder
-            // These are the ones that aren't in the remote folder)
+            // These are the ones that aren't in the remote folder
             boolean needSpace = false;
-            if (mainActivityInterface.getOpenChordsAPI().getSongsNotOnServerCount()!=0 ||
-                    mainActivityInterface.getOpenChordsAPI().getSetListsNotOnServerCount()!=0) {
-                String[] songs = mainActivityInterface.getOpenChordsAPI().getSongsNotOnServerString().split(",");
-                String[] sets = mainActivityInterface.getOpenChordsAPI().getSetListsNotOnServerString().split(",");
-                itemsAffected.add(files_deleted_local_string+":");
+            ArrayList<String> songs = mainActivityInterface.getOpenChordsAPI().getSongsNotOnServerTitles();
+            ArrayList<String> sets = mainActivityInterface.getOpenChordsAPI().getSetListsNotOnServerTitles();
+            if (!songs.isEmpty() || !sets.isEmpty()) {
+                itemsAffected.add(files_deleted_local_string + ":");
                 updateFilesAffected(songs, sets);
                 needSpace = true;
             }
 
             // Add a note of any newer items that will be replaced in the local folder by older server items
-            if (mainActivityInterface.getOpenChordsAPI().getSongsOnServerOlderCount()!=0 ||
-                    mainActivityInterface.getOpenChordsAPI().getSetListsOnServerOlderCount()!=0) {
-                String[] songs = mainActivityInterface.getOpenChordsAPI().getSongsOnServerOlderString().split(",");
-                String[] sets = mainActivityInterface.getOpenChordsAPI().getSetListsOnServerOlderString().split(",");
+            songs = mainActivityInterface.getOpenChordsAPI().getSongsOnServerOlderTitles();
+            sets = mainActivityInterface.getOpenChordsAPI().getSetListsOnServerOlderTitles();
+            if (!songs.isEmpty() || !sets.isEmpty()) {
                 if (needSpace) {
                     itemsAffected.add("\n\n");
                 }
-                itemsAffected.add(files_replaced_local_string+":");
-                updateFilesAffected(songs,sets);
+                itemsAffected.add(files_replaced_local_string + ":");
+                updateFilesAffected(songs, sets);
             }
 
             // Dismiss this fragment and ask if the user is sure!
-            dismiss();
-
-            AreYouSureBottomSheet areYouSureBottomSheet = new AreYouSureBottomSheet(
-                    "openChordsForcePull", force_pull_warning_string, itemsAffected,
-                    "openChordsFragment", openChordsFragment, null);
-            areYouSureBottomSheet.show(mainActivityInterface.getMyFragmentManager(), "areYouSure");
+            showAreYouSure("openChordsForcePull", force_pull_warning_string);
         });
     }
 
-    private void updateFilesAffected(String[] songs, String[] sets) {
+    private void showAreYouSure(String which, String warning) {
+        dismiss();
+        AreYouSureBottomSheet areYouSureBottomSheet = new AreYouSureBottomSheet(
+                which, warning, itemsAffected,
+                "openChordsFragment", openChordsFragment, null);
+        areYouSureBottomSheet.show(mainActivityInterface.getMyFragmentManager(), "areYouSure");
+    }
+
+    private void updateFilesAffected(ArrayList<String> songs, ArrayList<String> sets) {
         for (String song : songs) {
-            song = song.trim();
-            if (!song.isEmpty()) {
-                itemsAffected.add(song_string + ": " + song);
-            }
+            itemsAffected.add(song_string + ": " + song);
         }
         for (String set : sets) {
-            set = set.trim();
-            if (!set.isEmpty()) {
-                itemsAffected.add(set_list_string + ": " + set);
-            }
+            itemsAffected.add(set_list_string + ": " + set);
         }
     }
 

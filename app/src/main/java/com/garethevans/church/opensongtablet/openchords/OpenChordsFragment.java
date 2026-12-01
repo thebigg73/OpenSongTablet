@@ -48,6 +48,9 @@ public class OpenChordsFragment extends Fragment {
     private boolean changingReadOnlyProgrammatically = false;
     private Handler checkQueryHandler;
     private Runnable checkQueryRunnable;
+    private Runnable pendingServerQuery;
+    private int programmaticChangeToken = 0;
+    private static final String FOLDER_NAME_SHEET_TAG = "OpenChordsFolderNameChangeBottomSheet";
     private String keepLocalFolderName;
     private MyMaterialSimpleTextView progressView;
 
@@ -72,6 +75,9 @@ public class OpenChordsFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         myView = SettingsOpenchordsBinding.inflate(inflater, container, false);
 
+        // These must exist before anything tries to query the server
+        setupRunnables();
+
         // Everything else triggered on background thread with UI updates posted there
         mainActivityInterface.getThreadPoolExecutor().execute(() -> {
             // Check we have an up to date record of our folders
@@ -87,7 +93,7 @@ public class OpenChordsFragment extends Fragment {
             if (myView!=null) {
                 myView.getRoot().post(() -> {
                     if (myView != null) {
-                                myView.getRoot().setBackgroundColor(mainActivityInterface.getPalette().background);
+                        myView.getRoot().setBackgroundColor(mainActivityInterface.getPalette().background);
                     }
                 });
                 myView.progressBar.post(()-> {
@@ -120,7 +126,6 @@ public class OpenChordsFragment extends Fragment {
                 changeButtonsEnable(false);
                 updateProgress(wait_string+"\n");
 
-                setupRunnables();
                 setupViews();
                 setupListeners();
 
@@ -137,7 +142,7 @@ public class OpenChordsFragment extends Fragment {
     }
 
     private void prepareStrings() {
-        if (getContext() != null) {
+        if (isAdded() && getContext() != null) {
             openchords_string = getString(R.string.openchords);
             webAddress = getString(R.string.website_openchords);
             openchords_folder_doesnt_exist_string = getString(R.string.openchords_folder_doesnt_exist);
@@ -150,7 +155,9 @@ public class OpenChordsFragment extends Fragment {
             not_owner_string = getString(R.string.openchords_not_owner);
             read_only_string = getString(R.string.openchords_readonly);
             processing_string = getString(R.string.processing);
-            progressView = mainActivityInterface.getSongMenuFragment().getProgressText();
+            if (mainActivityInterface.getSongMenuFragment() != null) {
+                progressView = mainActivityInterface.getSongMenuFragment().getProgressText();
+            }
         }
     }
 
@@ -159,18 +166,23 @@ public class OpenChordsFragment extends Fragment {
             checkQueryHandler = mainActivityInterface.getMainHandler();
         }
         checkQueryRunnable = () -> {
-            if (mainActivityInterface!=null && mainActivityInterface.getSongListBuildIndex()!=null &&
+            if (myView == null || checkQueryHandler == null) {
+                // The screen has been closed
+                return;
+            }
+            if (mainActivityInterface.getSongListBuildIndex() != null &&
                     mainActivityInterface.getSongListBuildIndex().getCurrentlyIndexing()) {
-                // Keep the user posted
+                // Keep the user posted and check again shortly
                 String progressText = index_songs_wait_string;
-                if (mainActivityInterface.getSongMenuFragment() != null) {
-                    if (progressView != null && progressView.getText() != null) {
-                        progressText += "\n" + progressView.getText().toString();
-                    }
-                    updateProgress(progressText);
-                    checkQueryHandler.removeCallbacks(checkQueryRunnable);
-                    checkQueryHandler.postDelayed(checkQueryRunnable, 1000);
+                if (progressView != null && progressView.getText() != null) {
+                    progressText += "\n" + progressView.getText().toString();
                 }
+                updateProgress(progressText);
+                checkQueryHandler.removeCallbacks(checkQueryRunnable);
+                checkQueryHandler.postDelayed(checkQueryRunnable, 1000);
+            } else {
+                // The song index has finished, so now we can safely check the server
+                queryOpenChordsServer();
             }
         };
     }
@@ -252,13 +264,13 @@ public class OpenChordsFragment extends Fragment {
         }));
 
         myView.openChordsQRImage.post(() -> {
-                    myView.openChordsQRImage.setOnClickListener(view -> mainActivityInterface.openDocument(mainActivityInterface.getOpenChordsAPI().getOpenChordsAddress()));
-                    myView.refresh.setOnClickListener(view -> {
-                        // Query the server again
-                        Log.d(TAG, "clicked on update.  Should we query the server again? -yes");
-                        mainActivityInterface.getOpenChordsAPI().delayedQueryServer(200);
-                    });
-                });
+            myView.openChordsQRImage.setOnClickListener(view -> mainActivityInterface.openDocument(mainActivityInterface.getOpenChordsAPI().getOpenChordsAddress()));
+            myView.refresh.setOnClickListener(view -> {
+                // Query the server again
+                Log.d(TAG, "clicked on update.  Should we query the server again? -yes");
+                mainActivityInterface.getOpenChordsAPI().delayedQueryServer(200);
+            });
+        });
 
         myView.downloadLayout.post(() -> myView.downloadLayout.setOnClickListener(view -> {
             if (mainActivityInterface.getSongListBuildIndex() != null && mainActivityInterface.getSongListBuildIndex().getCurrentlyIndexing()) {
@@ -327,35 +339,63 @@ public class OpenChordsFragment extends Fragment {
         });
     }
 
-    public void justUpdateTitle(String title) {
-        mainActivityInterface.getMainHandler().post(() -> {
-            myView.folderToSync.setProgrammaticChange(true);
-            myView.folderToSync.setText(title);
-            myView.folderToSync.postDelayed(() -> myView.folderToSync.setProgrammaticChange(false),200);
-        });
+    // Change the folder name text without triggering a new query.
+    // The flag stays on for a moment afterwards (the dropdown can react a little later).
+    // The token makes sure an earlier call can't switch the flag off while a later one is still waiting
+    private void setFolderTextProgrammatically(String text) {
+        if (myView == null) {
+            return;
+        }
+        final int token = ++programmaticChangeToken;
+        myView.folderToSync.setProgrammaticChange(true);
+        myView.folderToSync.setText(text);
+        myView.folderToSync.postDelayed(() -> {
+            if (myView != null && token == programmaticChangeToken) {
+                myView.folderToSync.setProgrammaticChange(false);
+            }
+        }, 200);
     }
+
+    // The server title may have different spacing to our folder name, so compare them the same way
+    private boolean sameFolderName(String name1, String name2) {
+        if (name1 == null || name2 == null) {
+            return false;
+        }
+        return mainActivityInterface.getStorageAccess().removeWhiteSpaceFromFilename(name1.trim())
+                .equals(mainActivityInterface.getStorageAccess().removeWhiteSpaceFromFilename(name2.trim()));
+    }
+
+    public void justUpdateTitle(String title) {
+        mainActivityInterface.getMainHandler().post(() -> setFolderTextProgrammatically(title));
+    }
+
     public void updateFolderTitle(String title) {
         mainActivityInterface.getMainHandler().post(() -> {
-            myView.folderToSync.setProgrammaticChange(true);
+            if (myView == null) {
+                return;
+            }
             String titleToShow = title;
-            if (keepLocalFolderName!=null) {
+            if (keepLocalFolderName != null) {
                 mainActivityInterface.getOpenChordsAPI().setLocalFolderName(keepLocalFolderName);
                 titleToShow = keepLocalFolderName;
             }
+            String currentText = myView.folderToSync.getText() == null ? "" : myView.folderToSync.getText().toString();
+
             // If the server has a different folder title than our one
             // We should prompt the user to either update the server one or rename our folder
             // If the user decides to change the local folder, we need to query again
-            if (keepLocalFolderName==null && myView.folderToSync.getText() != null && titleToShow!=null && !titleToShow.isEmpty() && !myView.folderToSync.getText().toString().isEmpty() &&
-                    !myView.folderToSync.getText().toString().equals(titleToShow)) {
-                OpenChordsFolderNameChangeBottomSheet openChordsFolderNameChangeBottomSheet = new OpenChordsFolderNameChangeBottomSheet(this,myView.folderToSync.getText().toString());
-                openChordsFolderNameChangeBottomSheet.show(mainActivityInterface.getMyFragmentManager(), "OpenChordsFolderNameChangeBottomSheet");
-
+            if (keepLocalFolderName == null && titleToShow != null && !titleToShow.isEmpty() &&
+                    !currentText.isEmpty() && !sameFolderName(currentText, titleToShow)) {
+                // Don't stack up another sheet if one is already showing
+                if (mainActivityInterface.getMyFragmentManager().findFragmentByTag(FOLDER_NAME_SHEET_TAG) == null) {
+                    OpenChordsFolderNameChangeBottomSheet openChordsFolderNameChangeBottomSheet =
+                            new OpenChordsFolderNameChangeBottomSheet(this, currentText);
+                    openChordsFolderNameChangeBottomSheet.show(mainActivityInterface.getMyFragmentManager(), FOLDER_NAME_SHEET_TAG);
+                }
             } else {
                 // Either the folder names are the same, or we didn't have a folder set (i.e. intent)
-                if (titleToShow!=null && !titleToShow.isEmpty()) {
-                    myView.folderToSync.setProgrammaticChange(true);
-                    myView.folderToSync.setText(titleToShow);
-                    myView.folderToSync.postDelayed(() -> myView.folderToSync.setProgrammaticChange(false),200);
+                if (titleToShow != null && !titleToShow.isEmpty()) {
+                    setFolderTextProgrammatically(titleToShow);
                 }
                 changeButtonsEnable(true);
             }
@@ -364,25 +404,39 @@ public class OpenChordsFragment extends Fragment {
 
     public void queryOpenChordsServer() {
         Log.d(TAG, "queryOpenChordsServer()");
-
-        Log.d(TAG,"indexing:"+mainActivityInterface.getSongListBuildIndex().getCurrentlyIndexing());
-        Log.d(TAG,"myView:"+myView+"  myView.folderToSync.getText():"+myView.folderToSync.getText());
+        if (checkQueryHandler == null || myView == null) {
+            // The screen has been closed
+            return;
+        }
         checkQueryHandler.removeCallbacks(checkQueryRunnable);
+
         // Use the folder chosen to query the server and get the results
         mainActivityInterface.getMainHandler().post(() -> {
+            if (myView == null || checkQueryHandler == null) {
+                return;
+            }
             if (mainActivityInterface.getSongListBuildIndex().getCurrentlyIndexing()) {
+                // The local songs can't be trusted until the index is finished, so wait.
+                // Stop the 'no response' timer, otherwise it unlocks the screen while we are still waiting
+                mainActivityInterface.getOpenChordsAPI().removeCallbacks();
                 changeButtonsEnable(false);
                 checkQueryHandler.postDelayed(checkQueryRunnable, 500);
 
-            } else {
-                if (myView != null && myView.folderToSync.getText() != null) {
-                    changeButtonsEnable(false);
-                    updateProgress(sync_querying_remote_string + "\n");
-                    mainActivityInterface.getMainHandler().postDelayed(() -> {
-                        myView.folderMessage.setText("");
-                        mainActivityInterface.getOpenChordsAPI().getFolderContentsFromUUID();
-                    }, 500);
+            } else if (myView.folderToSync.getText() != null) {
+                changeButtonsEnable(false);
+                updateProgress(sync_querying_remote_string + "\n");
+
+                // Only ever have one query waiting to be sent
+                if (pendingServerQuery != null) {
+                    checkQueryHandler.removeCallbacks(pendingServerQuery);
                 }
+                pendingServerQuery = () -> {
+                    if (myView != null) {
+                        myView.folderMessage.setText("");
+                    }
+                    mainActivityInterface.getOpenChordsAPI().getFolderContentsFromUUID();
+                };
+                checkQueryHandler.postDelayed(pendingServerQuery, 500);
             }
         });
     }
@@ -396,22 +450,13 @@ public class OpenChordsFragment extends Fragment {
             mainActivityInterface.getMainHandler().post(() -> {
                 if (myView != null) {
                     if (keepLocalFolderName!=null) {
-                        myView.folderToSync.setProgrammaticChange(true);
-                        myView.folderToSync.setText(keepLocalFolderName);
+                        setFolderTextProgrammatically(keepLocalFolderName);
                         mainActivityInterface.getOpenChordsAPI().setLocalFolderName(keepLocalFolderName);
-                        myView.folderToSync.postDelayed(() -> myView.folderToSync.setProgrammaticChange(false),200);
                     }
                     changeButtonsEnable(true);
                     boolean isOwner = mainActivityInterface.getOpenChordsAPI().getIsOwner();
                     boolean isReadOnly = mainActivityInterface.getOpenChordsAPI().getIsReadOnly();
                     boolean folderExists = mainActivityInterface.getOpenChordsAPI().getFolderExists();
-
-                    for (OpenChordsCompareObject openChordsCompareObject:mainActivityInterface.getOpenChordsAPI().getLocalSongsCompareObjects()) {
-                        Log.d(TAG,"localSong:"+openChordsCompareObject.getTitle() + "  "+ openChordsCompareObject.getLastModified());
-                    }
-                    for (OpenChordsCompareObject openChordsCompareObject:mainActivityInterface.getOpenChordsAPI().getServerSongsCompareObjects()) {
-                        Log.d(TAG,"serverSong:"+openChordsCompareObject.getTitle() + "  "+ openChordsCompareObject.getLastModified());
-                    }
 
                     // If we are the owner, we can upload fine.  If not, we can only upload if the folder isn't read only
                     boolean canUpload = isOwner || !isReadOnly || !folderExists;
@@ -483,27 +528,27 @@ public class OpenChordsFragment extends Fragment {
 
         // Do this on a new thread
         mainActivityInterface.getThreadPoolExecutor().execute(() -> {
-            mainActivityInterface.getOpenChordsAPI().prepareDownload(newSongs,updateSongs,newSetLists,updateSetLists);
-            mainActivityInterface.getMainHandler().post(() -> {
-                if (myView!=null) {
-                    changeButtonsEnable(true);
-                }
-            });
-            // Query the server
-            Log.d(TAG,"prepareDownload() completed.  Should we query the server again?");
-
+            try {
+                mainActivityInterface.getOpenChordsAPI().prepareDownload(newSongs,updateSongs,newSetLists,updateSetLists);
+            } catch (Exception e) {
+                Log.e(TAG, "prepareDownload failed", e);
+            }
+            // We have changed local files, so check the server again.
+            // This waits for the song index to be rebuilt, compares again, then unlocks the screen
+            mainActivityInterface.getOpenChordsAPI().delayedQueryServer(1500);
         });
     }
     public void prepareUpload(boolean newSongs, boolean updateSongs, boolean newSetLists, boolean updateSetLists) {
         changeButtonsEnable(false);
         // Do this on a new thread
         mainActivityInterface.getThreadPoolExecutor().execute(() -> {
-            mainActivityInterface.getOpenChordsAPI().prepareUpload(newSongs,updateSongs,newSetLists,updateSetLists);
-            mainActivityInterface.getMainHandler().post(() -> {
-                if (myView!=null) {
-                    changeButtonsEnable(true);
-                }
-            });
+            try {
+                mainActivityInterface.getOpenChordsAPI().prepareUpload(newSongs,updateSongs,newSetLists,updateSetLists);
+                // The screen stays locked.  The API unlocks it when the server answers
+            } catch (Exception e) {
+                Log.e(TAG, "prepareUpload failed", e);
+                changeButtonsEnable(true);
+            }
         });
     }
     public void deleteLocalSongs() {
@@ -529,7 +574,8 @@ public class OpenChordsFragment extends Fragment {
     }
 
     public void updateFolderMessage() {
-        mainActivityInterface.getOpenChordsAPI().doTestingFolderDownload();
+        // This testing helper writes a file, so keep it off the main thread
+        mainActivityInterface.getThreadPoolExecutor().execute(() -> mainActivityInterface.getOpenChordsAPI().doTestingFolderDownload());
         // Try to update the folder message sensibly
         int downloadCount = mainActivityInterface.getOpenChordsAPI().getDownloadCount();
         int uploadCount = mainActivityInterface.getOpenChordsAPI().getUploadCount();
@@ -551,13 +597,24 @@ public class OpenChordsFragment extends Fragment {
         }
         String message = ownerInfo + readOnlyInfo + folderInfo;
 
-        myView.folderMessage.postDelayed(() -> myView.folderMessage.setText(message),500);
+        if (myView != null) {
+            myView.folderMessage.postDelayed(() -> {
+                if (myView != null) {
+                    myView.folderMessage.setText(message);
+                }
+            }, 500);
+        }
     }
     @Override
     public void onDestroy() {
         super.onDestroy();
-        checkQueryHandler.removeCallbacks(checkQueryRunnable);
-        checkQueryHandler = null;
+        if (checkQueryHandler != null) {
+            checkQueryHandler.removeCallbacks(checkQueryRunnable);
+            if (pendingServerQuery != null) {
+                checkQueryHandler.removeCallbacks(pendingServerQuery);
+            }
+            checkQueryHandler = null;
+        }
         mainActivityInterface.getOpenChordsAPI().setOpenChordsFragment(null);
         mainActivityInterface.getOpenChordsAPI().clearSyncObjects();
         mainActivityInterface.getOpenChordsAPI().removeCallbacks();

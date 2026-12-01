@@ -33,7 +33,8 @@ public class OpenChordsBottomSheet extends BottomSheetCommon {
             sync_set_downloaded_string="", sync_set_uploaded_string="",
             sync_set_update_downloaded_string="", sync_set_update_uploaded_string="",
             sync_delete_local_not_in_remote="", sync_delete_local_not_in_remote_info="",
-            sync_delete_remote_not_in_local="", sync_delete_remote_not_in_local_info="";
+            sync_delete_remote_not_in_local="", sync_delete_remote_not_in_local_info="",
+            sync_sets_other_songs_title="", sync_sets_other_songs_warning="";
     private Drawable upload_icon, download_icon;
     OpenChordsBottomSheet(OpenChordsFragment openChordsFragment, String what) {
         this.openChordsFragment = openChordsFragment;
@@ -88,6 +89,8 @@ public class OpenChordsBottomSheet extends BottomSheetCommon {
             sync_delete_local_not_in_remote_info = getString(R.string.sync_delete_local_not_in_remote_info);
             sync_delete_remote_not_in_local = getString(R.string.sync_delete_remote_not_in_local);
             sync_delete_remote_not_in_local_info = getString(R.string.sync_delete_remote_not_in_local_info);
+            sync_sets_other_songs_title = getString(R.string.sync_sets_other_songs_title);
+            sync_sets_other_songs_warning = getString(R.string.sync_sets_other_songs_warning);
         }
     }
     private void setupViews() {
@@ -222,8 +225,8 @@ public class OpenChordsBottomSheet extends BottomSheetCommon {
             case "upload":
                 myView.newSongsAction.setOnClickListener((v) ->    prepareUpload(true,false,false,false));
                 myView.updateSongsAction.setOnClickListener((v) -> prepareUpload(false,true,false,false));
-                myView.newSetsAction.setOnClickListener((v) ->     prepareUpload(false,false,true,false));
-                myView.updateSetsAction.setOnClickListener((v) ->  prepareUpload(false,false,false,true));
+                myView.newSetsAction.setOnClickListener((v) ->     prepareUploadSets(true,false));
+                myView.updateSetsAction.setOnClickListener((v) ->  prepareUploadSets(false,true));
                 myView.deleteSongsAction.setOnClickListener((v) -> deleteRemoteSongs());
                 myView.deleteSetsAction.setOnClickListener((v) -> deleteRemoteSets());
                 break;
@@ -257,6 +260,29 @@ public class OpenChordsBottomSheet extends BottomSheetCommon {
                 e.printStackTrace();
             }
         }
+    }
+    // Uploading sets.  If they use songs that aren't in the shared folder, tell the user first
+    private void prepareUploadSets(boolean newSets, boolean updateSets) {
+        java.util.LinkedHashMap<String, Integer> outsideSongs = mainActivityInterface.getOpenChordsAPI().
+                getSetListsUsingSongsOutsideFolder(newSets, updateSets, false);
+        Context context = getContext();
+
+        if (outsideSongs.isEmpty() || context == null) {
+            prepareUpload(false, false, newSets, updateSets);
+            return;
+        }
+
+        StringBuilder message = new StringBuilder(sync_sets_other_songs_warning).append("\n\n");
+        for (java.util.Map.Entry<String, Integer> entry : outsideSongs.entrySet()) {
+            message.append(entry.getKey()).append(" (").append(entry.getValue()).append(")\n");
+        }
+
+        new androidx.appcompat.app.AlertDialog.Builder(context)
+                .setTitle(sync_sets_other_songs_title)
+                .setMessage(message.toString().trim())
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> prepareUpload(false, false, newSets, updateSets))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
     private void deleteLocalSongs() {
         // Delete local songs that aren't in the remote folder

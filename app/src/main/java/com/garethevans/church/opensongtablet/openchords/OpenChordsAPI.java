@@ -15,6 +15,7 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.garethevans.church.opensongtablet.MainActivity;
 import com.garethevans.church.opensongtablet.R;
 import com.garethevans.church.opensongtablet.drummer.DrumCalculations;
 import com.garethevans.church.opensongtablet.interfaces.MainActivityInterface;
@@ -63,6 +64,9 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
     private String jwtToken;
     private final java.util.regex.Pattern UUID_REGEX =
             java.util.regex.Pattern.compile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
+    // The shorter custom format (the last part is only 6 characters) is also allowed
+    private final java.util.regex.Pattern CUSTOM_UUID_REGEX =
+            java.util.regex.Pattern.compile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{6}$");
 
     // The retrofit, server and fragment declarations
     private RetrofitInterface retrofitInterface;
@@ -95,6 +99,20 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
         }
     };
     private final long delayForQuery = 1000;
+
+    // Used to stop us looping forever if the server keeps replying 401 (not authorised)
+    private volatile int authRetries = 0;
+
+    // The sync lists are shared, so only one thing can read or change them at a time
+    private final java.util.concurrent.locks.ReentrantLock syncLock = new java.util.concurrent.locks.ReentrantLock();
+    // Only the answer to the most recent query matters
+    private volatile Call<OpenChordsFolderObject> currentQueryCall = null;
+
+    // A note of the songs/sets on the server when we last queried it.
+    // Used to make sure nobody else has changed the server before we upload
+    private volatile String serverSignature = null;
+    private static final int SERVER_UNCHANGED = 0, SERVER_CHANGED = 1, SERVER_ERROR = 2;
+    private static final int MAX_AUTH_RETRIES = 1;
     private final Handler waitMessageHandler = new Handler(Looper.getMainLooper());
     private final Runnable waitMessageRunnable = new Runnable() {
         @Override
@@ -122,7 +140,7 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
 
         // Old versions may have used alternative UUID format, so don't check for UUID_REGEX here
         if (openChordsUserUuid == null) {
-            openChordsUserUuid = UUID.randomUUID().toString();
+            openChordsUserUuid = newUuid();
             mainActivityInterface.getPreferences().setMyPreferenceString("openChordsUserUuid",openChordsUserUuid);
         }
 
@@ -133,14 +151,24 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
 
     private void rebuildRetrofitInterface() {
 
+        // Only log in debug builds, and never show the Authorization header.
+        // We don't log the bodies, as they hold the password and the whole song folder
+        // (change HEADERS to BODY below if you ever need to see them while testing)
+        boolean debuggable = (c.getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
-        logging.setLevel(HttpLoggingInterceptor.Level.BODY);
+        logging.redactHeader("Authorization");
+        logging.setLevel(debuggable ? HttpLoggingInterceptor.Level.HEADERS : HttpLoggingInterceptor.Level.NONE);
 
         AuthInterceptor interceptor = new AuthInterceptor(jwtToken);
 
+        // Give up cleanly if the server stops answering, rather than waiting forever
         OkHttpClient client = new OkHttpClient.Builder()
                 .addInterceptor(interceptor)
                 .addInterceptor(logging)
+                .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+                .writeTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+                .callTimeout(120, java.util.concurrent.TimeUnit.SECONDS)
                 .build();
 
         retrofitInterface = new Retrofit.Builder()
@@ -150,8 +178,222 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
                 .build().create(RetrofitInterface.class);
     }
 
+    // New ids are made in the same (upper case) format that the OpenChords server uses
+    private String newUuid() {
+        return UUID.randomUUID().toString().toUpperCase(java.util.Locale.ROOT);
+    }
+
+    // For songs and sets that don't have a uuid saved yet.
+    // A random one would be different every time we query, so the item would look new each time.
+    // This makes the same uuid every time for the same name
+    private String stableUuid(String key) {
+        return UUID.nameUUIDFromBytes(key.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                .toString().toUpperCase(java.util.Locale.ROOT);
+    }
+
+    private boolean isValidUuid(String uuid) {
+        return uuid != null && (UUID_REGEX.matcher(uuid).matches() || CUSTOM_UUID_REGEX.matcher(uuid).matches());
+    }
+
+    // The song database matches uuids exactly (upper/lower case matters), but the server and
+    // this app can use different cases, so try the likely versions.  Returns null if not found
+    private Song getLocalSongByUuid(String uuid) {
+        if (uuid == null || uuid.isEmpty()) {
+            return null;
+        }
+        String[] versions = {uuid, uuid.toUpperCase(java.util.Locale.ROOT), uuid.toLowerCase(java.util.Locale.ROOT)};
+        for (String version : versions) {
+            Song song = mainActivityInterface.getSQLiteHelper().getSongByUuid(version);
+            if (song != null && song.getFilename() != null && !song.getFilename().isEmpty()) {
+                return song;
+            }
+        }
+        return null;
+    }
+
+    // A key looks like a note (A-G), an optional sharp/flat, then anything after (m, min, maj7...)
+    private static final java.util.regex.Pattern KEY_PARSE_PATTERN =
+            java.util.regex.Pattern.compile("^([A-Ga-g])\\s*([#\\u266Fb\\u266D]?)\\s*(.*)$");
+    // The server only accepts time signatures like 4/4, 6/8 or 12/8
+    private static final java.util.regex.Pattern TIMESIG_PATTERN =
+            java.util.regex.Pattern.compile("^[1-9]{1,2}/[1-9]$");
+
+    // OpenSong keeps the minor in the key (e.g. Cm).  OpenChords keeps the note in 'key' (C)
+    // and whether it is minor in 'keyIsMinor' (true).  The server only accepts the note A-G
+    // with an optional # or b, so anything we can't understand is left out rather than sent
+    private void setOpenChordsKey(OpenChordsSong openChordsSong, String openSongKey) {
+        openChordsSong.setKey(null);
+        openChordsSong.setKeyIsMinor(null);
+        if (openSongKey == null || openSongKey.trim().isEmpty()) {
+            return;
+        }
+        java.util.regex.Matcher matcher = KEY_PARSE_PATTERN.matcher(openSongKey.trim());
+        if (!matcher.matches()) {
+            Log.w(TAG, "Couldn't understand the key: " + openSongKey);
+            return;
+        }
+        String note = matcher.group(1).toUpperCase(java.util.Locale.ROOT);
+        String accidental = matcher.group(2);
+        if (accidental.equals("\u266F")) {
+            accidental = "#";
+        } else if (accidental.equals("\u266D")) {
+            accidental = "b";
+        }
+        // Anything after the note is minor if it starts with m (m, min, minor, m7) but not maj/major
+        String rest = matcher.group(3).trim();
+        boolean minor = (rest.startsWith("m") && !rest.toLowerCase(java.util.Locale.ROOT).startsWith("maj")) ||
+                rest.toLowerCase(java.util.Locale.ROOT).startsWith("min");
+        openChordsSong.setKey(note + accidental);
+        openChordsSong.setKeyIsMinor(minor);
+    }
+
+    // The server only accepts the note (A-G with an optional # or b) for the key of a set item,
+    // so Cm becomes C.  (The song itself already knows it is minor.)  Returns null if we can't understand it
+    private String noteOnlyKey(String key) {
+        OpenChordsSong temp = new OpenChordsSong();
+        setOpenChordsKey(temp, key);
+        return temp.getKey();
+    }
+
+    // The other way.  Put the m back on the end if the key is minor (without doubling it up)
+    private String keyWithMinor(String key, Boolean isMinor) {
+        if (key == null) {
+            return null;
+        }
+        key = key.trim();
+        if (!key.isEmpty() && isMinor != null && isMinor && !key.endsWith("m")) {
+            return key + "m";
+        }
+        return key;
+    }
+
+    // The server checks some song fields, and a bad one can make the whole folder upload fail
+    private void validateSongFieldsForUpload(OpenChordsSong song) {
+        String timeSignature = song.getTimeSignature();
+        if (timeSignature != null && !TIMESIG_PATTERN.matcher(timeSignature).matches()) {
+            Log.w(TAG, "Leaving out the time signature the server won't accept: " + timeSignature + " on " + song.getTitle());
+            song.setTimeSignature(null);
+        }
+    }
+
+    // Run something on a background thread, but only when nothing else is using the sync lists
+    private void runSync(Runnable runnable) {
+        mainActivityInterface.getThreadPoolExecutor().execute(() -> {
+            syncLock.lock();
+            try {
+                runnable.run();
+            } finally {
+                syncLock.unlock();
+            }
+        });
+    }
+
+    // The name we give a set item when the song can't be found on this device
+    private static final String MISSING_SONG_PREFIX = "Missing song [";
+
+    // If this is one of those placeholder names, return the song id inside it (otherwise null)
+    private String getMissingSongId(String name) {
+        if (name == null) {
+            return null;
+        }
+        name = name.trim();
+        if (name.startsWith(MISSING_SONG_PREFIX) && name.endsWith("]")) {
+            String id = name.substring(MISSING_SONG_PREFIX.length(), name.length() - 1).trim();
+            return id.isEmpty() ? null : id;
+        }
+        return null;
+    }
+
+    // A song in a set is only a song id on the server.  We also keep a small note of the folder and
+    // filename (in the item's customData), so the song can be found again if the id doesn't match
+    private static final String SONG_HINT_PREFIX = "opensong:";
+
+    private String buildSongHint(SetSlideGroupObject slideGroupObject) {
+        if (slideGroupObject == null || slideGroupObject.getName() == null || slideGroupObject.getName().trim().isEmpty()) {
+            return null;
+        }
+        try {
+            org.json.JSONObject hint = new org.json.JSONObject();
+            hint.put("p", slideGroupObject.getPath() == null ? "" : slideGroupObject.getPath());
+            hint.put("n", slideGroupObject.getName());
+            hint.put("k", slideGroupObject.getPrefKey() == null ? "" : slideGroupObject.getPrefKey());
+            return SONG_HINT_PREFIX + hint;
+        } catch (org.json.JSONException e) {
+            return null;
+        }
+    }
+
+    // Returns {folder, filename, key} from the note, or null if there isn't a usable one
+    private String[] getSongHint(String customData) {
+        if (customData == null || !customData.startsWith(SONG_HINT_PREFIX)) {
+            return null;
+        }
+        try {
+            org.json.JSONObject hint = new org.json.JSONObject(customData.substring(SONG_HINT_PREFIX.length()));
+            String filename = hint.optString("n", "").trim();
+            if (filename.isEmpty()) {
+                return null;
+            }
+            // Like the path in a set file.  Nothing or / means the main folder
+            String folder = hint.optString("p", "").trim();
+            if (folder.endsWith("/")) {
+                folder = folder.substring(0, folder.length() - 1);
+            }
+            if (folder.isEmpty()) {
+                folder = mainActivityInterface.getMainfoldername();
+            }
+            return new String[]{folder, filename, hint.optString("k", "")};
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    // Tell the user something went wrong and let them use the screen again
+    // Safe to call from any thread
+    private void abortQuery(int messageResId) {
+        abortQuery(c.getString(messageResId));
+    }
+    private void abortQuery(String message) {
+        mainActivityInterface.getMainHandler().post(() -> {
+            mainActivityInterface.getShowToast().doIt(message);
+            if (openChordsFragment != null && openChordsFragment.isAdded()) {
+                openChordsFragment.changeButtonsEnable(true);
+            }
+        });
+    }
+
+    // The server explains errors in a small json object, e.g. {"message":"JSON validation error..."}
+    // Returns an empty string if there isn't anything we can show
+    private String getServerMessage(String json) {
+        if (json == null || json.trim().isEmpty()) {
+            return "";
+        }
+        try {
+            OpenChordsReturnMessageObject returnMessage = gson.fromJson(json, OpenChordsReturnMessageObject.class);
+            String message = null;
+            if (returnMessage != null) {
+                message = returnMessage.getMessage() != null ? returnMessage.getMessage() : returnMessage.getError();
+            }
+            if (message == null) {
+                return "";
+            }
+            message = message.trim();
+            return message.length() > 300 ? message.substring(0, 300) + "..." : message;
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     // This deals with getting permissions/token from the OpenChords server
     private void getJwtToken() {
+        if (openChordsUsername == null || openChordsUsername.isEmpty() ||
+                openChordsPassword == null || openChordsPassword.isEmpty()) {
+            Log.e(TAG, "No OpenChords username/password set, so we can't log in");
+            authRetries = 0;
+            abortQuery(R.string.network_error);
+            return;
+        }
+
         @SuppressLint("HardwareIds") OpenChordsLoginRequest loginRequest = new OpenChordsLoginRequest(openChordsUsername,
                 openChordsPassword, Settings.Secure.getString(c.getContentResolver(),
                 Settings.Secure.ANDROID_ID));
@@ -165,21 +407,23 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
             @Override
             public void onResponse(@NonNull Call<OpenChordsLoginResponse> call, @NonNull Response<OpenChordsLoginResponse> response) {
                 receivedResponse();
-                if (response.isSuccessful()) {
-                    OpenChordsLoginResponse loginResponse = response.body();
-                    if (loginResponse != null) {
-                        jwtToken = loginResponse.getToken();
+                OpenChordsLoginResponse loginResponse = response.body();
+                if (response.isSuccessful() && loginResponse != null &&
+                        loginResponse.getToken() != null && !loginResponse.getToken().isEmpty()) {
+                    jwtToken = loginResponse.getToken();
 
-                        SharedPreferences prefs = c.getSharedPreferences("OpenChords", Context.MODE_PRIVATE);
-                        prefs.edit().putString("jwtToken", jwtToken).apply();
+                    SharedPreferences prefs = c.getSharedPreferences("OpenChords", Context.MODE_PRIVATE);
+                    prefs.edit().putString("jwtToken", jwtToken).apply();
 
-                        rebuildRetrofitInterface();
+                    rebuildRetrofitInterface();
 
-                        // Now we know we have the permissions, query again after a delay
-                        delayedQueryServer(delayForQuery);
-                    }
+                    // Now we know we have the permissions, query again after a delay
+                    delayedQueryServer(delayForQuery);
                 } else {
-                    mainActivityInterface.getShowToast().doIt(c.getString(R.string.network_error));
+                    // Login failed (e.g. wrong username/password) or we got no token
+                    Log.e(TAG, "Login failed, code " + response.code());
+                    authRetries = 0;
+                    abortQuery(R.string.network_error);
                 }
             }
 
@@ -187,14 +431,11 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
             public void onFailure(@NonNull Call<OpenChordsLoginResponse> call, @NonNull Throwable t) {
                 // We received a response (even though it was a failure!)
                 receivedResponse();
+                Log.e(TAG, "Login request failed", t);
+                authRetries = 0;
 
-                // Alert the user to the error
-                mainActivityInterface.getShowToast().doIt(c.getString(R.string.sync_server_noresponse_error));
-
-                // Allow the user interaction again
-                if (openChordsFragment!=null) {
-                    openChordsFragment.changeButtonsEnable(true);
-                }
+                // Alert the user to the error and allow the user interaction again
+                abortQuery(R.string.sync_server_noresponse_error);
             }
         });
     }
@@ -284,10 +525,25 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
     // Get and set the folder information
     public void getFolderContentsFromUUID() {
         receivedFolderLink = false;
+        if (openChordsFolderUuid == null || openChordsFolderUuid.isEmpty()) {
+            // Retrofit throws an exception if we pass it a null path value
+            Log.e(TAG, "No folder uuid, so we can't query the server");
+            receivedResponse();
+            if (openChordsFragment != null) {
+                openChordsFragment.changeButtonsEnable(true);
+            }
+            return;
+        }
         if (retrofitInterface==null) {
             rebuildRetrofitInterface();
         }
+        // Only the latest query matters, so cancel an earlier one that hasn't finished
+        Call<OpenChordsFolderObject> previousCall = currentQueryCall;
+        if (previousCall != null) {
+            previousCall.cancel();
+        }
         Call<OpenChordsFolderObject> call = retrofitInterface.getOpenChordsFolder(openChordsFolderUuid, openChordsUserUuid);
+        currentQueryCall = call;
         call.enqueue(this);
     }
 
@@ -345,12 +601,13 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
         return openChordsUserUuid;
     }
 
-    public void setOpenChordsUserUuid(String openChordsUserUuid) {
-        if (openChordsUserUuid == null || !UUID_REGEX.matcher(openChordsUserUuid).matches()) {
-            openChordsUserUuid = UUID.randomUUID().toString();
+    public void setOpenChordsUserUuid(String newUserUuid) {
+        if (!isValidUuid(newUserUuid)) {
+            Log.e(TAG, "Not a valid user uuid, so keeping the existing one");
+            return;
         }
-        this.openChordsUserUuid = openChordsUserUuid;
-        mainActivityInterface.getPreferences().setMyPreferenceString("openChordsUserUuid",openChordsUserUuid);
+        this.openChordsUserUuid = newUserUuid;
+        mainActivityInterface.getPreferences().setMyPreferenceString("openChordsUserUuid", newUserUuid);
     }
 
     public String getLocalFolderName() {
@@ -445,177 +702,140 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
     }
 
     // The comparison information between the server and local
-    private void findSongsNotOnLocal() {
-        for (int i = 0; i < serverSongsCompareObjects.size(); i++) {
-            OpenChordsCompareObject serverObject = serverSongsCompareObjects.get(i);
-            boolean found = false;
-            for (int j = 0; j < localSongsCompareObjects.size(); j++) {
-                OpenChordsCompareObject localObject = localSongsCompareObjects.get(j);
-                // We can have matching uuid or filename
-                if (localObject.getUuid() != null && localObject.getUuid().equalsIgnoreCase(serverObject.getUuid())) {
-                    found = true;
-                    break;
-                }
-                if (localObject.getUuid()==null || (localObject.getUuid()!=null && !localObject.getUuid().equals(serverObject.getUuid()) && localObject.getTitle() != null && localObject.getTitle().equals(serverObject.getTitle()) && localObject.getLastModified()!=null && localObject.getLastModified().equals(serverObject.getLastModified()))) {
-                    // We have it, but we need the server UUID
-                    localSongNeedsServerUUID.add(serverObject);
-                    found = true;
-                    break;
+    // Times can differ by a little because the server keeps whole seconds, so allow for that
+    private static final long TIME_TOLERANCE_SECONDS = 2;
+
+    // The key used to match uuids (case doesn't matter).  Returns null if there isn't a usable uuid
+    private String uuidKey(String uuid) {
+        if (uuid == null || uuid.trim().isEmpty()) {
+            return null;
+        }
+        return uuid.trim().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    // Returns 1 if the local item is newer (so the server needs updated),
+    // -1 if the server item is newer (so the local needs updated), or 0 if there is no real difference
+    private int compareLastModified(OpenChordsCompareObject localObject, OpenChordsCompareObject serverObject) {
+        long local = getLastModifiedLong(localObject) / 1000;
+        long server = getLastModifiedLong(serverObject) / 1000;
+        if (local == 0 && server == 0) {
+            return 0;
+        } else if (server == 0) {
+            // Only the local one has a date, so the server needs updated
+            return 1;
+        } else if (local == 0) {
+            // Only the server one has a date, so the local needs updated
+            return -1;
+        } else if (Math.abs(local - server) <= TIME_TOLERANCE_SECONDS) {
+            return 0;
+        }
+        return local > server ? 1 : -1;
+    }
+
+    // Compare the local and server songs in one go
+    private void compareSongs() {
+        java.util.HashMap<String, OpenChordsCompareObject> localByUuid = new java.util.HashMap<>();
+        for (OpenChordsCompareObject localObject : localSongsCompareObjects) {
+            String key = uuidKey(localObject.getUuid());
+            if (key != null && !localByUuid.containsKey(key)) {
+                localByUuid.put(key, localObject);
+            }
+        }
+        java.util.HashSet<OpenChordsCompareObject> matchedLocal = new java.util.HashSet<>();
+        ArrayList<OpenChordsCompareObject> serverNotMatched = new ArrayList<>();
+
+        // First match on uuid
+        for (OpenChordsCompareObject serverObject : serverSongsCompareObjects) {
+            OpenChordsCompareObject localObject = localByUuid.get(uuidKey(serverObject.getUuid()));
+            if (localObject == null) {
+                serverNotMatched.add(serverObject);
+            } else if (matchedLocal.add(localObject)) {
+                int result = compareLastModified(localObject, serverObject);
+                if (result > 0) {
+                    songsOnServerOlder.add(localObject);
+                } else if (result < 0) {
+                    songsOnLocalOlder.add(serverObject);
                 }
             }
-            if (!found) {
-                // Add this server object
+        }
+
+        // Anything left might be the same song with a different uuid
+        // (same title and the same modified time).  If so, we only need to adopt the server uuid
+        for (OpenChordsCompareObject serverObject : serverNotMatched) {
+            OpenChordsCompareObject sameSong = null;
+            if (serverObject.getTitle() != null && getLastModifiedLong(serverObject) > 0) {
+                for (OpenChordsCompareObject localObject : localSongsCompareObjects) {
+                    if (!matchedLocal.contains(localObject) &&
+                            serverObject.getTitle().equals(localObject.getTitle()) &&
+                            getLastModifiedLong(localObject) > 0 &&
+                            compareLastModified(localObject, serverObject) == 0) {
+                        sameSong = localObject;
+                        break;
+                    }
+                }
+            }
+            if (sameSong != null) {
+                matchedLocal.add(sameSong);
+                localSongNeedsServerUUID.add(serverObject);
+            } else {
                 songsNotOnLocal.add(serverObject);
             }
         }
-    }
 
-    private void findSongsNotOnServer() {
-        for (int i = 0; i < localSongsCompareObjects.size(); i++) {
-            OpenChordsCompareObject localObject = localSongsCompareObjects.get(i);
-            boolean found = false;
-            for (int j = 0; j < serverSongsCompareObjects.size(); j++) {
-                OpenChordsCompareObject serverObject = serverSongsCompareObjects.get(j);
-                if (serverObject.getUuid() != null && serverObject.getUuid().equalsIgnoreCase(localObject.getUuid())) {
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) {
-                // Add this local object
+        // Any local songs we haven't matched aren't on the server
+        for (OpenChordsCompareObject localObject : localSongsCompareObjects) {
+            if (!matchedLocal.contains(localObject)) {
                 songsNotOnServer.add(localObject);
             }
         }
     }
 
-    private void findSetsNotOnLocal() {
-        for (int i = 0; i < serverSetListsCompareObjects.size(); i++) {
-            OpenChordsCompareObject serverObject = serverSetListsCompareObjects.get(i);
-            boolean found = false;
-            for (int j = 0; j < localSetListsCompareObjects.size(); j++) {
-                OpenChordsCompareObject localObject = localSetListsCompareObjects.get(j);
-                if (localObject.getUuid() != null && localObject.getUuid().equalsIgnoreCase(serverObject.getUuid())) {
-                    found = true;
-                    break;
-                } else if (localObject.getTitle() != null && localObject.getTitle().equals(serverObject.getTitle())) {
-                    localSetListNeedsServerUUID.add(serverObject);
-                    found = true;
-                    break;
+    // Compare the local and server sets in one go.  Sets can match on uuid or title
+    private void compareSets() {
+        java.util.HashMap<String, OpenChordsCompareObject> localByUuid = new java.util.HashMap<>();
+        java.util.HashMap<String, OpenChordsCompareObject> localByTitle = new java.util.HashMap<>();
+        for (OpenChordsCompareObject localObject : localSetListsCompareObjects) {
+            String key = uuidKey(localObject.getUuid());
+            if (key != null && !localByUuid.containsKey(key)) {
+                localByUuid.put(key, localObject);
+            }
+            if (localObject.getTitle() != null && !localByTitle.containsKey(localObject.getTitle())) {
+                localByTitle.put(localObject.getTitle(), localObject);
+            }
+        }
+        java.util.HashSet<OpenChordsCompareObject> matchedLocal = new java.util.HashSet<>();
+
+        for (OpenChordsCompareObject serverObject : serverSetListsCompareObjects) {
+            OpenChordsCompareObject localObject = localByUuid.get(uuidKey(serverObject.getUuid()));
+            boolean matchedByTitle = false;
+            if (localObject == null && serverObject.getTitle() != null) {
+                OpenChordsCompareObject titleMatch = localByTitle.get(serverObject.getTitle());
+                if (titleMatch != null && !matchedLocal.contains(titleMatch)) {
+                    localObject = titleMatch;
+                    matchedByTitle = true;
                 }
             }
-            if (!found) {
-                // Add this server object
+
+            if (localObject == null) {
                 setListsNotOnLocal.add(serverObject);
-            }
-        }
-    }
-
-    private void findSetsNotOnServer() {
-        for (int i = 0; i < localSetListsCompareObjects.size(); i++) {
-            OpenChordsCompareObject localObject = localSetListsCompareObjects.get(i);
-            boolean found = false;
-            for (int j = 0; j < serverSetListsCompareObjects.size(); j++) {
-                OpenChordsCompareObject serverObject = serverSetListsCompareObjects.get(j);
-                if ((localObject.getUuid() != null && serverObject.getUuid() != null && serverObject.getUuid().equalsIgnoreCase(localObject.getUuid())) ||
-                        (localObject.getTitle() != null && localObject.getTitle().equals(serverObject.getTitle()))) {
-                    found = true;
-                    break;
+            } else if (matchedLocal.add(localObject)) {
+                if (matchedByTitle) {
+                    // The same set, but we need to adopt the server uuid
+                    localSetListNeedsServerUUID.add(serverObject);
+                }
+                int result = compareLastModified(localObject, serverObject);
+                if (result > 0) {
+                    setListsOnServerOlder.add(localObject);
+                } else if (result < 0) {
+                    setListsOnLocalOlder.add(serverObject);
                 }
             }
-            if (!found && localObject.getTitle() != null) {
-                // Add this local object
+        }
+
+        // Any local sets we haven't matched aren't on the server
+        for (OpenChordsCompareObject localObject : localSetListsCompareObjects) {
+            if (!matchedLocal.contains(localObject) && localObject.getTitle() != null) {
                 setListsNotOnServer.add(localObject);
-            }
-        }
-    }
-
-    private void findSongsNeedingUpdated() {
-        // We have already logged the missing files, so now we deal with matches/updates
-        for (int i = 0; i < serverSongsCompareObjects.size(); i++) {
-            OpenChordsCompareObject serverObject = serverSongsCompareObjects.get(i);
-            for (int j = 0; j < localSongsCompareObjects.size(); j++) {
-                OpenChordsCompareObject localObject = localSongsCompareObjects.get(j);
-                if ((localObject.getUuid() != null && localObject.getUuid().equalsIgnoreCase(serverObject.getUuid()))) {
-                    // This is a match, now decide if it needs updated or not
-                    long localObjectLastModified = getLastModifiedLong(localObject);
-                    long serverObjectLastModified = getLastModifiedLong(serverObject);
-
-                    // Booleans to check we have set values (otherwise they will be 0)
-                    boolean serverObjectHasLastModified = serverObjectLastModified>0;
-                    boolean localObjectHasLastModified = localObjectLastModified>0;
-
-                    // Find out which is newer (if both are the same, neither are true)
-                    boolean serverObjectIsLastModified = serverObjectLastModified > localObjectLastModified;
-                    boolean localObjectIsLastModified = localObjectLastModified > serverObjectLastModified;
-
-                    if (!serverObjectHasLastModified && localObjectHasLastModified) {
-                        // The server version doesn't have a last modified date, but the local does, we need to update the server
-                        songsOnServerOlder.add(localObject);
-
-                    } else if (!localObjectHasLastModified && serverObjectHasLastModified) {
-                        // The local version doesn't have a last modified date, but the server does, we need to update the local
-                        songsOnLocalOlder.add(serverObject);
-
-                    } else {
-                        if (localObjectIsLastModified) {
-                            // The server object needs updated
-                            songsOnServerOlder.add(localObject);
-
-                        } else if (serverObjectIsLastModified) {
-                            // The local object needs updated as it is older than the server
-                            // And also older the last download time (or it has never been downloaded)
-                            songsOnLocalOlder.add(serverObject);
-                        }
-                    }
-                    // Skip to the next song
-                    break;
-                }
-            }
-        }
-    }
-
-    private void findSetsNeedingUpdated() {
-        // We have already logged the missing files, so now we deal with matches/updates
-        for (int i = 0; i < serverSetListsCompareObjects.size(); i++) {
-            OpenChordsCompareObject serverObject = serverSetListsCompareObjects.get(i);
-            for (int j = 0; j < localSetListsCompareObjects.size(); j++) {
-                OpenChordsCompareObject localObject = localSetListsCompareObjects.get(j);
-                if ((localObject.getUuid() != null && localObject.getUuid().equalsIgnoreCase(serverObject.getUuid())) ||
-                        (localObject.getTitle() != null && localObject.getTitle().equals(serverObject.getTitle()))) {
-                    // This is a match, now decide if it needs updated or not
-                    long localObjectLastModified = getLastModifiedLong(localObject);
-                    long serverObjectLastModified = getLastModifiedLong(serverObject);
-
-                    // Booleans to check we have set values (otherwise they will be 0)
-                    boolean serverObjectHasLastModified = serverObjectLastModified>0;
-                    boolean localObjectHasLastModified = localObjectLastModified>0;
-
-                    // Find out which is newer (if both are the same, neither are true)
-                    //boolean serverObjectIsLastModified = serverObjectLastModified > localObjectLastModified;
-                    //boolean localObjectIsLastModified = localObjectLastModified > serverObjectLastModified;
-
-                    // Now decide what needs updated
-                    if (!serverObjectHasLastModified && localObjectHasLastModified) {
-                        // The server version doesn't have a last modified date, but the local does, we need to update the server
-                        setListsOnServerOlder.add(localObject);
-
-                    } else if (serverObjectHasLastModified && !localObjectHasLastModified) {
-                        // The local version doesn't have a last modified date, but the server does, we need to update the local
-                        setListsOnLocalOlder.add(serverObject);
-
-                    } else {
-                        if (localObjectLastModified > serverObjectLastModified) {
-                            // The server object needs updated
-                            setListsOnServerOlder.add(localObject);
-
-                        } else if (localObjectLastModified < serverObjectLastModified) {
-                            // The local object needs updated
-                            setListsOnLocalOlder.add(serverObject);
-                        }
-                    }
-                    // Skip to the next song
-                    break;
-                }
             }
         }
     }
@@ -704,6 +924,127 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
         return getStringFromCompareObjects(setListsOnServerOlder);
     }
 
+    // The same lists as above, but as separate titles.  Use these when you need each title on its own,
+    // as a title can contain a comma (so splitting the strings above would break it into pieces)
+    public ArrayList<String> getSongsNotOnLocalTitles() {
+        return getTitlesFromCompareObjects(songsNotOnLocal);
+    }
+
+    public ArrayList<String> getSongsNotOnServerTitles() {
+        return getTitlesFromCompareObjects(songsNotOnServer);
+    }
+
+    public ArrayList<String> getSongsOnLocalOlderTitles() {
+        return getTitlesFromCompareObjects(songsOnLocalOlder);
+    }
+
+    public ArrayList<String> getSongsOnServerOlderTitles() {
+        return getTitlesFromCompareObjects(songsOnServerOlder);
+    }
+
+    public ArrayList<String> getSetListsNotOnLocalTitles() {
+        return getTitlesFromCompareObjects(setListsNotOnLocal);
+    }
+
+    public ArrayList<String> getSetListsNotOnServerTitles() {
+        return getTitlesFromCompareObjects(setListsNotOnServer);
+    }
+
+    public ArrayList<String> getSetListsOnLocalOlderTitles() {
+        return getTitlesFromCompareObjects(setListsOnLocalOlder);
+    }
+
+    public ArrayList<String> getSetListsOnServerOlderTitles() {
+        return getTitlesFromCompareObjects(setListsOnServerOlder);
+    }
+
+    // Sets can use songs that aren't in the folder we are syncing.  The set still rebuilds on devices
+    // that have those songs, but other apps (e.g. JustChords) will show them as missing.
+    // Returns each local set that uses songs outside the folder, with how many it uses.
+    // checkNew = sets not on the server yet, checkUpdated = sets that need updating on the server,
+    // checkAll = every local set (e.g. for a force push)
+    public java.util.LinkedHashMap<String, Integer> getSetListsUsingSongsOutsideFolder(boolean checkNew, boolean checkUpdated, boolean checkAll) {
+        java.util.LinkedHashMap<String, Integer> result = new java.util.LinkedHashMap<>();
+
+        // Don't make the screen wait if a query or sync is busy with the lists.  We just won't warn
+        if (!syncLock.tryLock()) {
+            return result;
+        }
+        try {
+            // The songs that are in the folder we are syncing (locally and on the server)
+            java.util.HashSet<String> folderSongIds = new java.util.HashSet<>();
+            if (localSongs != null) {
+                for (OpenChordsSong song : localSongs) {
+                    String key = song == null ? null : uuidKey(song.getId());
+                    if (key != null) {
+                        folderSongIds.add(key);
+                    }
+                }
+            }
+            if (serverSongs != null) {
+                for (OpenChordsSong song : serverSongs) {
+                    String key = song == null ? null : uuidKey(song.getId());
+                    if (key != null) {
+                        folderSongIds.add(key);
+                    }
+                }
+            }
+
+            // The sets we are interested in
+            java.util.HashSet<String> setTitles = null;
+            if (!checkAll) {
+                setTitles = new java.util.HashSet<>();
+                if (checkNew) {
+                    setTitles.addAll(getSetListsNotOnServerTitles());
+                }
+                if (checkUpdated) {
+                    setTitles.addAll(getSetListsOnServerOlderTitles());
+                }
+            }
+
+            if (localSetLists != null) {
+                for (OpenChordsSetList setList : localSetLists) {
+                    if (setList == null || setList.getItems() == null) {
+                        continue;
+                    }
+                    String title = setList.getTitle() == null ? "" : setList.getTitle().trim().replace("¦¦", "|");
+                    if (setTitles != null && !setTitles.contains(title)) {
+                        continue;
+                    }
+                    int outside = 0;
+                    for (OpenChordsSetListItem item : setList.getItems()) {
+                        if (item != null && "song".equals(item.getType()) && item.getSongItem() != null) {
+                            String key = uuidKey(item.getSongItem().getSongId());
+                            // Songs we couldn't find (placeholders) also count, as they aren't in the folder
+                            if (key == null || !folderSongIds.contains(key)) {
+                                outside++;
+                            }
+                        }
+                    }
+                    if (outside > 0) {
+                        result.put(title, outside);
+                    }
+                }
+            }
+        } finally {
+            syncLock.unlock();
+        }
+        return result;
+    }
+
+    private ArrayList<String> getTitlesFromCompareObjects(ArrayList<OpenChordsCompareObject> compareObjects) {
+        ArrayList<String> titles = new ArrayList<>();
+        if (compareObjects != null) {
+            for (OpenChordsCompareObject compareObject : compareObjects) {
+                if (compareObject != null && compareObject.getTitle() != null &&
+                        !compareObject.getTitle().trim().isEmpty()) {
+                    titles.add(compareObject.getTitle().trim());
+                }
+            }
+        }
+        return titles;
+    }
+
     public String getStringFromCompareObjects(ArrayList<OpenChordsCompareObject> compareObjects) {
         StringBuilder stringBuilder = new StringBuilder();
         for (int i = 0; i < compareObjects.size(); i++) {
@@ -723,23 +1064,44 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
     // The callbacks from the server
     @Override
     public void onResponse(@NonNull Call call, @NonNull Response response) {
-        mainActivityInterface.getThreadPoolExecutor().execute(() -> {
+        if (call != currentQueryCall) {
+            Log.d(TAG, "Ignoring the answer to an old query");
+            return;
+        }
+        runSync(() -> {
+            if (call != currentQueryCall) {
+                // A newer query was sent while this one was waiting its turn
+                Log.d(TAG, "Ignoring the answer to an old query");
+                return;
+            }
             receivedResponse();
             Log.d(TAG,"response.code():"+response.code());
 
-            if (response.code() == 401) {
-                // We need to get the auth token again
-                Log.d(TAG,"We need to get the auth token again");
-                // Safely update UI on the main handler and check if fragment is still active
-                mainActivityInterface.getMainHandler().post(() -> {
-                    if (openChordsFragment != null && openChordsFragment.isAdded()) {
-                        openChordsFragment.changeButtonsEnable(true);
-                    }
-                });
-                // Get the token again (this also sends a query to try again afterwards)
-                getJwtToken();
+            int code = response.code();
+            // 204/404 mean the folder isn't on the server yet (that isn't an error)
+            boolean folderMissing = (code == 204 || code == 404);
+
+            if (code == 401) {
+                // Token missing/expired. Log in again, but only once per query so we can't loop forever
+                if (authRetries < MAX_AUTH_RETRIES) {
+                    authRetries++;
+                    Log.d(TAG, "401 received, getting a new auth token");
+                    getJwtToken();   // this also sends a query to try again afterwards
+                } else {
+                    Log.e(TAG, "401 received again after logging in - giving up");
+                    authRetries = 0;
+                    abortQuery(R.string.network_error);
+                }
+
+            } else if (!response.isSuccessful() && !folderMissing) {
+                // Some other error (e.g. 403 or 500).
+                // Don't touch the sync info, as this doesn't mean the folder is empty
+                Log.e(TAG, "Query failed with code " + code);
+                authRetries = 0;
+                abortQuery(R.string.network_error);
 
             } else {
+                authRetries = 0;
                 Log.d(TAG,"server returned success for query");
                 // Make sure we create a conflictObject for the folder if it doesn't exist
                 checkForConflictObject();
@@ -805,14 +1167,15 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
                             }
 
                             serverSongs = serverFolder.getSongs();
-
-                            if (serverSongs != null) {
-                                removePointlessStuffFromSongs(serverSongs);
+                            if (serverSongs == null) {
+                                serverSongs = new ArrayList<>();
                             }
+                            removePointlessStuffFromSongs(serverSongs);
                             serverSetLists = serverFolder.getSetLists();
-                            if (serverSetLists != null) {
-                                removePointlessStuffFromSetLists(serverSetLists);
+                            if (serverSetLists == null) {
+                                serverSetLists = new ArrayList<>();
                             }
+                            removePointlessStuffFromSetLists(serverSetLists);
 
                             // Now create the server compare objects
                             createServerCompareObjects();
@@ -831,6 +1194,9 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
                     serverTags.clear();
                     serverSetLists.clear();
                 }
+
+                // Remember what the server looks like now (so we can check before uploading)
+                serverSignature = buildServerSignature(serverSongs, serverSetLists);
 
                 // Now compare the local and server objects
                 updateProgress(c.getString(R.string.sync_comparing_local_and_remote) + "\n");
@@ -866,7 +1232,7 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
                             // We have somehow managed to have no folder names that match,
                             // However, one of our folders (different name) has the same uuid as the OpenChords folder
                             // We need to change the id of the offending folder to a new random value
-                            changeOpenSongFolderUUID(openSongFolderRecordObject.getFolderUuid(), String.valueOf(UUID.randomUUID()));
+                            changeOpenSongFolderUUID(openSongFolderRecordObject.getFolderUuid(), newUuid());
                             saveOpenSongFolderObject();
                         }
                     }
@@ -878,15 +1244,10 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
                 // Now create the local compare objects
                 createLocalCompareObjects();
 
-                // We can find out what we don't have on the server that is on the local
-                findSongsNotOnServer();
-                findSetsNotOnServer();
-                // Now we check what we don't have on the local folder that is on the server
-                findSongsNotOnLocal();
-                findSetsNotOnLocal();
-                // Check for songs or sets that need updated
-                findSongsNeedingUpdated();
-                findSetsNeedingUpdated();
+                // Compare the local and server items.
+                // Each item ends up in exactly one place (missing on a side, needs updated, or no change)
+                compareSongs();
+                compareSets();
 
                 // Send the info back to the openChordsFragment
                 mainActivityInterface.setWhattodo("");
@@ -906,6 +1267,10 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
 
     @Override
     public void onFailure(@NonNull Call call, @NonNull Throwable throwable) {
+        if (call.isCanceled() || call != currentQueryCall) {
+            // We cancelled this one because we sent a newer query, so this isn't an error
+            return;
+        }
         throwable.printStackTrace();
         // We received a response (even though it was a failure!)
         receivedResponse();
@@ -946,12 +1311,7 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
         song.setLyrics(song.getLyrics().replace("Pre-[C]","P"));
         song.setAutoscrolllength(getEmptyForZero(mainActivityInterface.getTimeTools().getTotalSecsFromColonTimes(openChordsSong.getDuration())));
         song.setTimesig(openChordsSong.getTimeSignature());
-        String key = openChordsSong.getKey();
-        Boolean keyIsMinor = openChordsSong.isKeyIsMinor();
-        if (key != null && keyIsMinor != null && keyIsMinor) {
-            key = key + "m";
-        }
-        song.setKey(key);
+        song.setKey(keyWithMinor(openChordsSong.getKey(), openChordsSong.isKeyIsMinor()));
         if (openChordsSong.getTempo() != null) {
             song.setTempo(String.valueOf(openChordsSong.getTempo()));
         }
@@ -1080,18 +1440,22 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
                 }
 
                 if (itemType != null && itemType.equals("song")) {
+                    // The song is named in songItem.songId.  The item's own id can be different to it
+                    String songRefId = serverSetListItem.getId();
+                    if (openChordsSetListSongItem != null && openChordsSetListSongItem.getSongId() != null &&
+                            !openChordsSetListSongItem.getSongId().isEmpty()) {
+                        songRefId = openChordsSetListSongItem.getSongId();
+                    }
+                    // Songs are normally in the folder we are syncing
+                    String folderForItem = serverFolder == null ? null : serverFolder.getTitle();
                     for (int j = 0; j < serverSongs.size(); j++) {
 
                         OpenChordsSong openChordsSong = serverSongs.get(j);
-                        if (openChordsSong.getId() != null && openChordsSong.getId().equalsIgnoreCase(serverSetListItem.getId()) &&
+                        if (openChordsSong.getId() != null && openChordsSong.getId().equalsIgnoreCase(songRefId) &&
                                 openChordsSong.getTitle() != null) {
                             filename = mainActivityInterface.getStorageAccess().removeWhiteSpaceFromFilename(openChordsSong.getTitle());
                             title = serverSetListItem.getTitle();
-                            key = openChordsSong.getKey();
-                            Boolean keyisMinor = openChordsSong.isKeyIsMinor();
-                            if (keyisMinor != null && key != null) {
-                                key = key + (keyisMinor ? "m" : "");
-                            }
+                            key = keyWithMinor(openChordsSong.getKey(), openChordsSong.isKeyIsMinor());
                             found = true;
                         }
                         if (found) {
@@ -1103,13 +1467,9 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
                             OpenChordsSong openChordsSong = localSongs.get(k);
                             if (openChordsSong.getTitle() != null &&
                                     openChordsSong.getId() != null &&
-                                    openChordsSong.getId().equalsIgnoreCase(serverSetListItem.getId())) {
+                                    openChordsSong.getId().equalsIgnoreCase(songRefId)) {
                                 filename = mainActivityInterface.getStorageAccess().removeWhiteSpaceFromFilename(openChordsSong.getTitle());
-                                key = openChordsSong.getKey();
-                                Boolean isKeyMinor = openChordsSong.isKeyIsMinor();
-                                if (key != null && isKeyMinor != null) {
-                                    key = key + (isKeyMinor ? "m" : "");
-                                }
+                                key = keyWithMinor(openChordsSong.getKey(), openChordsSong.isKeyIsMinor());
                                 if (key == null) {
                                     key = "";
                                 }
@@ -1121,15 +1481,53 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
                         }
                     }
 
-                    if (prefKey!=null && !prefKey.isEmpty() && !prefKey.equals(key)) {
-                        key = prefKey;
+                    if (!found) {
+                        // It isn't in the folder we are syncing (on the server or locally).
+                        // A set can use songs from other local folders, so look for it anywhere in our library
+                        Song songElsewhere = getLocalSongByUuid(songRefId);
+                        if (songElsewhere != null && songElsewhere.getFilename() != null) {
+                            filename = songElsewhere.getFilename();
+                            title = songElsewhere.getTitle() != null ? songElsewhere.getTitle() : songElsewhere.getFilename();
+                            key = songElsewhere.getKey() == null ? "" : songElsewhere.getKey();
+                            folderForItem = songElsewhere.getFolder();
+                            found = true;
+                        } else {
+                            // Still not found.  Did the app that uploaded this set leave a note about the song?
+                            String[] hint = getSongHint(itemCustomData);
+                            if (hint != null) {
+                                folderForItem = hint[0];
+                                filename = hint[1];
+                                title = hint[1];
+                                key = hint[2];
+                                found = true;
+                            } else {
+                                // All we know is the song's id.  Keep the item in the set as a placeholder
+                                // (the set screen tells the user a song is missing) rather than losing it.
+                                // The id is in the name, so we keep pointing at the right song if the set is uploaded again
+                                Log.w(TAG, "Set '" + serverSetList.getTitle() + "': couldn't find the song with id " + songRefId + ", so adding a placeholder");
+                                filename = MISSING_SONG_PREFIX + songRefId + "]";
+                                title = filename;
+                                key = "";
+                                found = true;
+                            }
+                        }
                     }
 
-                    if (serverFolder!=null && serverFolder.getTitle()!=null && !serverFolder.getTitle().isEmpty() &&
+                    if (prefKey!=null && !prefKey.isEmpty()) {
+                        // The server only keeps the note for the key in a set, so keep the song being minor
+                        if (key != null && key.endsWith("m") && !prefKey.endsWith("m")) {
+                            prefKey = prefKey + "m";
+                        }
+                        if (!prefKey.equals(key)) {
+                            key = prefKey;
+                        }
+                    }
+
+                    if (folderForItem!=null && !folderForItem.isEmpty() &&
                             (filename!=null || title!=null)) {
                         filename = filename == null ? title : filename;
                         title = title == null ? filename : title;
-                        localSet.addItemToSet(serverFolder.getTitle(), filename, title, key, "",false);
+                        localSet.addItemToSet(folderForItem, filename, title, key, "",false);
                     }
 
                 } else if (itemType != null && itemType.equals("divider")) {
@@ -1211,8 +1609,9 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
     // Convert OpenSong objects into OpenChords objects
     public OpenChordsSong convertOpenSongToOpenChords(Song openSongSong) {
         OpenChordsSong openChordsSong = new OpenChordsSong();
-        if (openSongSong.getUuid()==null) {
-            openSongSong.setUuid(String.valueOf(UUID.randomUUID()));
+        if (openSongSong.getUuid() == null || openSongSong.getUuid().trim().isEmpty()) {
+            // No uuid saved yet.  Make one that is the same every time for this song
+            openSongSong.setUuid(stableUuid("song/" + getLocalFolderName() + "/" + openSongSong.getFilename()));
         }
         openChordsSong.setId(openSongSong.getUuid());
         openChordsSong.setTitle(jsonNullIfEmpty(openSongSong.getFilename()));
@@ -1223,18 +1622,16 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
         // Make sure tempo and timeSignature is valid!
         //mainActivityInterface.getDrumViewModel().prepareSongValues(openSongSong);
         String fixedTempoString = jsonNullIfEmpty(DrumCalculations.getFixedTempoString(openSongSong.getTempo(),false));
-        if (fixedTempoString!=null && !fixedTempoString.isEmpty()) {
-            openChordsSong.setTempo(Integer.parseInt(fixedTempoString));
-        } else {
+        try {
+            openChordsSong.setTempo(fixedTempoString == null || fixedTempoString.trim().isEmpty() ?
+                    null : Integer.valueOf(fixedTempoString.trim()));
+        } catch (NumberFormatException e) {
             openChordsSong.setTempo(null);
         }
         openChordsSong.setTimeSignature(jsonNullIfEmpty(
                 DrumCalculations.getFixedTimeSignatureString(openSongSong.getTimesig(),false)));
-        String key = openSongSong.getKey();
-        if (key != null && !key.isEmpty()) {
-            openChordsSong.setKey(key.replace("m", ""));
-            openChordsSong.setKeyIsMinor(key.endsWith("m"));
-        }
+        // OpenChords wants the note in 'key' and the minor in 'keyIsMinor', e.g. Cm is key=C, keyIsMinor=true
+        setOpenChordsKey(openChordsSong, openSongSong.getKey());
         /*String capo = openSongSong.getCapo();
         if (capo != null) {
             capo = capo.replaceAll("\\D", "").trim();
@@ -1251,29 +1648,43 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
         if (openSongSong.getTheme() != null) {
             StringBuilder newTags = new StringBuilder();
             String[] localTags = openSongSong.getTheme().split(";");
-            for (String localTag : localTags) {
-                boolean found = false;
-                if (serverTags!=null && !serverTags.isEmpty()) {
-                    for (int j = 0; j < serverTags.size(); j++) {
-                        OpenChordsTag serverTag = serverTags.get(j);
-                        if (serverTag.getTitle() != null && serverTag.getTitle().equals(localTag)) {
-                            newTags.append(serverTag.getId()).append("\n");
-                            found = true;
-                        }
-                        if (found) {
+            for (String rawTag : localTags) {
+                String localTag = rawTag.trim();
+                if (localTag.isEmpty()) {
+                    continue;
+                }
+                String tagId = null;
+
+                // Is this a tag the server already has?
+                if (serverTags != null) {
+                    for (OpenChordsTag serverTag : serverTags) {
+                        if (serverTag.getId() != null && serverTag.getTitle() != null &&
+                                serverTag.getTitle().trim().equalsIgnoreCase(localTag)) {
+                            tagId = serverTag.getId();
                             break;
                         }
                     }
                 }
-                if (!found && !localTag.trim().isEmpty()) {
-                    String newUUID = String.valueOf(UUID.randomUUID());
-                    newTags.append(newUUID).append("\n");
+                // Or one we have already made for another song?
+                if (tagId == null) {
+                    for (OpenChordsTag newTag : newTagsForUpload) {
+                        if (newTag.getId() != null && newTag.getTitle() != null &&
+                                newTag.getTitle().equalsIgnoreCase(localTag)) {
+                            tagId = newTag.getId();
+                            break;
+                        }
+                    }
+                }
+                // Otherwise make a new one
+                if (tagId == null) {
+                    tagId = newUuid();
                     OpenChordsTag newTag = new OpenChordsTag();
-                    newTag.setId(newUUID);
-                    newTag.setTitle(localTag.trim());
+                    newTag.setId(tagId);
+                    newTag.setTitle(localTag);
                     newTag.setColor(mainActivityInterface.getMyThemeColors().getHexFromIntNoAlpha(mainActivityInterface.getPalette().hintColor));
                     newTagsForUpload.add(newTag);
                 }
+                newTags.append(tagId).append("\n");
             }
             if (!newTags.toString().trim().isEmpty()) {
                 String[] tags = newTags.toString().split("\n");
@@ -1314,6 +1725,7 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
             openChordsSong.setMetadata(metaDataItems);
         }
 
+        validateSongFieldsForUpload(openChordsSong);
         return openChordsSong;
     }
 
@@ -1335,7 +1747,7 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
         }
         mainActivityInterface.getProcessSong().matchPresentationOrder(openSongSong,false);
         if (openSongSong.getPresoOrderSongHeadings()!=null &&
-            !openSongSong.getPresoOrderSongHeadings().isEmpty()) {
+                !openSongSong.getPresoOrderSongHeadings().isEmpty()) {
             for (String heading : openSongSong.getPresoOrderSongHeadings()) {
                 OpenChordsSongStructureItem structureItem = new OpenChordsSongStructureItem();
                 structureItem.setSectionName(heading);
@@ -1363,8 +1775,9 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
                 // Hopefully the setObject isn't empty and we can proceed
                 OpenChordsSetList openChordsSetList = new OpenChordsSetList();
                 // Put the @Nullable values into the openChordsSetList
-                if (setObject.getUuid() == null) {
-                    openChordsSetList.setId(String.valueOf(UUID.randomUUID()));
+                if (setObject.getUuid() == null || setObject.getUuid().trim().isEmpty()) {
+                    // No uuid saved yet.  Make one that is the same every time for this set
+                    openChordsSetList.setId(stableUuid("set/" + filename));
                 } else {
                     openChordsSetList.setId(setObject.getUuid());
                 }
@@ -1386,7 +1799,27 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
                         if (slideGroupObject.getType() != null) {
                             switch (slideGroupObject.getType()) {
                                 case "song":
-                                    openChordsSetListItem = mainActivityInterface.getSetActions().getOpenChordsSetListItemForSong(slideGroupObject);
+                                    String missingSongId = getMissingSongId(slideGroupObject.getName());
+                                    if (missingSongId != null) {
+                                        // A placeholder made when this set was downloaded.  Keep pointing at the original song
+                                        openChordsSetListItem = new OpenChordsSetListItem();
+                                        openChordsSetListItem.setId(missingSongId);
+                                        openChordsSetListItem.setType("song");
+                                        OpenChordsSetListSongItem placeholderSongItem = new OpenChordsSetListSongItem();
+                                        placeholderSongItem.setSongId(missingSongId);
+                                        if (slideGroupObject.getPrefKey() != null && !slideGroupObject.getPrefKey().isEmpty()) {
+                                            placeholderSongItem.setTranspose(slideGroupObject.getPrefKey());
+                                        }
+                                        openChordsSetListItem.setSongItem(placeholderSongItem);
+                                        openChordsSetListItem.setLastUpdated(setObject.getLastModified());
+                                    } else {
+                                        openChordsSetListItem = mainActivityInterface.getSetActions().getOpenChordsSetListItemForSong(slideGroupObject);
+                                        if (openChordsSetListItem != null) {
+                                            // The server only knows the song's id.  This note lets us find the song again
+                                            // by folder and filename if the id can't be matched (e.g. the song is in another folder)
+                                            openChordsSetListItem.setCustomData(buildSongHint(slideGroupObject));
+                                        }
+                                    }
                                     if (openChordsSetListItems == null) {
                                         openChordsSetListItems = new ArrayList<>();
                                     }
@@ -1415,6 +1848,44 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
                         }
                     }
                 }
+                // Tidy the items so the server accepts them
+                if (openChordsSetListItems != null) {
+                    ArrayList<OpenChordsSetListItem> tidyItems = new ArrayList<>();
+                    java.util.HashSet<String> usedIds = new java.util.HashSet<>();
+                    String setId = String.valueOf(openChordsSetList.getId());
+
+                    for (int index = 0; index < openChordsSetListItems.size(); index++) {
+                        OpenChordsSetListItem setListItem = openChordsSetListItems.get(index);
+                        if (setListItem == null) {
+                            // e.g. an item we couldn't build.  A null in the list makes the server reject the set
+                            continue;
+                        }
+                        boolean isSong = "song".equals(setListItem.getType());
+                        if (isSong && (setListItem.getSongItem() == null || setListItem.getSongItem().getSongId() == null)) {
+                            // A song item has to say which song it is
+                            continue;
+                        }
+
+                        // Every item needs its own id.  A song uses its song id, but the same song can be
+                        // in a set more than once.  The other items get a new random id each time they are
+                        // built, so make those the same every time.
+                        String id = setListItem.getId();
+                        if (!isSong || id == null || id.isEmpty() || usedIds.contains(id.toLowerCase(java.util.Locale.ROOT))) {
+                            id = stableUuid("setitem/" + setId + "/" + index + "/" + setListItem.getType() + "/" +
+                                    (isSong ? setListItem.getSongItem().getSongId() : String.valueOf(setListItem.getTitle())));
+                            setListItem.setId(id);
+                        }
+                        usedIds.add(id.toLowerCase(java.util.Locale.ROOT));
+
+                        // The server only accepts a note (no minor) for the key of a set item, so Cm must be C
+                        if (setListItem.getSongItem() != null && setListItem.getSongItem().getTranspose() != null) {
+                            setListItem.getSongItem().setTranspose(noteOnlyKey(setListItem.getSongItem().getTranspose()));
+                        }
+                        tidyItems.add(setListItem);
+                    }
+                    openChordsSetListItems = tidyItems;
+                }
+
                 // Add the slide groups (even if they are null)
                 openChordsSetList.setItems(openChordsSetListItems);
 
@@ -1435,6 +1906,14 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
 
     // The download logic
     public void prepareDownload(boolean newSongs, boolean updateSongs, boolean newSets, boolean updateSets) {
+        syncLock.lock();
+        try {
+            prepareDownloadLocked(newSongs, updateSongs, newSets, updateSets);
+        } finally {
+            syncLock.unlock();
+        }
+    }
+    private void prepareDownloadLocked(boolean newSongs, boolean updateSongs, boolean newSets, boolean updateSets) {
         checkForConflictObject();
         conflictItemRecords = new ArrayList<>();
 
@@ -1557,7 +2036,11 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
                     updateProgress(c.getString(R.string.sync_updating_item) + " (" + c.getString(R.string.song) + ")\n" + title);
 
                     // Get the existing song so we only update the info held by OpenChords
-                    Song existingSong = mainActivityInterface.getSQLiteHelper().getSongByUuid(serverSong.getId());
+                    Song existingSong = getLocalSongByUuid(serverSong.getId());
+                    if (existingSong == null) {
+                        Log.e(TAG, "Couldn't find the local song for uuid " + serverSong.getId());
+                        break;   // Skip to the next server song
+                    }
                     Uri songUri = mainActivityInterface.getStorageAccess().getUriForItem("Songs",
                             getLocalFolderName(), existingSong.getFilename());
                     mainActivityInterface.getStorageAccess().lollipopCreateFileForOutputStream(true, songUri, null,
@@ -1693,6 +2176,14 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
     }
 
     public void forcePull() {
+        syncLock.lock();
+        try {
+            forcePullLocked();
+        } finally {
+            syncLock.unlock();
+        }
+    }
+    private void forcePullLocked() {
         // We have requested a force pull.  This wipes the content of our local folder
         // It also removes any setlists with the OpenChords__ prefix
         // We then download all the server songs
@@ -1775,6 +2266,14 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
 
     // The upload logic
     public void prepareUpload(boolean newSongs, boolean updateSongs, boolean newSetLists, boolean updateSetLists) {
+        syncLock.lock();
+        try {
+            prepareUploadLocked(newSongs, updateSongs, newSetLists, updateSetLists);
+        } finally {
+            syncLock.unlock();
+        }
+    }
+    private void prepareUploadLocked(boolean newSongs, boolean updateSongs, boolean newSetLists, boolean updateSetLists) {
         // Make sure we create a conflictObject for the folder if it doesn't exist
         checkForConflictObject();
         conflictItemRecords = new ArrayList<>();
@@ -1784,7 +2283,9 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
         uploadFolderObject.setTitle(getLocalFolderName());
         uploadFolderObject.setOwnerId(openChordsFolderUuid);
 
-        // If we need to update the uuid of local sets, do it
+        // If we need to update the uuid of local songs and sets (to match the server), do it
+        // Otherwise the same song would be uploaded again with a different uuid
+        updateLocalSongsUuid();
         updateLocalSetsUuid();
 
         // Deal with the songs
@@ -1794,15 +2295,7 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
         } else if (updateSongs) {
             prepareUploadServerSongsAndUpdates();
         } else {
-            songsForUpload = serverSongs;
-        }
-
-        // Because JustChords allows non-safe filename characters in song titles that we can't cope with
-        // We need to convert these back
-        if (songsForUpload!=null) {
-            for (int i = 0; i < songsForUpload.size(); i++) {
-                songsForUpload.get(i).setTitle(mainActivityInterface.getStorageAccess().safeFilename(songsForUpload.get(i).getTitle()).replace("¦¦","|"));
-            }
+            songsForUpload = serverSongs == null ? new ArrayList<>() : new ArrayList<>(serverSongs);
         }
 
         // Deal with the sets
@@ -1811,7 +2304,7 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
         } else if (updateSetLists) {
             prepareUploadServerSetsAndUpdates();
         } else {
-            setsForUpload = serverSetLists;
+            setsForUpload = serverSetLists == null ? new ArrayList<>() : new ArrayList<>(serverSetLists);
         }
 
         // Make sure setlists getting uploaded don't have the OpenChords__ prefix
@@ -1844,35 +2337,8 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
 
         updateProgress(c.getString(R.string.sync_uploading_changes) + "\n");
 
-        Call<ResponseBody> call = retrofitInterface.postOpenChordsFolder(openChordsFolderUuid, openChordsUserUuid, uploadFolderObject);
-        call.enqueue(new Callback<ResponseBody>() {
-            @Override
-            public void onResponse(@NonNull Call<ResponseBody> call, @NonNull Response<ResponseBody> response) {
-                receivedResponse();
-
-                // We actually don't need to do anything with the response
-                // Proceed with your usual UI updates and delayed query
-                if (openChordsFragment != null) {
-                    openChordsFragment.changeButtonsEnable(false);
-                    updateProgress(c.getString(R.string.wait) + "\n");
-                    delayedQueryServer(delayForQuery);
-                }
-            }
-
-            @Override
-            public void onFailure(@NonNull Call<ResponseBody> call, @NonNull Throwable t) {
-                receivedResponse();
-                t.printStackTrace();
-
-                mainActivityInterface.getShowToast().doIt(c.getString(R.string.sync_server_noresponse_error));
-
-                if (openChordsFragment != null) {
-                    openChordsFragment.changeButtonsEnable(true);
-                    openChordsFragment.updateFolderMessage();
-                }
-            }
-        });
-        updateConflictFile();
+        // postFolder() checks the server's answer, then queries again
+        postFolder(uploadFolderObject, this::updateConflictFile);
     }
 
     private void prepareUploadServerSongsAndNewLocal() {
@@ -1886,7 +2352,12 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
             OpenChordsCompareObject compareObject = songsNotOnServer.get(i);
             updateProgress(c.getString(R.string.sync_preparing_item) + " (" + c.getString(R.string.song) + ")\n" + compareObject.getTitle());
             Song song = mainActivityInterface.getSQLiteHelper().getOpenChordsSong(getLocalFolderName(), compareObject.getUuid());
+            if (song == null) {
+                Log.e(TAG, "Couldn't get the local song to upload: " + compareObject.getTitle());
+                continue;
+            }
             OpenChordsSong newSong = convertOpenSongToOpenChords(song);
+            newSong.setTitle(cleanSongTitleForUpload(newSong.getTitle()));
             songsForUpload.add(newSong);
             addNewConflictItemObject(c.getString(R.string.sync_song_uploaded), newSong.getTitle(), null);
         }
@@ -1907,9 +2378,16 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
                         serverSong.getId().equalsIgnoreCase(compareObject.getUuid())) {
                     updateProgress(c.getString(R.string.sync_preparing_item) + " (" + c.getString(R.string.song) + ")\n" + compareObject.getTitle());
                     Song song = mainActivityInterface.getSQLiteHelper().getSpecificSong(getLocalFolderName(), compareObject.getTitle());
-                    OpenChordsSong newSong = convertOpenSongToOpenChords(song);
-                    songsForUpload.add(newSong);
-                    addNewConflictItemObject(c.getString(R.string.sync_song_update_uploaded), newSong.getTitle(), null);
+                    if (song == null) {
+                        // Couldn't read the local song, so keep what the server has
+                        Log.e(TAG, "Couldn't get the local song to upload: " + compareObject.getTitle());
+                        songsForUpload.add(serverSong);
+                    } else {
+                        OpenChordsSong newSong = convertOpenSongToOpenChords(song);
+                        newSong.setTitle(cleanSongTitleForUpload(newSong.getTitle()));
+                        songsForUpload.add(newSong);
+                        addNewConflictItemObject(c.getString(R.string.sync_song_update_uploaded), newSong.getTitle(), null);
+                    }
                     found = true;
                 }
                 if (found) {
@@ -1935,7 +2413,11 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
         for (int i = 0; i < setListsNotOnServer.size(); i++) {
             OpenChordsCompareObject compareObject = setListsNotOnServer.get(i);
             updateProgress(c.getString(R.string.sync_preparing_item) + " (" + c.getString(R.string.set_list) + ")\n" + compareObject.getTitle());
-            OpenChordsSetList openChordsSetList = convertOpenSongSetToOpenChordsSetList(compareObject.getTitle());
+            OpenChordsSetList openChordsSetList = convertOpenSongSetToOpenChordsSetList(getOpenSongSetCategoryStart() + compareObject.getTitle());
+            if (openChordsSetList == null) {
+                Log.e(TAG, "Couldn't get the local set to upload: " + compareObject.getTitle());
+                continue;
+            }
             setsForUpload.add(openChordsSetList);
             addNewConflictItemObject(c.getString(R.string.sync_set_uploaded), openChordsSetList.getTitle(), null);
         }
@@ -1955,8 +2437,16 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
                 if (serverSetList.getId() != null && serverSetList.getId().equalsIgnoreCase(compareObject.getUuid())) {
                     updateProgress(c.getString(R.string.sync_preparing_item) + " (" + c.getString(R.string.set) + ")\n" + compareObject.getTitle());
                     OpenChordsSetList openChordsSetList = convertOpenSongSetToOpenChordsSetList(getOpenSongSetCategoryStart() + compareObject.getTitle());
-                    setsForUpload.add(openChordsSetList);
-                    addNewConflictItemObject(c.getString(R.string.sync_set_update_uploaded), openChordsSetList.getTitle(), null);
+                    if (openChordsSetList == null) {
+                        // Couldn't read the local set, so keep what the server has
+                        Log.e(TAG, "Couldn't get the local set to upload: " + compareObject.getTitle());
+                        setsForUpload.add(serverSetList);
+                    } else {
+                        // OpenSongApp doesn't have set cover images, so keep the one the server has
+                        openChordsSetList.setCoverImage(serverSetList.getCoverImage());
+                        setsForUpload.add(openChordsSetList);
+                        addNewConflictItemObject(c.getString(R.string.sync_set_update_uploaded), openChordsSetList.getTitle(), null);
+                    }
                     found = true;
                 }
                 if (found) {
@@ -1980,6 +2470,15 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
             tagsForUpload = new ArrayList<>();
         }
         tagsForUpload.addAll(newTagsForUpload);
+    }
+
+    // JustChords allows characters in song titles that we can't use in filenames.
+    // Only used for songs we've made from local files (server songs are left exactly as they are)
+    private String cleanSongTitleForUpload(String title) {
+        if (title == null) {
+            return null;
+        }
+        return mainActivityInterface.getStorageAccess().safeFilename(title).replace("¦¦", "|");
     }
 
     private String jsonNullIfEmpty(String string) {
@@ -2035,7 +2534,7 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
 
     public void deleteLocalSongs() {
         // Do this in a new thread
-        mainActivityInterface.getThreadPoolExecutor().execute(() -> {
+        runSync(() -> {
             // This gets the songs that are in the local folder that aren't in the remote one
             // These get moved to the OpenSong/Backups/ folder
             checkForConflictObject();
@@ -2065,37 +2564,53 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
     }
 
     public void deleteRemoteSongs() {
+        // Removes the songs from the server that aren't in the local folder
+        // They are backed up to the OpenSong/Backups/ folder first
         // Do this in a new thread
-        mainActivityInterface.getThreadPoolExecutor().execute(() -> {
+        runSync(() -> {
             checkForConflictObject();
-            songsForUpload = new ArrayList<>();
             updateProgress(c.getString(R.string.sync_delete_remote_not_in_local) + "\n" + c.getString(R.string.songs));
 
-            ArrayList<OpenChordsSong> songsToBackup = new ArrayList<>();
-
-            if (localSongs.isEmpty()) {
-                songsToBackup = serverSongs;
-            } else {
-                for (int i = 0; i < localSongs.size(); i++) {
-                    OpenChordsSong localSong = localSongs.get(i);
-                    for (int j = 0; j < serverSongs.size(); j++) {
-                        OpenChordsSong serverSong = serverSongs.get(j);
-                        // If this song exists on the local, we keep it
-                        if ((localSong.getId() != null && localSong.getId().equals(serverSong.getId())) ||
-                                (localSong.getTitle() != null && localSong.getTitle().equals(serverSong.getTitle()))) {
-                            songsForUpload.add(serverSong);
-                        } else {
-                            songsToBackup.add(serverSong);
-                        }
-                    }
+            // Note which songs we have locally
+            java.util.HashSet<String> localIds = new java.util.HashSet<>();
+            java.util.HashSet<String> localTitles = new java.util.HashSet<>();
+            for (OpenChordsSong localSong : localSongs) {
+                String key = uuidKey(localSong.getId());
+                if (key != null) {
+                    localIds.add(key);
+                }
+                if (localSong.getTitle() != null) {
+                    localTitles.add(localSong.getTitle());
                 }
             }
 
-            // First backup the songs
+            // Decide which server songs we keep (they exist locally) and which get removed
+            songsForUpload = new ArrayList<>();
+            ArrayList<OpenChordsSong> songsToBackup = new ArrayList<>();
+            for (OpenChordsSong serverSong : serverSongs) {
+                String key = uuidKey(serverSong.getId());
+                if ((key != null && localIds.contains(key)) ||
+                        (serverSong.getTitle() != null && localTitles.contains(serverSong.getTitle()))) {
+                    songsForUpload.add(serverSong);
+                } else {
+                    songsToBackup.add(serverSong);
+                }
+            }
+
+            if (songsToBackup.isEmpty()) {
+                // Nothing to remove
+                delayedQueryServer(delayForQuery);
+                return;
+            }
+
+            // Back up the songs we are removing first.  If we can't back one up, we keep it on the server
             String nowTime = mainActivityInterface.getTimeTools().getNowIsoTime();
-            for (int k = 0; k < songsToBackup.size(); k++) {
-                OpenChordsSong songToBackup = songsToBackup.get(k);
+            for (OpenChordsSong songToBackup : songsToBackup) {
                 String title = songToBackup.getTitle();
+                if (title == null || title.trim().isEmpty()) {
+                    title = songToBackup.getId() == null ? "backup" : songToBackup.getId();
+                }
+                title = mainActivityInterface.getStorageAccess().safeFilename(title);
                 Song backup = convertOpenChordsToOpenSong(title, title, nowTime, songToBackup);
                 backup.setFolder("Backups");
                 String xml = mainActivityInterface.getProcessSong().getXML(backup);
@@ -2113,17 +2628,14 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
             uploadFolderObject.setTags(serverTags);
 
             updateProgress(c.getString(R.string.sync_uploading_changes) + "\n");
-            doQueryCall(uploadFolderObject);
-            updateConflictFile();
-
-            // Because we have changed something, we need to query again and compare content
-            delayedQueryServer(delayForQuery);
+            // postFolder() checks the server's answer, then queries again
+            postFolder(uploadFolderObject, this::updateConflictFile);
         });
     }
 
     public void deleteLocalSets() {
         // Do this in a new thread
-        mainActivityInterface.getThreadPoolExecutor().execute(() -> {
+        runSync(() -> {
             checkForConflictObject();
             // This gets the sets that are in the local folder that aren't in the remote one
             // These get moved to the OpenSong/Backups/ folder
@@ -2153,95 +2665,250 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
     }
 
     public void deleteRemoteSets() {
+        // Removes the sets from the server that aren't in the local folder
+        // They are backed up to the OpenSong/Backups/ folder first
         // Do this in a new thread
-        mainActivityInterface.getThreadPoolExecutor().execute(() -> {
+        runSync(() -> {
             checkForConflictObject();
-            setsForUpload = new ArrayList<>();
             updateProgress(c.getString(R.string.sync_delete_remote_not_in_local) + "\n" + c.getString(R.string.set_lists));
 
+            // Note which sets we have locally
+            java.util.HashSet<String> localIds = new java.util.HashSet<>();
+            java.util.HashSet<String> localTitles = new java.util.HashSet<>();
+            for (OpenChordsSetList localSetList : localSetLists) {
+                String key = uuidKey(localSetList.getId());
+                if (key != null) {
+                    localIds.add(key);
+                }
+                if (localSetList.getTitle() != null) {
+                    localTitles.add(localSetList.getTitle());
+                }
+            }
+
+            // Decide which server sets we keep (they exist locally) and which get removed
+            setsForUpload = new ArrayList<>();
             ArrayList<OpenChordsSetList> setsToBackup = new ArrayList<>();
-
-            if (localSetLists.isEmpty()) {
-                setsToBackup = serverSetLists;
-            } else {
-                for (int i = 0; i < localSetLists.size(); i++) {
-                    OpenChordsSetList localSetList = localSetLists.get(i);
-                    for (int j = 0; j < serverSetLists.size(); j++) {
-                        OpenChordsSetList serverSetList = serverSetLists.get(j);
-                        // If this set exists on the local, we keep it
-                        if ((localSetList.getId() != null && localSetList.getId().equals(serverSetList.getId()))) {
-                            setsForUpload.add(serverSetList);
-                        } else {
-                            setsToBackup.add(serverSetList);
-                        }
-                    }
+            for (OpenChordsSetList serverSetList : serverSetLists) {
+                String key = uuidKey(serverSetList.getId());
+                if ((key != null && localIds.contains(key)) ||
+                        (serverSetList.getTitle() != null && localTitles.contains(serverSetList.getTitle()))) {
+                    setsForUpload.add(serverSetList);
+                } else {
+                    setsToBackup.add(serverSetList);
                 }
             }
 
-            for (int i = 0; i < setsToBackup.size(); i++) {
-                // First backup the sets
-                String nowTime = mainActivityInterface.getTimeTools().getNowIsoTime();
-                for (int k = 0; k < setsToBackup.size(); k++) {
-                    OpenChordsSetList setToBackup = setsToBackup.get(k);
-                    setToBackup.setLastUpdated(nowTime);
-                    String title = setToBackup.getTitle();
-                    title = title == null ? getOpenSongSetCategoryStart() + "backup" : title;
-                    if (!title.startsWith(getOpenSongSetCategoryStart())) {
-                        title = getOpenSongSetCategoryStart() + title;
-                    }
-                    String xml = convertOpenChordsSetList(setToBackup);
-                    if (!mainActivityInterface.getStorageAccess().writeFileFromString("Backups", "", title + ".osts", xml, false)) {
-                        // There was an error, so don't delete!
-                        setsForUpload.add(setToBackup);
-                    }
-                }
-
-                OpenChordsFolderObject uploadFolderObject = new OpenChordsFolderObject();
-                uploadFolderObject.setTitle(getLocalFolderName());
-                uploadFolderObject.setOwnerId(openChordsFolderUuid);
-                uploadFolderObject.setSongs(serverSongs);
-                uploadFolderObject.setSetLists(setsForUpload);
-                uploadFolderObject.setTags(serverTags);
-
-                updateProgress(c.getString(R.string.sync_uploading_changes) + "\n");
-                doQueryCall(uploadFolderObject);
-                updateConflictFile();
+            if (setsToBackup.isEmpty()) {
+                // Nothing to remove
+                delayedQueryServer(delayForQuery);
+                return;
             }
 
-            // Because we have changed something, we need to query again and compare content
-            delayedQueryServer(delayForQuery);
+            // Back up the sets we are removing first.  If we can't back one up, we keep it on the server
+            String nowTime = mainActivityInterface.getTimeTools().getNowIsoTime();
+            for (OpenChordsSetList setToBackup : setsToBackup) {
+                setToBackup.setLastUpdated(nowTime);
+                String title = setToBackup.getTitle();
+                title = title == null ? getOpenSongSetCategoryStart() + "backup" : title;
+                if (!title.startsWith(getOpenSongSetCategoryStart())) {
+                    title = getOpenSongSetCategoryStart() + title;
+                }
+                String xml = convertOpenChordsSetList(setToBackup);
+                if (!mainActivityInterface.getStorageAccess().writeFileFromString("Backups", "", title + ".osts", xml, false)) {
+                    // There was an error, so don't delete!
+                    setsForUpload.add(setToBackup);
+                }
+            }
+
+            OpenChordsFolderObject uploadFolderObject = new OpenChordsFolderObject();
+            uploadFolderObject.setTitle(getLocalFolderName());
+            uploadFolderObject.setOwnerId(openChordsFolderUuid);
+            uploadFolderObject.setSongs(serverSongs);
+            uploadFolderObject.setSetLists(setsForUpload);
+            uploadFolderObject.setTags(serverTags);
+
+            updateProgress(c.getString(R.string.sync_uploading_changes) + "\n");
+            // postFolder() checks the server's answer, then queries again
+            postFolder(uploadFolderObject, this::updateConflictFile);
         });
     }
 
-    private void doQueryCall(OpenChordsFolderObject uploadFolderObject) {
-        Call<ResponseBody> call = retrofitInterface.postOpenChordsFolder(openChordsFolderUuid, openChordsUserUuid, uploadFolderObject);
-        call.enqueue(new Callback<ResponseBody>() {
-            @Override
-            public void onResponse(@NonNull Call<ResponseBody> call, @NonNull Response<ResponseBody> response) {
+    // Send the folder to the server.  This is the ONLY place we post the folder contents.
+    // The screen is locked until the server answers.
+    // If it worked, we run onSuccess and then query again.
+    // If it didn't, the user is told and can use the screen again (we don't query, as nothing changed)
+    private void postFolder(OpenChordsFolderObject folder, @Nullable Runnable onSuccess) {
+        postFolder(folder, onSuccess, true);
+    }
+
+    // If checkServerUnchanged is true, we first make sure nobody else has changed the server since we
+    // last looked.  Our upload replaces the whole folder, so otherwise their changes would be lost.
+    private void postFolder(OpenChordsFolderObject folder, @Nullable Runnable onSuccess, boolean checkServerUnchanged) {
+        if (openChordsFolderUuid == null || openChordsFolderUuid.isEmpty()) {
+            Log.e(TAG, "No folder uuid, so we can't upload");
+            abortQuery(R.string.network_error);
+            return;
+        }
+        if (retrofitInterface == null) {
+            rebuildRetrofitInterface();
+        }
+        ensureRequiredArrays(folder);
+
+        // Lock the screen until we hear back.  If we never do, unlock it after 30 seconds
+        if (openChordsFragment != null) {
+            openChordsFragment.changeButtonsEnable(false);
+        }
+        delayedQueryHandler.removeCallbacks(resetIfNoResponseRunnable);
+        delayedQueryHandler.postDelayed(resetIfNoResponseRunnable, 30000);
+
+        if (!checkServerUnchanged) {
+            sendFolder(folder, onSuccess);
+            return;
+        }
+
+        mainActivityInterface.getThreadPoolExecutor().execute(() -> {
+            int check = checkServerUnchangedSinceQuery();
+            if (check == SERVER_UNCHANGED) {
+                sendFolder(folder, onSuccess);
+            } else if (check == SERVER_CHANGED) {
+                // Someone else changed the folder.  Show the user what it looks like now
                 receivedResponse();
-
-                // We actually don't need to do anything with the response
-                // Proceed with your usual UI updates and delayed query
-                if (openChordsFragment != null) {
-                    openChordsFragment.changeButtonsEnable(false);
-                    updateProgress(c.getString(R.string.wait) + "\n");
-                    delayedQueryServer(delayForQuery);
-                }
-            }
-
-            @Override
-            public void onFailure(@NonNull Call<ResponseBody> call, @NonNull Throwable t) {
+                abortQuery(R.string.sync_server_changed);
+                delayedQueryServer(delayForQuery);
+            } else {
                 receivedResponse();
-                t.printStackTrace();
-
-                mainActivityInterface.getShowToast().doIt(c.getString(R.string.sync_server_noresponse_error));
-
-                if (openChordsFragment != null) {
-                    openChordsFragment.changeButtonsEnable(true);
-                    openChordsFragment.updateFolderMessage();
-                }
+                abortQuery(R.string.network_error);
             }
         });
+    }
+
+    // Get the folder again and see if the songs/sets are the same as when we last queried
+    // This must NOT be called on the main thread
+    private int checkServerUnchangedSinceQuery() {
+        if (serverSignature == null) {
+            return SERVER_UNCHANGED;   // Nothing to compare with
+        }
+        try {
+            retrofit2.Response<OpenChordsFolderObject> response =
+                    retrofitInterface.getOpenChordsFolder(openChordsFolderUuid, openChordsUserUuid).execute();
+            if (response.code() == 401) {
+                getJwtToken();   // Get a new token so the user can try again
+                return SERVER_ERROR;
+            }
+            if (!response.isSuccessful() && response.code() != 404) {
+                Log.e(TAG, "Couldn't check the server before uploading. Code " + response.code());
+                return SERVER_ERROR;
+            }
+            OpenChordsFolderObject freshFolder = response.isSuccessful() ? response.body() : null;
+            String freshSignature = freshFolder == null ? buildServerSignature(null, null) :
+                    buildServerSignature(freshFolder.getSongs(), freshFolder.getSetLists());
+            return freshSignature.equals(serverSignature) ? SERVER_UNCHANGED : SERVER_CHANGED;
+        } catch (Exception e) {
+            Log.e(TAG, "Couldn't check the server before uploading", e);
+            return SERVER_ERROR;
+        }
+    }
+
+    // A simple fingerprint of the songs and sets (their ids and last updated times)
+    private String buildServerSignature(ArrayList<OpenChordsSong> songs, ArrayList<OpenChordsSetList> sets) {
+        ArrayList<String> parts = new ArrayList<>();
+        if (songs != null) {
+            for (OpenChordsSong song : songs) {
+                if (song != null) {
+                    parts.add("s|" + signatureText(song.getId()).toLowerCase(java.util.Locale.ROOT) +
+                            "|" + signatureText(song.getLastUpdated()));
+                }
+            }
+        }
+        if (sets != null) {
+            for (OpenChordsSetList set : sets) {
+                if (set != null) {
+                    parts.add("l|" + signatureText(set.getId()).toLowerCase(java.util.Locale.ROOT) +
+                            "|" + signatureText(set.getLastUpdated()));
+                }
+            }
+        }
+        java.util.Collections.sort(parts);
+        StringBuilder signature = new StringBuilder();
+        for (String part : parts) {
+            signature.append(part).append("\n");
+        }
+        return signature.toString();
+    }
+
+    private String signatureText(String text) {
+        return text == null ? "" : text.trim();
+    }
+
+    // Actually send the folder to the server
+    private void sendFolder(OpenChordsFolderObject folder, @Nullable Runnable onSuccess) {
+        retrofitInterface.postOpenChordsFolder(openChordsFolderUuid, openChordsUserUuid, folder)
+                .enqueue(new Callback<ResponseBody>() {
+                    @Override
+                    public void onResponse(@NonNull Call<ResponseBody> call, @NonNull Response<ResponseBody> response) {
+                        receivedResponse();   // this also cancels the 30 second safety net
+                        final int code = response.code();
+                        if (response.isSuccessful()) {
+                            authRetries = 0;
+                            mainActivityInterface.getThreadPoolExecutor().execute(() -> {
+                                if (onSuccess != null) {
+                                    onSuccess.run();
+                                }
+                                updateProgress(c.getString(R.string.wait) + "\n");
+                                // Now the server has the changes, query again and compare
+                                delayedQueryServer(delayForQuery);
+                            });
+                        } else {
+                            // Log what the server said (this needs to be off the main thread)
+                            mainActivityInterface.getThreadPoolExecutor().execute(() -> {
+                                String serverError = "";
+                                try {
+                                    if (response.errorBody() != null) {
+                                        serverError = response.errorBody().string();
+                                    }
+                                } catch (java.io.IOException ignored) {
+                                    // Nothing more we can do
+                                }
+                                Log.e(TAG, "Upload failed. Code " + code + ": " + serverError);
+
+                                // 403 means the folder is read only and we aren't the owner
+                                String serverMessage = getServerMessage(serverError);
+                                if (code == 403) {
+                                    abortQuery(R.string.openchords_readonly);
+                                } else if (code != 401 && !serverMessage.isEmpty()) {
+                                    // Show what the server said, so we know what to fix
+                                    abortQuery(serverMessage);
+                                } else {
+                                    abortQuery(R.string.network_error);
+                                }
+                            });
+                            if (code == 401) {
+                                // Get a fresh token so the user can try again
+                                getJwtToken();
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<ResponseBody> call, @NonNull Throwable t) {
+                        receivedResponse();
+                        Log.e(TAG, "Upload failed", t);
+                        abortQuery(R.string.sync_server_noresponse_error);
+                    }
+                });
+    }
+
+    // The server needs songs, setlists and title.  Gson leaves out nulls, so make sure we send lists
+    private void ensureRequiredArrays(OpenChordsFolderObject folder) {
+        if (folder.getSongs() == null) {
+            folder.setSongs(new ArrayList<>());
+        }
+        if (folder.getSetLists() == null) {
+            folder.setSetLists(new ArrayList<>());
+        }
+        if (folder.getTags() == null) {
+            folder.setTags(new ArrayList<>());
+        }
     }
 
     public void addNewConflictItemObject(String action, String title, @Nullable String date) {
@@ -2263,6 +2930,14 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
     }
 
     public void forcePush() {
+        syncLock.lock();
+        try {
+            forcePushLocked();
+        } finally {
+            syncLock.unlock();
+        }
+    }
+    private void forcePushLocked() {
         conflictItemRecords = new ArrayList<>();
         checkForConflictObject();
 
@@ -2305,36 +2980,8 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
         // If we are testing, this method writes the object to a file
         doTestingFileWriteCheck(uploadFolderObject,"UploadFolder.json");
 
-        Call<ResponseBody> call = retrofitInterface.postOpenChordsFolder(openChordsFolderUuid, openChordsUserUuid, uploadFolderObject);
-        call.enqueue(new Callback<ResponseBody>() {
-            @Override
-            public void onResponse(@NonNull Call<ResponseBody> call, @NonNull Response<ResponseBody> response) {
-                receivedResponse();
-
-                // We actually don't need to do anything with the response
-                // Proceed with your usual UI updates and delayed query
-                if (openChordsFragment != null) {
-                    openChordsFragment.changeButtonsEnable(false);
-                    updateProgress(c.getString(R.string.wait) + "\n");
-                    delayedQueryServer(delayForQuery);
-                }
-            }
-
-            @Override
-            public void onFailure(@NonNull Call<ResponseBody> call, @NonNull Throwable t) {
-                receivedResponse();
-                t.printStackTrace();
-
-                mainActivityInterface.getShowToast().doIt(c.getString(R.string.sync_server_noresponse_error));
-
-                if (openChordsFragment != null) {
-                    openChordsFragment.changeButtonsEnable(true);
-                    openChordsFragment.updateFolderMessage();
-                }
-            }
-        });
-
-        updateConflictFile();
+        // postFolder() checks the server's answer, then queries again
+        postFolder(uploadFolderObject, this::updateConflictFile, false);
     }
 
 
@@ -2491,7 +3138,7 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
         ArrayList<OpenChordsConflictObject> openChordsConflictObjects = openChordsConflictCheck.getConflictObjects();
         for (int i = 0; i < openChordsConflictObjects.size(); i++) {
             OpenChordsConflictObject conflictObject = openChordsConflictObjects.get(i);
-            if (conflictObject.getUuid() != null && conflictObject.getUuid().equals(openChordsFolderUuid)) {
+            if (conflictObject.getUuid() != null && conflictObject.getUuid().equalsIgnoreCase(openChordsFolderUuid)) {
                 conflictObject.setItems(conflictItemRecords);
                 break;
             }
@@ -2601,8 +3248,8 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
                 String folder = validFolders.get(i);
                 openSongFolderRecordObject = new OpenSongFolderRecordObject();
                 openSongFolderRecordObject.setFolderName(folder);
-                openSongFolderRecordObject.setFolderUuid(String.valueOf(UUID.randomUUID()));
-                openSongFolderRecordObject.setFolderOwnerUuid(String.valueOf(UUID.randomUUID()));
+                openSongFolderRecordObject.setFolderUuid(newUuid());
+                openSongFolderRecordObject.setFolderOwnerUuid(newUuid());
                 // Add the record to the list
                 openSongFolderRecordObjects.add(openSongFolderRecordObject);
             }
@@ -2647,7 +3294,7 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
                     if (!found) {
                         // We don't have a record of this folder, so add it
                         openSongFolderRecordObjects.add(createNewFolderRecordObject(folder,
-                                String.valueOf(UUID.randomUUID())));
+                                newUuid()));
                         changes = true;
                     }
                 }
@@ -2850,32 +3497,45 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
             return 0;
         }
     }
-    public long getLastModifiedLong(String utcLastModifiedString) {
-        long lastModifiedLong = 0;
-        if (utcLastModifiedString!=null && !utcLastModifiedString.isEmpty()) {
-            try {
-                OffsetDateTime odtServer = OffsetDateTime.parse(utcLastModifiedString);
-                OffsetDateTime utcTimeServer = odtServer.withOffsetSameInstant(ZoneOffset.UTC);
-                lastModifiedLong = Instant.parse(utcTimeServer.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)).toEpochMilli();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
+    public long getLastModifiedLong(String lastModifiedString) {
+        // Returns the time in milliseconds (UTC), or 0 if we have no usable date
+        if (lastModifiedString == null || lastModifiedString.trim().isEmpty()) {
+            return 0;
         }
-        return lastModifiedLong;
+        String s = lastModifiedString.trim();
+        try {
+            // e.g. 2025-01-14T07:17:02Z or 2025-01-14T07:17:02.123+01:00
+            return OffsetDateTime.parse(s).toInstant().toEpochMilli();
+        } catch (Exception ignored) {
+            // Try the next format
+        }
+        try {
+            // No timezone given, so assume UTC (also copes with a space instead of the T)
+            return java.time.LocalDateTime.parse(s.replace(' ', 'T')).toInstant(ZoneOffset.UTC).toEpochMilli();
+        } catch (Exception ignored) {
+            // Try the next format
+        }
+        if (s.matches("\\d{10}")) {
+            return Long.parseLong(s) * 1000;    // Epoch seconds
+        } else if (s.matches("\\d{13}")) {
+            return Long.parseLong(s);           // Epoch milliseconds
+        }
+        Log.w(TAG, "Couldn't read the date: " + s);
+        return 0;
     }
 
     public void doTestingFileWriteCheck(OpenChordsFolderObject testObject, String filename) {
         // TODO Check if we're testing
         // If so, uncomment
-        //String uploadObjectString = MainActivity.gson.toJson(testObject);
-        //mainActivityInterface.getStorageAccess().writeFileFromString("Settings","",filename,uploadObjectString,false);
+        String uploadObjectString = MainActivity.gson.toJson(testObject);
+        mainActivityInterface.getStorageAccess().writeFileFromString("Settings","",filename,uploadObjectString,false);
     }
 
     public void doTestingFolderDownload() {
         // TODO Check if we're testing
         // If so, uncomment
-        //String folderJson = MainActivity.gson.toJson(openSongFolderObject);
-        //mainActivityInterface.getStorageAccess().writeFileFromString("Settings","","testingFolderObject.json",folderJson,false);
+        String folderJson = MainActivity.gson.toJson(openSongFolderObject);
+        mainActivityInterface.getStorageAccess().writeFileFromString("Settings","","testingFolderObject.json",folderJson,false);
     }
 
     // So we don't get stuck in a loop and keep querying the server, we use the logic below

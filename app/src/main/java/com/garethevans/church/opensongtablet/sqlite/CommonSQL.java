@@ -143,6 +143,15 @@ public class CommonSQL {
     }
 
 
+    // A song with no uuid saved gets one made from its folder and filename.
+    // A random one would be different every time the database is rebuilt, so the song would look new each time
+    // This must match the one OpenChordsAPI makes for songs without a uuid
+    public String stableSongUuid(String folder, String filename) {
+        String key = "song/" + (folder == null ? "" : folder) + "/" + (filename == null ? "" : filename);
+        return UUID.nameUUIDFromBytes(key.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                .toString().toUpperCase(java.util.Locale.ROOT);
+    }
+
     // Create, delete and update
     public void createSong(SQLiteDatabase db, String folder, String filename) {
         // Creates a basic song entry to the database (id, songid, folder, file)
@@ -173,7 +182,7 @@ public class CommonSQL {
             } else {
                 values.put(SQLite.COLUMN_FILETYPE,"XML");
             }
-            values.put(SQLite.COLUMN_UUID, UUID.randomUUID().toString());
+            values.put(SQLite.COLUMN_UUID, stableSongUuid(folder, filename));
             values.put(SQLite.COLUMN_LAST_MODIFIED, mainActivityInterface.getTimeTools().getNowIsoTime());
 
             // Insert the new row
@@ -203,7 +212,7 @@ public class CommonSQL {
         }
         String uuid = thisSong.getUuid();
         if (uuid == null || uuid.isEmpty()) {
-            thisSong.setUuid(String.valueOf(UUID.randomUUID()));
+            thisSong.setUuid(stableSongUuid(thisSong.getFolder(), thisSong.getFilename()));
         }
         String lastModified = thisSong.getLastModified();
         if (lastModified == null || lastModified.isEmpty()) {
@@ -444,12 +453,17 @@ public class CommonSQL {
                     "LOWER(" + SQLite.COLUMN_CCLI + ") GLOB ? OR " +
                     "LOWER(" + SQLite.COLUMN_USER1 + ") GLOB ? OR " +
                     "LOWER(" + SQLite.COLUMN_USER2 + ") GLOB ? OR " +
-                    "LOWER(" + SQLite.COLUMN_USER3 + ") GLOB ? " +
-                    ") AND ";
+                    "LOWER(" + SQLite.COLUMN_USER3 + ") GLOB ?";
 
             for (int i = 0; i < 9; i++) {
                 args.add(wildcardPattern);
             }
+
+            if (filterVal.toLowerCase(java.util.Locale.ROOT).contains("abc")) {
+                sqlMatch += " OR TRIM(" + SQLite.COLUMN_ABC + ") != ''";
+            }
+
+            sqlMatch += ") AND ";
         }
 
         if (!sqlMatch.isEmpty()) {
@@ -492,6 +506,12 @@ public class CommonSQL {
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
+                String ab = "";
+                try {
+                    ab = cursor.getString(cursor.getColumnIndexOrThrow(SQLite.COLUMN_ABC));
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
                 Song song = new Song();
                 song.setFilename(fi);
                 song.setFolder(fo);
@@ -502,6 +522,7 @@ public class CommonSQL {
                 song.setAlttheme(at);
                 song.setLyrics(ly);
                 song.setUuid(uu);
+                song.setAbc(ab);
 
                 songs.add(song);
 
@@ -522,17 +543,23 @@ public class CommonSQL {
 
             // 1. If filtering globally, check all fields
             if (searchByFilter && filterVal != null && !filterVal.isEmpty()) {
-                String cleanFilterVal = normalizeForSearch(filterVal);
-                String combinedFields = normalizeForSearch(
-                        song.getTitle() + " " +
-                                song.getFilename() + " " +
-                                song.getAuthor() + " " +
-                                song.getTheme() + " " +
-                                song.getAlttheme() + " " +
-                                song.getLyrics()
-                );
-                if (!combinedFields.contains(cleanFilterVal)) {
-                    matches = false;
+                boolean matchesAbc = filterVal.toLowerCase(java.util.Locale.ROOT).contains("abc")
+                        && song.getAbc() != null
+                        && !song.getAbc().trim().isEmpty();
+
+                if (!matchesAbc) {
+                    String cleanFilterVal = normalizeForSearch(filterVal);
+                    String combinedFields = normalizeForSearch(
+                            song.getTitle() + " " +
+                                    song.getFilename() + " " +
+                                    song.getAuthor() + " " +
+                                    song.getTheme() + " " +
+                                    song.getAlttheme() + " " +
+                                    song.getLyrics()
+                    );
+                    if (!combinedFields.contains(cleanFilterVal)) {
+                        matches = false;
+                    }
                 }
             }
 
@@ -683,7 +710,7 @@ public class CommonSQL {
                 SQLite.COLUMN_KEY + ", " + SQLite.COLUMN_FOLDER + ", " + SQLite.COLUMN_THEME + ", " +
                 SQLite.COLUMN_ALTTHEME + ", " + SQLite.COLUMN_USER1 + ", " + SQLite.COLUMN_USER2 + ", " +
                 SQLite.COLUMN_USER3 + ", " + SQLite.COLUMN_LYRICS + ", " + SQLite.COLUMN_HYMNNUM + ", " +
-                SQLite.COLUMN_UUID +
+                SQLite.COLUMN_UUID + ", " + SQLite.COLUMN_ABC +
                 " FROM " + SQLite.TABLE_NAME + " ";
         return getBasicSQLQueryStart + sqlMatch + " " + getOrderBySQL;
     }
@@ -793,7 +820,7 @@ public class CommonSQL {
     public Song getSongFromUuid(SQLiteDatabase db, String uuid) {
         if (uuid != null && !uuid.isEmpty()) {
             String[] selectionArgs = new String[]{uuid};
-            String sql = "SELECT * FROM " + SQLite.TABLE_NAME + " WHERE " + SQLite.COLUMN_UUID + "= ? ";
+            String sql = "SELECT * FROM " + SQLite.TABLE_NAME + " WHERE " + SQLite.COLUMN_UUID + "= ? COLLATE NOCASE ";
             Song thisSong = new Song();
 
             Cursor cursor = db.rawQuery(sql, selectionArgs);
@@ -863,7 +890,7 @@ public class CommonSQL {
         thisSong.setFiletype(getValue(cursor, SQLite.COLUMN_FILETYPE));
         String uuid = getValue(cursor, SQLite.COLUMN_UUID);
         if (uuid == null || uuid.isEmpty()) {
-            uuid = String.valueOf(UUID.randomUUID());
+            uuid = stableSongUuid(thisSong.getFolder(), thisSong.getFilename());
         }
         thisSong.setUuid(uuid);
         thisSong.setLastModified(getValue(cursor, SQLite.COLUMN_LAST_MODIFIED));
@@ -1210,8 +1237,12 @@ public class CommonSQL {
 
     // OpenChords details
     public Song getOpenChordsSong(SQLiteDatabase db, String folder, String uuid) {
+        // Returns null if there isn't a matching song
+        if (uuid == null || folder == null) {
+            return null;
+        }
         String[] selectionArgs = new String[]{uuid, folder};
-        String sql = "SELECT * FROM " + SQLite.TABLE_NAME + " WHERE " + SQLite.COLUMN_UUID + "=? AND " + SQLite.COLUMN_FOLDER + "=?";
+        String sql = "SELECT * FROM " + SQLite.TABLE_NAME + " WHERE " + SQLite.COLUMN_UUID + "=? COLLATE NOCASE AND " + SQLite.COLUMN_FOLDER + "=?";
         Song thisSong = new Song();
 
         Cursor cursor = db.rawQuery(sql, selectionArgs);
@@ -1220,10 +1251,13 @@ public class CommonSQL {
         try {
             if (cursor.moveToFirst()) {
                 setSongValues(thisSong, cursor);
+            } else {
+                thisSong = null;
             }
             closeCursor(cursor);
         } catch (Exception e) {
             Log.e(TAG, "error:" + e);
+            thisSong = null;
         }
         return thisSong;
     }

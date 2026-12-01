@@ -2,6 +2,8 @@ package com.garethevans.church.opensongtablet.openchords;
 
 import androidx.annotation.Nullable;
 
+import com.google.gson.JsonElement;
+
 import java.util.ArrayList;
 
 public class OpenChordsSetList {
@@ -15,6 +17,10 @@ public class OpenChordsSetList {
     @Nullable private ArrayList<OpenChordsSetListItem> items;
     @Nullable private ArrayList<OpenChordsSongStructureItem> structure;
     @Nullable private String lastUpdated;
+
+    // Not used by OpenSongApp, but the server can send it.
+    // Held as raw JSON so it is passed back untouched when we upload the folder
+    @Nullable private JsonElement coverImage;
 
     @Nullable public String getId() {
         return id;
@@ -34,6 +40,9 @@ public class OpenChordsSetList {
     @Nullable public ArrayList<OpenChordsSongStructureItem> getStructure() {
         return structure;
     }
+    @Nullable public JsonElement getCoverImage() {
+        return coverImage;
+    }
 
     public void setId(@Nullable String id) {
         this.id = id;
@@ -52,5 +61,8 @@ public class OpenChordsSetList {
     }
     public void setStructure(@Nullable ArrayList<OpenChordsSongStructureItem> structure) {
         this.structure = structure;
+    }
+    public void setCoverImage(@Nullable JsonElement coverImage) {
+        this.coverImage = coverImage;
     }
 }

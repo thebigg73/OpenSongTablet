@@ -1,6 +1,7 @@
 package com.garethevans.church.opensongtablet.openchords;
 
 import android.content.Context;
+import android.content.DialogInterface;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,6 +15,7 @@ import com.garethevans.church.opensongtablet.customviews.MyMaterialTextView;
 import com.garethevans.church.opensongtablet.databinding.BottomSheetOpenchordsFolderChangeBinding;
 import com.garethevans.church.opensongtablet.interfaces.MainActivityInterface;
 
+import java.util.Locale;
 import java.util.UUID;
 
 public class OpenChordsFolderNameChangeBottomSheet extends BottomSheetCommon {
@@ -25,6 +27,8 @@ public class OpenChordsFolderNameChangeBottomSheet extends BottomSheetCommon {
     private final OpenChordsFragment openChordsFragment;
     private final String localName;
     private String currentLocal="", currentRemote="";
+    // Set once the user picks an option.  If they close the sheet without choosing, we unlock the screen
+    private boolean choiceMade = false;
 
     OpenChordsFolderNameChangeBottomSheet(OpenChordsFragment openChordsFragment, String localName) {
         this.openChordsFragment = openChordsFragment;
@@ -59,11 +63,15 @@ public class OpenChordsFolderNameChangeBottomSheet extends BottomSheetCommon {
     }
 
     private void setupViews() {
+        String remoteName = mainActivityInterface.getOpenChordsAPI().getOpenChordsFolderName();
+        if (remoteName == null) {
+            remoteName = "";
+        }
         // If we have a local folder that matches the remote folder, we can switch
         // This also applies if the remote folder name is MAIN
-        if ((mainActivityInterface.getOpenChordsAPI().getOpenChordsFolderName().equals(mainActivityInterface.getMainfoldername()) ||
-                mainActivityInterface.getOpenChordsAPI().getOpenChordsFolderName().equals("MAIN")) ||
-                mainActivityInterface.getOpenChordsAPI().getValidFolders().contains(mainActivityInterface.getOpenChordsAPI().getOpenChordsFolderName())) {
+        if (remoteName.equals(mainActivityInterface.getMainfoldername()) ||
+                remoteName.equals("MAIN") ||
+                mainActivityInterface.getOpenChordsAPI().getValidFolders().contains(remoteName)) {
             myView.switchLocalFolderLayout.setVisibility(View.VISIBLE);
             myView.newLocalFolderLayout.setVisibility(View.GONE);
         } else {
@@ -84,12 +92,13 @@ public class OpenChordsFolderNameChangeBottomSheet extends BottomSheetCommon {
 
     private void updateView(MyMaterialTextView view, String from, String to) {
         String newHint;
+        String baseHint = view.getHint() == null ? "" : view.getHint().toString();
         if (to == null) {
-            newHint = view.getHint().toString() + " (" + from + ")";
+            newHint = baseHint + " (" + from + ")";
         } else if (from == null) {
-            newHint = view.getHint().toString() + " (" + to + ")";
+            newHint = baseHint + " (" + to + ")";
         } else {
-            newHint = view.getHint().toString() + " (" + from + " -> " + to + ")";
+            newHint = baseHint + " (" + from + " -> " + to + ")";
         }
         view.setHint(newHint);
     }
@@ -109,7 +118,7 @@ public class OpenChordsFolderNameChangeBottomSheet extends BottomSheetCommon {
             // This means we need to create a new UUID for this local folder
             // Change the OpenChords foldername/uuid to the local values
             // We then run the query again
-            String newUuid = String.valueOf(UUID.randomUUID());
+            String newUuid = newUuid();
             mainActivityInterface.getOpenChordsAPI().changeOpenSongFolderUUID(
                     mainActivityInterface.getOpenChordsAPI().getOpenChordsFolderUuid(),
                     newUuid);
@@ -121,7 +130,7 @@ public class OpenChordsFolderNameChangeBottomSheet extends BottomSheetCommon {
         myView.newLocalFolder.setOnClickListener(view -> {
             // We need to create a new UUID for this local folder and then run the query again
             // Stick to using the OpenChords foldername/uuid
-            String newUuid = String.valueOf(UUID.randomUUID());
+            String newUuid = newUuid();
             mainActivityInterface.getOpenChordsAPI().changeOpenSongFolderUUID(
                     mainActivityInterface.getOpenChordsAPI().getOpenChordsFolderUuid(),
                     newUuid);
@@ -129,13 +138,11 @@ public class OpenChordsFolderNameChangeBottomSheet extends BottomSheetCommon {
         });
         myView.switchLocalFolder.setOnClickListener(view -> {
             // We need to change the existing local folder uuid to a new random UUID
-            String newUuid = String.valueOf(UUID.randomUUID());
+            String newUuid = newUuid();
             mainActivityInterface.getOpenChordsAPI().changeOpenSongFolderUUID(
                     mainActivityInterface.getOpenChordsAPI().getOpenChordsFolderUuid(),
                     newUuid);
-            mainActivityInterface.getOpenChordsAPI().changeOpenSongFolderUUID(
-                    mainActivityInterface.getOpenChordsAPI().getOpenChordsFolderUuid(),newUuid);
-            // We then need to change the switch the local folder uuid to match the OpenChords uuid
+            // We then need to switch the local folder uuid to match the OpenChords uuid
             String oldUuid = mainActivityInterface.getOpenChordsAPI().getOpenSongFolderUuidFromName(
                     mainActivityInterface.getOpenChordsAPI().getOpenChordsFolderName());
             mainActivityInterface.getOpenChordsAPI().changeOpenSongFolderUUID(
@@ -147,15 +154,26 @@ public class OpenChordsFolderNameChangeBottomSheet extends BottomSheetCommon {
     }
 
     private void updateTitleAndQuery(String newTitle) {
+        choiceMade = true;
         // Pretend this has come from the server and update the title (so a query isn't run)
         openChordsFragment.justUpdateTitle(newTitle);
         // Now query the server
         mainActivityInterface.getOpenChordsAPI().delayedQueryServer(0);
-        try {
-            dismiss();
-        } catch (Exception e) {
-            e.printStackTrace();
+        dismissAllowingStateLoss();
+    }
+
+    @Override
+    public void onDismiss(@NonNull DialogInterface dialog) {
+        super.onDismiss(dialog);
+        if (!choiceMade) {
+            // The user closed this without choosing, so don't leave the screen locked
+            openChordsFragment.changeButtonsEnable(true);
         }
+    }
+
+    // New ids use the same (upper case) format as the OpenChords server
+    private String newUuid() {
+        return UUID.randomUUID().toString().toUpperCase(Locale.ROOT);
     }
 
 }
