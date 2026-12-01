@@ -3527,15 +3527,15 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
     public void doTestingFileWriteCheck(OpenChordsFolderObject testObject, String filename) {
         // TODO Check if we're testing
         // If so, uncomment
-        String uploadObjectString = MainActivity.gson.toJson(testObject);
-        mainActivityInterface.getStorageAccess().writeFileFromString("Settings","",filename,uploadObjectString,false);
+        //String uploadObjectString = MainActivity.gson.toJson(testObject);
+        //mainActivityInterface.getStorageAccess().writeFileFromString("Settings","",filename,uploadObjectString,false);
     }
 
     public void doTestingFolderDownload() {
         // TODO Check if we're testing
         // If so, uncomment
-        String folderJson = MainActivity.gson.toJson(openSongFolderObject);
-        mainActivityInterface.getStorageAccess().writeFileFromString("Settings","","testingFolderObject.json",folderJson,false);
+        //String folderJson = MainActivity.gson.toJson(openSongFolderObject);
+        //mainActivityInterface.getStorageAccess().writeFileFromString("Settings","","testingFolderObject.json",folderJson,false);
     }
 
     // So we don't get stuck in a loop and keep querying the server, we use the logic below
