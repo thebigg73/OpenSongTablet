@@ -194,7 +194,7 @@
     <string name="cancel">Cancel</string>
     <string name="capo">Capo</string>
     <string-array name="capo" translatable="false">
-        <item/>
+        <item />
         <item>1</item>
         <item>2</item>
         <item>3</item>
@@ -783,7 +783,7 @@
     <string name="keep_multiline_info">Display songs containing combined verses as they appear in the song edit window.</string>
     <string name="key">Key</string>
     <array name="key_choice" translatable="false">
-    <item/>
+        <item />
         <item>A</item>
         <item>A#</item>
         <item>Bb</item>
@@ -1583,17 +1583,17 @@
     <string name="sync_remote_song_deleted">Remote song deleted</string>
     <string name="sync_remote_update_item">An item has been updated on a remote device.</string>
     <string name="sync_same">Up to date</string>
+    <string name="sync_server_changed">The server has changed since it was last checked. The comparison has been refreshed. Please check and try again.</string>
     <string name="sync_server_no_matching_folder">This folder does not exist on the remote server</string>
     <string name="sync_server_noresponse_error">There was no response from the server</string>
-    <string name="sync_server_changed">The server has changed since it was last checked. The comparison has been refreshed. Please check and try again.</string>
-    <string name="sync_sets_other_songs_title">Songs outside the shared folder</string>
-    <string name="sync_sets_other_songs_warning">These sets use songs that aren\'t in the shared folder (the number of songs is shown in brackets). OpenSongApp will still find them on devices that have them, but other apps such as JustChords will show them as missing.</string>
     <string name="sync_set_downloaded">New setlist pulled/downloaded</string>
     <string name="sync_set_force_downloaded">Setlist force pulled/download</string>
     <string name="sync_set_force_uploaded">Setlist force pushed/uploaded</string>
     <string name="sync_set_update_downloaded">Updated setlist pulled/downloaded</string>
     <string name="sync_set_update_uploaded">Updated setlist pushed/uploaded</string>
     <string name="sync_set_uploaded">New setlist pushed/uploaded</string>
+    <string name="sync_sets_other_songs_title">Songs outside the shared folder</string>
+    <string name="sync_sets_other_songs_warning">These sets use songs that aren\'t in the shared folder (the number of songs is shown in brackets). OpenSongApp will still find them on devices that have them, but other apps such as JustChords will show them as missing.</string>
     <string name="sync_show_new_updated_info">Hide all items that are already up to date</string>
     <string name="sync_show_new_updated_only">Show new/updated only</string>
     <string name="sync_song_downloaded">New song pulled/downloaded</string>
