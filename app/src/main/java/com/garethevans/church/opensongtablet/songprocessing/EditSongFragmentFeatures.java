@@ -2,6 +2,7 @@ package com.garethevans.church.opensongtablet.songprocessing;
 
 import android.content.Context;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputType;
@@ -19,6 +20,7 @@ import androidx.fragment.app.Fragment;
 import com.garethevans.church.opensongtablet.R;
 import com.garethevans.church.opensongtablet.abcnotation.ABCEditorBottomSheet;
 import com.garethevans.church.opensongtablet.abcnotation.ScoreToAbcExtractor;
+import com.garethevans.church.opensongtablet.customviews.ExposedDropDown;
 import com.garethevans.church.opensongtablet.customviews.ExposedDropDownArrayAdapter;
 import com.garethevans.church.opensongtablet.databinding.EditSongFeaturesBinding;
 import com.garethevans.church.opensongtablet.drummer.DrumCalculations;
@@ -569,6 +571,14 @@ public class EditSongFragmentFeatures extends Fragment {
             myView.preferredInstrument.addTextChangedListener(new MyTextWatcher("preferredinstrument"));
             // Scroll listener
             myView.featuresScrollView.setExtendedFabToAnimate(editSongFragmentInterface.getSaveButton());
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                myView.featuresScrollView.setOnScrollChangeListener((v, scrollX, scrollY, oldScrollX, oldScrollY) -> {
+                    if (scrollY != oldScrollY || scrollX != oldScrollX) {
+                        dismissAllDropDowns();
+                    }
+                });
+            }
         });
     }
 
@@ -809,6 +819,27 @@ public class EditSongFragmentFeatures extends Fragment {
             });
         } catch (Exception e) {
             mainActivityInterface.getShowToast().doIt("Could not open file stream");
+        }
+    }
+
+    private void dismissAllDropDowns() {
+        if (myView == null) return;
+        ExposedDropDown[] dropDowns = {
+                myView.key,
+                myView.originalkey,
+                myView.capo,
+                myView.pad,
+                myView.tempo,
+                myView.timesig,
+                myView.drummer,
+                myView.drummerKit,
+                myView.preferredInstrument,
+                myView.linkType
+        };
+        for (ExposedDropDown dropDown : dropDowns) {
+            if (dropDown != null) {
+                dropDown.dismissPopup();
+            }
         }
     }
 

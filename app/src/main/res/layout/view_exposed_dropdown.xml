@@ -23,6 +23,7 @@
             android:inputType="none"
             android:textIsSelectable="false"
             android:focusableInTouchMode="false"
+            android:focusable="false"
             android:cursorVisible="false"
             tools:text="text"
             android:importantForAutofill="no"/>

@@ -47,6 +47,7 @@ public class ExposedDropDown extends FrameLayout {
 
     private boolean userEditing = true;
     private boolean programmaticChange = false;
+    private Runnable pendingShowRunnable;
 
     private final AutoCompleteTextView autoCompleteTextView;
     private final TextInputLayout textInputLayout;
@@ -128,6 +129,30 @@ public class ExposedDropDown extends FrameLayout {
             hideKeyboardIfShowing();
 
             setPopupSize();
+            setPopupWidth();
+
+            if (pendingShowRunnable != null) {
+                autoCompleteTextView.removeCallbacks(pendingShowRunnable);
+                pendingShowRunnable = null;
+            }
+
+            if (autoCompleteTextView.isPopupShowing()) {
+                autoCompleteTextView.dismissDropDown();
+                dealingWithAlready = false;
+            } else {
+                pendingShowRunnable = this::showPopupSafely;
+                autoCompleteTextView.postDelayed(pendingShowRunnable, 100);
+            }
+        }
+    }
+
+    /*private void doClickAction() {
+        if (!dealingWithAlready) {
+            dealingWithAlready = true;
+
+            hideKeyboardIfShowing();
+
+            setPopupSize();
 
             setPopupSize();
             setPopupWidth();
@@ -143,7 +168,7 @@ public class ExposedDropDown extends FrameLayout {
                 }, 100);
             }
         }
-    }
+    }*/
 
     private void keepPosition() {
         if (arrayList != null && !arrayList.isEmpty()) {
@@ -343,6 +368,42 @@ public class ExposedDropDown extends FrameLayout {
                         .hide(WindowInsetsCompat.Type.ime());
             }
         }
+    }
+
+    public void dismissPopup() {
+        if (pendingShowRunnable != null) {
+            autoCompleteTextView.removeCallbacks(pendingShowRunnable);
+            pendingShowRunnable = null;
+        }
+        dealingWithAlready = false;
+        if (autoCompleteTextView != null && autoCompleteTextView.isPopupShowing()) {
+            autoCompleteTextView.dismissDropDown();
+        }
+    }
+
+    private void showPopupSafely() {
+        if (autoCompleteTextView == null || !isAttachedToWindow()) {
+            dealingWithAlready = false;
+            return;
+        }
+
+        String label = (textInputLayout != null && textInputLayout.getHint() != null)
+                ? textInputLayout.getHint().toString()
+                : String.valueOf(getId());
+        Log.d(TAG, "showDropDown triggered [" + label + "] | attached=" + isAttachedToWindow()
+                + " hasFocus=" + autoCompleteTextView.hasFocus()
+                + " inTouchMode=" + autoCompleteTextView.isInTouchMode()
+                + "\n" + Log.getStackTraceString(new Throwable()));
+
+        autoCompleteTextView.showDropDown();
+        keepPosition();
+        dealingWithAlready = false;
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        dismissPopup();
+        super.onDetachedFromWindow();
     }
 
 }
