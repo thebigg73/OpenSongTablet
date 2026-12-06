@@ -212,6 +212,28 @@ public class NearbyConnectionsFragment extends Fragment {
         updateConnectionsLog();
     }
 
+    private boolean pendingAdvertiseAfterPermission = false;
+    private boolean pendingDiscoverAfterPermission = false;
+
+    private final androidx.activity.result.ActivityResultLauncher<String[]> nearbyPermissionLauncher =
+            registerForActivityResult(
+                    new androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
+                    result -> {
+                        if (mainActivityInterface.getAppPermissions().hasNearbyPermissions()) {
+                            if (pendingAdvertiseAfterPermission) {
+                                pendingAdvertiseAfterPermission = false;
+                                doAdvertiseAction();
+                            } else if (pendingDiscoverAfterPermission) {
+                                pendingDiscoverAfterPermission = false;
+                                doDiscoverAction();
+                            }
+                        } else {
+                            pendingAdvertiseAfterPermission = false;
+                            pendingDiscoverAfterPermission = false;
+                            mainActivityInterface.getShowToast().doIt(getString(R.string.permissions_refused));
+                        }
+                    });
+
     private void updateStrategyButtons() {
         myView.bottomSheet.clusterMode.setBackgroundTintList(offColor);
         myView.bottomSheet.starMode.setBackgroundTintList(offColor);
@@ -545,6 +567,13 @@ public class NearbyConnectionsFragment extends Fragment {
     }
 
     private void doAdvertiseAction() {
+        if (!mainActivityInterface.getAppPermissions().hasNearbyPermissions()) {
+            pendingAdvertiseAfterPermission = true;
+            pendingDiscoverAfterPermission = false;
+            nearbyPermissionLauncher.launch(mainActivityInterface.getAppPermissions().getNearbyPermissions());
+            return;
+        }
+
         // Stop advertising/discovering if we were already doing that
         mainActivityInterface.getNearbyActions().getNearbyConnectionManagement().stopAdvertising();
         mainActivityInterface.getNearbyActions().getNearbyConnectionManagement().stopDiscovery();
@@ -573,6 +602,13 @@ public class NearbyConnectionsFragment extends Fragment {
         },200);
     }
     private void doDiscoverAction() {
+        if (!mainActivityInterface.getAppPermissions().hasNearbyPermissions()) {
+            pendingDiscoverAfterPermission = true;
+            pendingAdvertiseAfterPermission = false;
+            nearbyPermissionLauncher.launch(mainActivityInterface.getAppPermissions().getNearbyPermissions());
+            return;
+        }
+
         // Stop advertising/discovering if we were already doing that
         mainActivityInterface.getNearbyActions().getNearbyConnectionManagement().stopAdvertising();
         mainActivityInterface.getNearbyActions().getNearbyConnectionManagement().stopDiscovery();

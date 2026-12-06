@@ -563,9 +563,13 @@ public class NearbyReceivePayloads {
             } catch (Exception e) {
                 e.printStackTrace();
             } finally {
-                // Delete the original file.
-                if (inputUri!=null) {
-                    c.getContentResolver().delete(inputUri, null, null);
+                // Attempt to clean up the temporary file; ignore SecurityException on Play Services URIs
+                if (inputUri != null) {
+                    try {
+                        c.getContentResolver().delete(inputUri, null, null);
+                    } catch (Exception e) {
+                        Log.d(TAG, "Could not delete incoming Nearby URI (expected on scoped storage): " + e.getMessage());
+                    }
                 }
             }
         }

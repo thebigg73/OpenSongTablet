@@ -39,7 +39,7 @@ public class AppPermissions {
     }
 
     // Location
-    public boolean locationEnabled(Context c, MainActivityInterface mainActivityInterface) {
+    /*public boolean locationEnabled(Context c, MainActivityInterface mainActivityInterface) {
         // IV - Nearby requires Location services with network access to discover devices
         boolean network_enabled = false;
 
@@ -60,9 +60,46 @@ public class AppPermissions {
             return true;
         }
     }
+*/
+    // Location
+    public boolean locationEnabled(Context c, MainActivityInterface mainActivityInterface) {
+        // Android 13+ (API 33+) uses NEARBY_WIFI_DEVICES and BLUETOOTH_SCAN with neverForLocation,
+        // so system Location services do not need to be enabled.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            return true;
+        }
+
+        boolean location_enabled = false;
+        try {
+            LocationManager lm = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
+            if (lm != null) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    location_enabled = lm.isLocationEnabled();
+                } else {
+                    location_enabled = lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+                            || lm.isProviderEnabled(LocationManager.GPS_PROVIDER);
+                }
+            }
+        } catch (Exception e) {
+            Log.d(TAG, "Could not check if Location is enabled");
+        }
+
+        if (!location_enabled) {
+            // notify user
+            InformationBottomSheet informationBottomSheet = new InformationBottomSheet(
+                    c.getString(R.string.location),
+                    c.getString(R.string.location_not_enabled),
+                    c.getString(R.string.settings),
+                    "locPrefs");
+            informationBottomSheet.show(mainActivityInterface.getMyFragmentManager(), "InformationBottomSheet");
+            return false;
+        } else {
+            return true;
+        }
+    }
 
     // Nearby
-    public String[] getNearbyPermissions() {
+    /*public String[] getNearbyPermissions() {
         BluetoothManager bm = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
         boolean hasBluetooth = (bm != null && bm.getAdapter() != null);
 
@@ -120,6 +157,79 @@ public class AppPermissions {
             };
         }
     }
+*/
+    public String[] getNearbyPermissions() {
+        BluetoothManager bm = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
+        boolean hasBluetooth = (bm != null && bm.getAdapter() != null);
+
+        // 1. Android 17 and Higher (API 37+)
+        if (Build.VERSION.SDK_INT >= 37) {
+            if (hasBluetooth) {
+                return new String[]{
+                        "android.permission.ACCESS_LOCAL_NETWORK",
+                        Manifest.permission.NEARBY_WIFI_DEVICES,
+                        Manifest.permission.BLUETOOTH_SCAN,
+                        Manifest.permission.BLUETOOTH_ADVERTISE,
+                        Manifest.permission.BLUETOOTH_CONNECT
+                };
+            } else {
+                return new String[]{
+                        "android.permission.ACCESS_LOCAL_NETWORK",
+                        Manifest.permission.NEARBY_WIFI_DEVICES
+                };
+            }
+        }
+
+        // 2. Android 13 to 16 (API 33 - 36)
+        else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (hasBluetooth) {
+                return new String[]{
+                        Manifest.permission.NEARBY_WIFI_DEVICES,
+                        Manifest.permission.BLUETOOTH_SCAN,
+                        Manifest.permission.BLUETOOTH_ADVERTISE,
+                        Manifest.permission.BLUETOOTH_CONNECT
+                };
+            } else {
+                return new String[]{
+                        Manifest.permission.NEARBY_WIFI_DEVICES
+                };
+            }
+        }
+
+        // 3. Android 12 (API 31 & 32)
+        else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (hasBluetooth) {
+                return new String[]{
+                        Manifest.permission.BLUETOOTH_SCAN,
+                        Manifest.permission.BLUETOOTH_ADVERTISE,
+                        Manifest.permission.BLUETOOTH_CONNECT,
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                };
+            } else {
+                return new String[]{
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                };
+            }
+        }
+
+        // 4. Android 10 & 11 (API 29 & 30)
+        else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            return new String[]{
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+            };
+        }
+
+        // 5. Legacy Versions (Android 9 and Older)
+        else {
+            return new String[]{
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+            };
+        }
+    }
+
 
     public boolean hasGooglePlay() {
         Log.d(TAG,"has GooglePlay:"+(GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS));
@@ -167,7 +277,7 @@ public class AppPermissions {
     }
 
     // MIDI
-    public String[] getMidiScanPermissions() {
+    /*public String[] getMidiScanPermissions() {
         Log.d(TAG,"checking permissions");
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
             BluetoothManager bluetoothManager = context.getSystemService(BluetoothManager.class);
@@ -186,6 +296,36 @@ public class AppPermissions {
             }
         }
         return new String[] {""};
+    }
+*/
+    // MIDI
+    public String[] getMidiScanPermissions() {
+        Log.d(TAG, "checking permissions");
+        BluetoothManager bluetoothManager = null;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            bluetoothManager = context.getSystemService(BluetoothManager.class);
+        }
+        if (bluetoothManager != null && bluetoothManager.getAdapter() != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                return new String[]{
+                        Manifest.permission.BLUETOOTH_SCAN,
+                        Manifest.permission.BLUETOOTH_CONNECT,
+                        Manifest.permission.BLUETOOTH_ADVERTISE
+                };
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                return new String[]{
+                        Manifest.permission.BLUETOOTH_SCAN,
+                        Manifest.permission.BLUETOOTH_CONNECT,
+                        Manifest.permission.BLUETOOTH_ADVERTISE,
+                        Manifest.permission.ACCESS_FINE_LOCATION
+                };
+            } else {
+                return new String[]{
+                        Manifest.permission.ACCESS_FINE_LOCATION
+                };
+            }
+        }
+        return new String[]{""};
     }
 
     public boolean hasMidiScanPermissions() {
