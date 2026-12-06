@@ -341,6 +341,16 @@ public class PerformanceGestures {
             case "curlybracketsdevice":
                 showCurlyBracketsDevice();
                 break;
+            case "filtersections":
+                filterSections();
+                break;
+            case "filtershow":
+                if (isLongPress) {
+                    filterSections();
+                } else {
+                    filterShow();
+                }
+                break;
             case "theme":
                 editTheme();
                 break;
@@ -1334,6 +1344,27 @@ public class PerformanceGestures {
             PDFPageBottomSheet pdfPageBottomSheet = new PDFPageBottomSheet();
             pdfPageBottomSheet.show(actionInterface.getMyFragmentManager(),"PDFPageBottomSheet");
         }
+    }
+
+    // Toggle filterShow
+    public void filterShow() {
+        boolean filterSections = mainActivityInterface.getPreferences().getMyPreferenceBoolean("filterSections",false);
+        boolean currentFilterShow = mainActivityInterface.getPreferences().getMyPreferenceBoolean("filterShow",false);
+        // Toggle the filterShow and save it
+        boolean newFilterShow = !currentFilterShow;
+        mainActivityInterface.getPreferences().setMyPreferenceBoolean("filterShow",newFilterShow);
+        // This is a toggle.  If if we are toggling filterShow on, we need to ensure that filterSections is also true
+        if (newFilterShow && !filterSections) {
+            mainActivityInterface.getPreferences().setMyPreferenceBoolean("filterSections",true);
+        }
+        // Now reload the song to update with the selected section filters
+        loadSong();
+    }
+    public void filterSections() {
+        boolean filterSections = mainActivityInterface.getPreferences().getMyPreferenceBoolean("filterSections",false);
+        mainActivityInterface.getPreferences().setMyPreferenceBoolean("filterSections",!filterSections);
+        // Now reload the song to update with the selected section filters
+        loadSong();
     }
 
     // Open the theme chooser
