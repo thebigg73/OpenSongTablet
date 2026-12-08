@@ -113,7 +113,13 @@ public class TagsBottomSheet extends BottomSheetCommon {
     }
     public void deleteTags(int position) {
         // The tags have been deleted, so update the recycler view
-        tagsAdapter.confirmedRemoveThemeTag(position);
+        if (tagsAdapter!=null) {
+            try {
+                tagsAdapter.confirmedRemoveThemeTag(position);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
     }
 
 

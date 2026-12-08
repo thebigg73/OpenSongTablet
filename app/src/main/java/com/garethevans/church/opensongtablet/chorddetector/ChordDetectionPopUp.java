@@ -2,6 +2,7 @@ package com.garethevans.church.opensongtablet.chorddetector;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.media.projection.MediaProjection;
 import android.os.Build;
@@ -26,6 +27,7 @@ import com.garethevans.church.opensongtablet.customviews.MyMaterialSwitch;
 import com.garethevans.church.opensongtablet.interfaces.MainActivityInterface;
 import com.garethevans.church.opensongtablet.preferences.AreYouSureBottomSheet;
 import com.garethevans.church.opensongtablet.screensetup.Palette;
+import com.garethevans.church.opensongtablet.utilities.ScreenRecorderService;
 
 public class ChordDetectionPopUp {
 
@@ -200,6 +202,12 @@ public class ChordDetectionPopUp {
                     startChordListening(true);
                 } else {
                     // Permission denied by user
+                    try {
+                        Intent stopIntent = new Intent(c, ScreenRecorderService.class);
+                        c.stopService(stopIntent);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
                     switchAudioSource.setChecked(false);
                     mainActivityInterface.getShowToast().doIt(c.getString(R.string.permissions_refused));
                 }

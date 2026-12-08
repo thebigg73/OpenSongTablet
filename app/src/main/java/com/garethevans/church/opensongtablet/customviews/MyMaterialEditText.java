@@ -369,7 +369,11 @@ public class MyMaterialEditText extends FrameLayout implements View.OnTouchListe
     }
 
     public void setSelection(int position) {
-        editText.setSelection(position);
+        try {
+            editText.setSelection(position);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     private void allowScrolling() {

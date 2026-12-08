@@ -119,20 +119,25 @@ public class CurrentSet {
     public void setSetCurrent(String setCurrent) {
         // Try to stop multiple calls getting in the way of each other.
         // Each update delays 100ms, giving time for previous calls to complete
-
         Handler handler = mainActivityInterface.getMainHandler();
         handler.postDelayed(() -> {
-            // Keep a reference
-            mainActivityInterface.getThreadPoolExecutor().execute(() -> {
-                this.setCurrent = setCurrent;
+            java.util.concurrent.ThreadPoolExecutor executor = mainActivityInterface.getThreadPoolExecutor();
+            if (executor == null || executor.isShutdown() || executor.isTerminating()) {
+                return;
+            }
+            try {
+                executor.execute(() -> {
+                    this.setCurrent = setCurrent;
 
-                // Save the user preference
-                mainActivityInterface.getPreferences().setMyPreferenceString("setCurrent", setCurrent);
-                // Check if we need to update the set menu title
-                mainActivityInterface.getMainHandler().post(this::updateSetTitleView);
-            });
-        },100);
-
+                    // Save the user preference
+                    mainActivityInterface.getPreferences().setMyPreferenceString("setCurrent", setCurrent);
+                    // Check if we need to update the set menu title
+                    mainActivityInterface.getMainHandler().post(this::updateSetTitleView);
+                });
+            } catch (java.util.concurrent.RejectedExecutionException e) {
+                android.util.Log.w(TAG, "ThreadPoolExecutor rejected setSetCurrent task (likely shutting down)", e);
+            }
+        }, 100);
     }
 
     public String getSetCurrent() {

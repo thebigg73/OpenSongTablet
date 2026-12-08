@@ -315,21 +315,53 @@ public class ImportOnlineFragment extends Fragment {
 
     private void changeLayouts(boolean search, boolean web, boolean save) {
         if (search) {
-            myView.searchLayout.post(() -> myView.searchLayout.setVisibility(View.VISIBLE));
+            myView.searchLayout.post(() -> {
+                if (myView!=null) {
+                    myView.searchLayout.setVisibility(View.VISIBLE);
+                }
+            });
         } else {
-            myView.searchLayout.post(() -> myView.searchLayout.setVisibility(View.GONE));
+            myView.searchLayout.post(() -> {
+                if (myView!=null) {
+                    myView.searchLayout.setVisibility(View.GONE);
+                }
+            });
         }
         if (web) {
-            myView.webLayout.post(() -> myView.webLayout.setVisibility(View.VISIBLE));
-            myView.grabText.post(() -> myView.grabText.setVisibility(View.VISIBLE));
+            myView.webLayout.post(() -> {
+                if (myView!=null) {
+                    myView.webLayout.setVisibility(View.VISIBLE);
+                }
+            });
+            myView.grabText.post(() -> {
+                if (myView!=null) {
+                    myView.grabText.setVisibility(View.VISIBLE);
+                }
+            });
         } else {
-            myView.webLayout.post(() -> myView.webLayout.setVisibility(View.GONE));
+            myView.webLayout.post(() -> {
+                if (myView!=null) {
+                    myView.webLayout.setVisibility(View.GONE);
+                }
+            });
         }
         if (save) {
-            myView.saveLayout.post(() -> myView.saveLayout.setVisibility(View.VISIBLE));
-            myView.saveButton.post(() -> myView.saveButton.setVisibility(View.VISIBLE));
+            myView.saveLayout.post(() -> {
+                if (myView!=null) {
+                    myView.saveLayout.setVisibility(View.VISIBLE);
+                }
+            });
+            myView.saveButton.post(() -> {
+                if (myView!=null) {
+                    myView.saveButton.setVisibility(View.VISIBLE);
+                }
+            });
         } else {
-            myView.saveLayout.post(() -> myView.saveLayout.setVisibility(View.GONE));
+            myView.saveLayout.post(() -> {
+                if (myView!=null) {
+                    myView.saveLayout.setVisibility(View.GONE);
+                }
+            });
         }
 
     }
@@ -963,12 +995,14 @@ public class ImportOnlineFragment extends Fragment {
 
         } else if (myView!=null) {
             myView.saveButton.post(() -> {
-                myView.saveButton.hide();
-                myView.saveButton.clearAnimation();
-                if (!source.equals("SongSelect")) {
-                    myView.grabText.show();
-                } else {
-                    myView.grabText.hide();
+                if (myView!=null) {
+                    myView.saveButton.hide();
+                    myView.saveButton.clearAnimation();
+                    if (!source.equals("SongSelect")) {
+                        myView.grabText.show();
+                    } else {
+                        myView.grabText.hide();
+                    }
                 }
             });
         }

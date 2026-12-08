@@ -370,7 +370,7 @@ public class SongMenuFragment extends Fragment implements SongListAdapter.Adapte
 
     private void setListeners() {
         myView.actionFAB.setOnClickListener(v -> {
-            if (songButtonActive) {
+            if (songButtonActive && myView!=null && mainActivityInterface!=null) {
                 myView.songListRecyclerView.stopScroll();
                 songButtonActive = false;
                 mainActivityInterface.getMainHandler().postDelayed(() -> songButtonActive = true, 600);

@@ -465,34 +465,67 @@ public class TunerBottomSheet extends BottomSheetCommon {
     }
 
     private void initialiseTuner() {
+        if (myView == null || getContext() == null) {
+            return;
+        }
+
+        stopAudioDispatcher();
         myView.tunerNote.setText("-");
 
         midiNoteFrequency = new ArrayList<>();
-
-        // Go through each entry from 0 to 127 and calculate the frequency for the note
         for (int i = 0; i < 127; i++) {
-            double freq = (float) Math.pow(2, ((i - 69) / 12f)) * concertPitch;
+            double freq = Math.pow(2, (i - 69) / 12.0) * concertPitch;
             midiNoteFrequency.add(freq);
         }
 
-        int SAMPLE_RATE = 44100;
+        if (!mainActivityInterface.getAppPermissions().hasAudioPermissions()) {
+            return;
+        }
+
+        int sampleRate = 44100;
         try {
-            if (getContext()!=null) {
-                AudioManager myAudioMgr = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+            AudioManager myAudioMgr = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+            if (myAudioMgr != null) {
                 String sampleRateStr = myAudioMgr.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE);
                 if (sampleRateStr != null) {
-                    SAMPLE_RATE = Integer.parseInt(sampleRateStr);
+                    int parsed = Integer.parseInt(sampleRateStr);
+                    if (parsed > 0) {
+                        sampleRate = parsed;
+                    }
                 }
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            Log.w(TAG, "Using default sample rate 44100", e);
         }
 
-        int BUFFER_SIZE = 1024 * 16;
-        int OVERLAP = 1024 * 2;
-        audioDispatcher = AudioDispatcherFactory.fromDefaultMicrophone(SAMPLE_RATE, BUFFER_SIZE, OVERLAP);
+        int bufferSize = 1024 * 16;
+        int overlap = 1024 * 2;
 
-        audioProcessor = getAudioProcessor(SAMPLE_RATE, BUFFER_SIZE);
+        try {
+            audioDispatcher = AudioDispatcherFactory.fromDefaultMicrophone(sampleRate, bufferSize, overlap);
+        } catch (IllegalStateException e) {
+            Log.w(TAG, "AudioRecord failed at sampleRate=" + sampleRate + ", falling back to 44100Hz", e);
+            if (sampleRate != 44100) {
+                try {
+                    audioDispatcher = AudioDispatcherFactory.fromDefaultMicrophone(44100, bufferSize, overlap);
+                    sampleRate = 44100;
+                } catch (Exception fallbackEx) {
+                    Log.e(TAG, "Fallback AudioRecord initialization failed", fallbackEx);
+                    audioDispatcher = null;
+                }
+            } else {
+                audioDispatcher = null;
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to create AudioDispatcher", e);
+            audioDispatcher = null;
+        }
+
+        if (audioDispatcher == null) {
+            return;
+        }
+
+        audioProcessor = getAudioProcessor(sampleRate, bufferSize);
         audioDispatcher.addAudioProcessor(audioProcessor);
 
         audioThread = new Thread(audioDispatcher, "Audio Thread");
@@ -662,6 +695,19 @@ public class TunerBottomSheet extends BottomSheetCommon {
             }
         }
         audioProcessor = null;
+    }
+
+    private void stopAudioDispatcher() {
+        if (audioDispatcher != null) {
+            try {
+                audioDispatcher.stop();
+            } catch (Exception e) {
+                Log.w(TAG, "Error stopping audioDispatcher", e);
+            }
+            audioDispatcher = null;
+        }
+        audioProcessor = null;
+        audioThread = null;
     }
 
     private class PianoButton implements View.OnClickListener {

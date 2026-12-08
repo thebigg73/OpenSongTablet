@@ -111,24 +111,26 @@ public class EditSongFragment extends Fragment implements EditSongFragmentInterf
     }
 
     private void showWarning() {
-        mainActivityInterface.getThreadPoolExecutor().execute(() -> {
-            // If we tried to edit a temporary variation or an actual variation - let the user know
-            InformationBottomSheet informationBottomSheet = null;
-            if (mainActivityInterface.getWhattodo()!=null &&
-                    mainActivityInterface.getWhattodo().equals("editTempVariation")) {
-                informationBottomSheet = new InformationBottomSheet(information_string,
-                        edit_song_variation_temp_string,okay_string,null);
-            } else if (mainActivityInterface.getWhattodo()!=null &&
-                    mainActivityInterface.getWhattodo().equals("editActualVariation")) {
-                informationBottomSheet = new InformationBottomSheet(information_string,
-                        edit_song_variation_string,okay_string,null);
-            }
+        if (mainActivityInterface!=null) {
+            mainActivityInterface.getThreadPoolExecutor().execute(() -> {
+                // If we tried to edit a temporary variation or an actual variation - let the user know
+                InformationBottomSheet informationBottomSheet = null;
+                if (mainActivityInterface.getWhattodo() != null &&
+                        mainActivityInterface.getWhattodo().equals("editTempVariation")) {
+                    informationBottomSheet = new InformationBottomSheet(information_string,
+                            edit_song_variation_temp_string, okay_string, null);
+                } else if (mainActivityInterface.getWhattodo() != null &&
+                        mainActivityInterface.getWhattodo().equals("editActualVariation")) {
+                    informationBottomSheet = new InformationBottomSheet(information_string,
+                            edit_song_variation_string, okay_string, null);
+                }
 
-            if (informationBottomSheet!=null) {
-                mainActivityInterface.setWhattodo("");
-                informationBottomSheet.show(mainActivityInterface.getMyFragmentManager(),"Information");
-            }
-        });
+                if (informationBottomSheet != null) {
+                    mainActivityInterface.setWhattodo("");
+                    informationBottomSheet.show(mainActivityInterface.getMyFragmentManager(), "Information");
+                }
+            });
+        }
     }
 
     private void prepareStrings() {

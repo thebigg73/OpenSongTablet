@@ -520,11 +520,16 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
                             showScreenRecorderStopButton();
 
                         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                            // Existing Chord Detection Audio Capture flow
-                            MediaProjectionManager projectionManager = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
-                            MediaProjection projection = projectionManager.getMediaProjection(result.getResultCode(), result.getData());
-                            if (onMediaProjectionReady != null) {
-                                onMediaProjectionReady.accept(projection);
+                            // Chord Detection Audio Capture flow: let ScreenRecorderService promote to foreground first
+                            Intent serviceIntent = new Intent(this, ScreenRecorderService.class);
+                            serviceIntent.putExtra(ScreenRecorderService.EXTRA_MODE, ScreenRecorderService.MODE_AUDIO_CAPTURE);
+                            serviceIntent.putExtra("code", result.getResultCode());
+                            serviceIntent.putExtra("data", result.getData());
+
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                startForegroundService(serviceIntent);
+                            } else {
+                                startService(serviceIntent);
                             }
                         }
                     } else {
@@ -4478,17 +4483,8 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
         this.onMediaProjectionReady = callback;
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && projectionManager != null) {
-
-            // 🔑 1. Start the Foreground Service BEFORE launching the projection dialog
-            Intent serviceIntent = new Intent(this, com.garethevans.church.opensongtablet.utilities.ScreenRecorderService.class);
-            serviceIntent.putExtra(ScreenRecorderService.EXTRA_MODE, ScreenRecorderService.MODE_AUDIO_CAPTURE);
-
-            startForegroundService(serviceIntent);
-
-            // 2. Now launch the system permission prompt
             Intent permissionIntent = projectionManager.createScreenCaptureIntent();
             mediaProjectionLauncher.launch(permissionIntent);
-
         } else {
             callback.accept(null);
         }
@@ -5677,34 +5673,43 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
     }
 
     private void setupDisplays() {
-        // Go through each connected display and create the secondaryDisplay Presentation class
-        // Check there aren't any already connected, if there are, dismiss them
-        if (secondaryDisplays != null) {
-            for (SecondaryDisplay secondaryDisplay : secondaryDisplays) {
-                if (secondaryDisplay != null && secondaryDisplay.isShowing()) {
-                    try {
-                        getMainHandler().post(secondaryDisplay::dismiss);
-                    } catch (Exception e) {
-                        e.printStackTrace();
+        try {
+            // Go through each connected display and create the secondaryDisplay Presentation class
+            // Check there aren't any already connected, if there are, dismiss them
+            if (secondaryDisplays != null) {
+                for (SecondaryDisplay secondaryDisplay : secondaryDisplays) {
+                    if (secondaryDisplay != null && secondaryDisplay.isShowing()) {
+                        try {
+                            getMainHandler().post(secondaryDisplay::dismiss);
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
                     }
                 }
             }
-        }
-        // Now reset the secondaryDisplays
-        secondaryDisplays = null;
-        if (connectedDisplays.length > 0) {
-            secondaryDisplays = new SecondaryDisplay[connectedDisplays.length];
-            getMainHandler().post(() -> {
-                for (int c = 0; c < connectedDisplays.length; c++) {
-                    secondaryDisplays[c] = new SecondaryDisplay(this, connectedDisplays[c]);
-                    secondaryDisplays[c].show();
+            // Now reset the secondaryDisplays
+            secondaryDisplays = null;
+            if (connectedDisplays.length > 0) {
+                secondaryDisplays = new SecondaryDisplay[connectedDisplays.length];
+                getMainHandler().post(() -> {
+                    for (int c = 0; c < connectedDisplays.length; c++) {
+                        if (secondaryDisplays!=null) {
+                            try {
+                                secondaryDisplays[c] = new SecondaryDisplay(this, connectedDisplays[c]);
+                                secondaryDisplays[c].show();
+                            } catch (Exception e) {
+                                e.printStackTrace();
+                            }
+                        }
+                    }
+                });
+            }
 
-                }
-            });
+            // Update cast icon
+            updateCastIcon();
+        } catch (Exception e) {
+            e.printStackTrace();
         }
-
-        // Update cast icon
-        updateCastIcon();
     }
 
     @Override

@@ -4594,6 +4594,9 @@ public class ProcessSong {
                 } else {
                     return BitmapFactory.decodeStream(inputStream, null, options);
                 }
+            } catch (OutOfMemoryError oom) {
+                Log.d(TAG,"Out of memory - return null");
+                return null;
             } catch (Exception e) {
                 Log.d(TAG,"Bitmap file doesn't exist - that's ok!");
                 return null;

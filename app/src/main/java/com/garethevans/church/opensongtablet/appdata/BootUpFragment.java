@@ -155,13 +155,24 @@ public class BootUpFragment extends Fragment {
     }
 
     public void startBootProcess(boolean needIndex, boolean fullIndexRequired) {
+        android.app.Activity activity = getActivity();
+        if (!isAdded() || getContext() == null || activity == null
+                || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+
+        java.util.concurrent.ThreadPoolExecutor executor = mainActivityInterface.getThreadPoolExecutor();
+        if (executor == null || executor.isShutdown() || executor.isTerminating()) {
+            Log.w(TAG, "Skipping startBootProcess; executor is shut down or terminating");
+            return;
+        }
+
         mainActivityInterface.getSongListBuildIndex().setIndexRequired(needIndex);
         mainActivityInterface.getSongListBuildIndex().setFullIndexRequired(fullIndexRequired);
         mainActivityInterface.getSongListBuildIndex().setCurrentlyIndexing(false);
 
-        // Start the boot process
-        if (getContext() != null) {
-            mainActivityInterface.getThreadPoolExecutor().execute(() -> {
+        try {
+            executor.execute(() -> {
                 // Tell the user we're initialising app
                 if (getContext() != null) {
                     message = initialising;
@@ -258,10 +269,18 @@ public class BootUpFragment extends Fragment {
                     });
 
                 } else {
-                    // There was a problem with the folders, so restart the app!
-                    requireActivity().recreate();
+                    // Recreate on the main thread only if still active
+                    mainActivityInterface.getMainHandler().post(() -> {
+                        android.app.Activity currentActivity = getActivity();
+                        if (isAdded() && currentActivity != null
+                                && !currentActivity.isFinishing() && !currentActivity.isDestroyed()) {
+                            currentActivity.recreate();
+                        }
+                    });
                 }
             });
+        } catch (java.util.concurrent.RejectedExecutionException e) {
+            Log.w(TAG, "ThreadPoolExecutor rejected startBootProcess task", e);
         }
     }
 

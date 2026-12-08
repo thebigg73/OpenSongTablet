@@ -221,24 +221,26 @@ public class PresenterFragment extends Fragment {
             myView.bottomBit.setVisibility(View.VISIBLE);
         }
     }
+
     private void setupPager() {
         new Handler(Looper.getMainLooper()).post(() -> {
-            pageAdapter = new PageAdapter(mainActivityInterface.getMyFragmentManager(), this.getLifecycle());
-            pageAdapter.createFragment(0);
-            songSectionsFragment = (SongSectionsFragment) pageAdapter.menuFragments[0];
-            //mediaFragment = (MediaFragment) pageAdapter.createFragment(1);
-            advancedFragment = (AdvancedFragment) pageAdapter.createFragment(1);
-            //settingsFragment = (SettingsFragment) pageAdapter.createFragment(3);
-
-            if (getContext()!=null) {
-                mainActivityInterface.getPresenterSettings().setSongSectionsAdapter(
-                        new SongSectionsAdapter(getContext(), mainActivityInterface,
-                                songSectionsFragment, displayInterface));
+            if (!isAdded() || getView() == null || myView == null
+                    || getLifecycle().getCurrentState() == androidx.lifecycle.Lifecycle.State.DESTROYED) {
+                return;
             }
 
-            myView.viewPager.setAdapter(pageAdapter);
+            pageAdapter = new PageAdapter(mainActivityInterface.getMyFragmentManager(), this.getLifecycle());
+
+            try {
+                myView.viewPager.setAdapter(pageAdapter);
+            } catch (IllegalStateException e) {
+                Log.e(TAG, "Failed restoring ViewPager2 state; resetting adapter without saved state", e);
+                myView.viewPager.setSaveEnabled(false);
+                myView.viewPager.setAdapter(pageAdapter);
+                myView.viewPager.setSaveEnabled(true);
+            }
+
             myView.viewPager.setUserInputEnabled(false);
-            //myView.presenterTabs.setTabTextColors(ColorStateList.valueOf(mainActivityInterface.getPalette().textColor));
             myView.presenterTabs.setTabTextColors(new ColorStateList(
                     new int[][]{new int[0]},
                     new int[]{mainActivityInterface.getPalette().textColor}
@@ -261,7 +263,6 @@ public class PresenterFragment extends Fragment {
 
             tryToImportIntent();
         });
-
     }
 
     public void tryToImportIntent() {

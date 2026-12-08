@@ -348,7 +348,7 @@ public class PolyphonicChordDetector {
                 bestScore = minorScore;
                 bestChord = minorChordName;
             } else if (minorScore > secondBestScore) {
-                secondBestScore = majorScore; // Wait, secondBestScore tracking fix:
+                secondBestScore = minorScore; // Wait, secondBestScore tracking fix:
             }
         }
 

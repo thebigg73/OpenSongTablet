@@ -63,7 +63,39 @@ public class ScreenRecorderService extends Service {
             String mode = intent.getStringExtra(EXTRA_MODE);
 
             if (MODE_AUDIO_CAPTURE.equals(mode)) {
-                Log.d(TAG, "ScreenRecorderService running in Audio Capture foreground mode.");
+                int resultCode = intent.getIntExtra("code", Activity.RESULT_CANCELED);
+                Intent data = intent.getParcelableExtra("data");
+
+                Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
+                        .setContentTitle(getString(R.string.app_name))
+                        .setContentText(getString(R.string.chord_detection))
+                        .setSmallIcon(R.drawable.ic_launcher_foreground)
+                        .build();
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    startForeground(
+                            NOTIFICATION_ID,
+                            notification,
+                            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+                    );
+                } else {
+                    startForeground(NOTIFICATION_ID, notification);
+                }
+
+                if (projectionManager == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    projectionManager = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+                }
+
+                MediaProjection projection = null;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP
+                        && resultCode == Activity.RESULT_OK
+                        && data != null
+                        && projectionManager != null) {
+                    projection = projectionManager.getMediaProjection(resultCode, data);
+                }
+
+                // Pass `projection` to your chord detector / MainActivity callback here
+                // (or stopSelf() if projection == null)
                 return START_NOT_STICKY;
             }
 
@@ -213,9 +245,23 @@ public class ScreenRecorderService extends Service {
         mainActivityInterface = null;
     }
 
+    public void stopAudioCaptureForeground() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                stopForeground(STOP_FOREGROUND_REMOVE);
+            } else {
+                stopForeground(true);
+            }
+            stopSelf();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
     @Override
     public void onDestroy() {
         super.onDestroy();
+        stopAudioCaptureForeground();
         if (isRecording) {
             try {
                 mediaRecorder.stop();
