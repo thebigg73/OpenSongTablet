@@ -34,8 +34,8 @@ android {
         targetSdk = 37
         multiDexEnabled = true
         vectorDrawables.useSupportLibrary = true
-        versionCode = 510     // Also change in wear if we need to update that as well
-        versionName = '7.0.5' // Also change in wear if we need to update that as well
+        versionCode = 512     // Also change in wear if we need to update that as well
+        versionName = '7.0.6' // Also change in wear if we need to update that as well
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
         // 1. Fetch the value.
@@ -156,7 +156,7 @@ dependencies {
     implementation 'androidx.webkit:webkit:1.18.0'
 
     // Google Play services (Play store, casting, fonts, etc.)
-    implementation 'androidx.mediarouter:mediarouter:1.8.1'
+    implementation 'androidx.mediarouter:mediarouter:1.9.0'
     // For casting obviously!
     implementation 'com.google.android.gms:play-services-cast:22.3.1'
     // For casting obviously!
