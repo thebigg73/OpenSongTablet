@@ -1,5 +1,6 @@
 package com.garethevans.church.opensongtablet.customviews;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
@@ -27,6 +28,7 @@ public class ScrollViewWithFAB extends ScrollView {
         super(context, attrs);
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     @Override
     public boolean onTouchEvent(@NonNull MotionEvent event) {
         if (fab!=null || fab2!=null || fab3!=null ||  extendedFab!=null) {
@@ -68,7 +70,6 @@ public class ScrollViewWithFAB extends ScrollView {
                     }
                     break;
             }
-            performClick();
         }
         return super.onTouchEvent(event);
     }
