@@ -49,170 +49,171 @@ public class NearbySyncAdapter extends RecyclerView.Adapter<NeabyItemViewHolder>
     }
 
     public void prepareItems() {
-        Log.d(TAG,"prepareItems()");
         if (!accessingTheArray) {
             accessingTheArray = true;  // Avoid concurrent edit
             syncNearbyFragment.announceNotPrepared(what);
             mainActivityInterface.getThreadPoolExecutor().execute(() -> {
-                if (syncNearbyFragment.getNearbyJson() != null) {
-                    // Get a count of the original items (if any)
-                    int oldSize = getItemCount();
-                    nearbySyncItems.clear();
-                    shareableObjects.clear();
-                    if (oldSize > 0) {
-                        try {
-                            mainActivityInterface.getMainHandler().post(() -> notifyItemRangeRemoved(0, oldSize));
-                        } catch (Exception e) {
-                            e.printStackTrace();
-                        }
-                    }
+                try {
                     if (syncNearbyFragment.getNearbyJson() != null) {
-                        switch (syncItemsFragment.getWhat()) {
-                            case "sets":
-                                if (syncNearbyFragment.getNearbyJson().getShareableSetObjects() != null) {
-                                    shareableObjects.addAll(syncNearbyFragment.getNearbyJson().getShareableSetObjects());
-                                }
-                                break;
-                            case "profiles":
-                                if (syncNearbyFragment.getNearbyJson().getShareableProfileObjects() != null) {
-                                    shareableObjects.addAll(syncNearbyFragment.getNearbyJson().getShareableProfileObjects());
-                                }
-                                break;
-                            case "songs":
-                            default:
-                                if (syncNearbyFragment.getNearbyJson().getShareableSongObjects() != null) {
-                                    if (folderChosen == null || folderChosen.isEmpty()) {
-                                        shareableObjects.addAll(syncNearbyFragment.getNearbyJson().getShareableSongObjects());
-                                    } else {
-                                        // Go through each item and add the song if it matches the folder above
-                                        for (int i = 0; i < syncNearbyFragment.getNearbyJson().getShareableSongObjects().size(); i++) {
-                                            ShareableObject tempShareableObject = syncNearbyFragment.getNearbyJson().getShareableSongObjects().get(i);
-                                            if (tempShareableObject.getFolder().equals(folderChosen)) {
-                                                shareableObjects.add(tempShareableObject);
+                        // Get a count of the original items (if any)
+                        int oldSize = getItemCount();
+                        nearbySyncItems.clear();
+                        shareableObjects.clear();
+                        if (oldSize > 0) {
+                            try {
+                                mainActivityInterface.getMainHandler().post(() -> notifyItemRangeRemoved(0, oldSize));
+                            } catch (Exception e) {
+                                e.printStackTrace();
+                            }
+                        }
+                        if (syncNearbyFragment.getNearbyJson() != null) {
+                            switch (syncItemsFragment.getWhat()) {
+                                case "sets":
+                                    if (syncNearbyFragment.getNearbyJson().getShareableSetObjects() != null) {
+                                        shareableObjects.addAll(syncNearbyFragment.getNearbyJson().getShareableSetObjects());
+                                    }
+                                    break;
+                                case "profiles":
+                                    if (syncNearbyFragment.getNearbyJson().getShareableProfileObjects() != null) {
+                                        shareableObjects.addAll(syncNearbyFragment.getNearbyJson().getShareableProfileObjects());
+                                    }
+                                    break;
+                                case "songs":
+                                default:
+                                    if (syncNearbyFragment.getNearbyJson().getShareableSongObjects() != null) {
+                                        if (folderChosen == null || folderChosen.isEmpty()) {
+                                            shareableObjects.addAll(syncNearbyFragment.getNearbyJson().getShareableSongObjects());
+                                        } else {
+                                            // Go through each item and add the song if it matches the folder above
+                                            for (int i = 0; i < syncNearbyFragment.getNearbyJson().getShareableSongObjects().size(); i++) {
+                                                ShareableObject tempShareableObject = syncNearbyFragment.getNearbyJson().getShareableSongObjects().get(i);
+                                                if (tempShareableObject.getFolder().equals(folderChosen)) {
+                                                    shareableObjects.add(tempShareableObject);
+                                                }
                                             }
                                         }
                                     }
-                                }
-                                break;
+                                    break;
+                            }
                         }
-                    }
 
-                    // Just in case the returned items are null...
-                    if (shareableObjects == null) {
-                        shareableObjects = new ArrayList<>();
-                    }
+                        // Just in case the returned items are null...
+                        if (shareableObjects == null) {
+                            shareableObjects = new ArrayList<>();
+                        }
 
-                    // Keep the view updated that we are still working
-                    //syncNearbyFragment.announceNotPrepared(what);
+                        // Keep the view updated that we are still working
+                        //syncNearbyFragment.announceNotPrepared(what);
 
-                    for (int i = 0; i < shareableObjects.size(); i++) {
-                        ShareableObject shareableObject = shareableObjects.get(i);
-                        // If this is a song, we need to check our version (if any)
-                        boolean matchingUuid = false;
-                        boolean newer = false;
-                        boolean older = false;
-                        boolean sameDate = false;
-                        boolean exists = false;
-                        String filename = shareableObject.getFilename();
-                        String folder = shareableObject.getFolder();
+                        for (int i = 0; i < shareableObjects.size(); i++) {
+                            ShareableObject shareableObject = shareableObjects.get(i);
+                            // If this is a song, we need to check our version (if any)
+                            boolean matchingUuid = false;
+                            boolean newer = false;
+                            boolean older = false;
+                            boolean sameDate = false;
+                            boolean exists = false;
+                            String filename = shareableObject.getFilename();
+                            String folder = shareableObject.getFolder();
 
-                        NearbySyncItem nearbySyncItem = new NearbySyncItem();
-                        nearbySyncItem.setFilename(shareableObject.getFilename());
+                            NearbySyncItem nearbySyncItem = new NearbySyncItem();
+                            nearbySyncItem.setFilename(shareableObject.getFilename());
 
-                        switch (syncItemsFragment.getWhat()) {
-                            case "songs":
-                                nearbySyncItem.setTitle(shareableObject.getFilename());
-                                nearbySyncItem.setFolder(shareableObject.getFolder());
+                            switch (syncItemsFragment.getWhat()) {
+                                case "songs":
+                                    nearbySyncItem.setTitle(shareableObject.getFilename());
+                                    nearbySyncItem.setFolder(shareableObject.getFolder());
 
-                                // Get our version
-                                String[] songInfo = mainActivityInterface.getSQLiteHelper().getSongCreationInfo(folder, filename);
+                                    // Get our version
+                                    String[] songInfo = mainActivityInterface.getSQLiteHelper().getSongCreationInfo(folder, filename);
 
-                                // Compare the Uuid to check if we have the same song
-                                matchingUuid = songInfo[0].equals(shareableObject.getUuid());
+                                    // Compare the Uuid to check if we have the same song
+                                    matchingUuid = songInfo[0].equals(shareableObject.getUuid());
 
-                                // Now check the lastModified, converted to millis
-                                long myLastModified = mainActivityInterface.getTimeTools().getMillisFromIsoTime(songInfo[1]);
-                                long theirLastModified = mainActivityInterface.getTimeTools().getMillisFromIsoTime(shareableObject.getLastModified());
-                                if (myLastModified > 0 && myLastModified > theirLastModified) {
-                                    // Ours is the newest version
-                                    older = true;
-                                } else if (myLastModified < theirLastModified) {
-                                    // Theirs is the newest version
-                                    newer = true;
-                                } else if (myLastModified == theirLastModified) {
-                                    // They are the same date
-                                    sameDate = true;
+                                    // Now check the lastModified, converted to millis
+                                    long myLastModified = mainActivityInterface.getTimeTools().getMillisFromIsoTime(songInfo[1]);
+                                    long theirLastModified = mainActivityInterface.getTimeTools().getMillisFromIsoTime(shareableObject.getLastModified());
+                                    if (myLastModified > 0 && myLastModified > theirLastModified) {
+                                        // Ours is the newest version
+                                        older = true;
+                                    } else if (myLastModified < theirLastModified) {
+                                        // Theirs is the newest version
+                                        newer = true;
+                                    } else if (myLastModified == theirLastModified) {
+                                        // They are the same date
+                                        sameDate = true;
+                                    }
+                                    exists = Boolean.parseBoolean(songInfo[2]);
+                                    break;
+                                case "sets": {
+                                    // If we have a category, then use this as the folder shown
+                                    String category = mainActivityInterface.getMainfoldername();
+                                    String title = filename;
+                                    if (filename.contains(mainActivityInterface.getSetActions().getSetCategorySeparator())) {
+                                        String[] bits = filename.split(mainActivityInterface.getSetActions().getSetCategorySeparator());
+                                        category = bits[0];
+                                        title = bits[1];
+                                    }
+                                    if (title.equals(mainActivityInterface.getNearbyActions().currentSetFile)) {
+                                        title = current_set_string;
+                                        filename = mainActivityInterface.getNearbyActions().currentSetFile;
+                                        category = "";
+                                    }
+                                    nearbySyncItem.setTitle(title);
+                                    nearbySyncItem.setFolder(category);
+
+                                    // For sets we just show them all, with no comparision text other than new files
+                                    Uri itemUri = mainActivityInterface.getStorageAccess().getUriForItem("Sets", "", filename);
+                                    if (!filename.equals(mainActivityInterface.getNearbyActions().currentSetFile)) {
+                                        exists = mainActivityInterface.getStorageAccess().uriExists(itemUri);
+                                    }
+                                    matchingUuid = true;  // Assume that matching filenames are the same item
+                                    break;
                                 }
-                                exists = Boolean.parseBoolean(songInfo[2]);
-                                break;
-                            case "sets": {
-                                // If we have a category, then use this as the folder shown
-                                String category = mainActivityInterface.getMainfoldername();
-                                String title = filename;
-                                if (filename.contains(mainActivityInterface.getSetActions().getSetCategorySeparator())) {
-                                    String[] bits = filename.split(mainActivityInterface.getSetActions().getSetCategorySeparator());
-                                    category = bits[0];
-                                    title = bits[1];
-                                }
-                                if (title.equals(mainActivityInterface.getNearbyActions().currentSetFile)) {
-                                    title = current_set_string;
-                                    filename = mainActivityInterface.getNearbyActions().currentSetFile;
-                                    category = "";
-                                }
-                                nearbySyncItem.setTitle(title);
-                                nearbySyncItem.setFolder(category);
+                                case "profiles": {
+                                    // The title doesn't need the .xml extension
+                                    nearbySyncItem.setTitle(filename.replace(".xml", ""));
+                                    nearbySyncItem.setFolder("");
 
-                                // For sets we just show them all, with no comparision text other than new files
-                                Uri itemUri = mainActivityInterface.getStorageAccess().getUriForItem("Sets", "", filename);
-                                if (!filename.equals(mainActivityInterface.getNearbyActions().currentSetFile)) {
+                                    // For profiles we just show them all, with no comparision text other than new files
+                                    Uri itemUri = mainActivityInterface.getStorageAccess().getUriForItem("Profiles", "", filename);
                                     exists = mainActivityInterface.getStorageAccess().uriExists(itemUri);
+                                    matchingUuid = true;  // Assume that matching filenames are the same item
+
+                                    break;
                                 }
-                                matchingUuid = true;  // Assume that matching filenames are the same item
-                                break;
                             }
-                            case "profiles": {
-                                // The title doesn't need the .xml extension
-                                nearbySyncItem.setTitle(filename.replace(".xml", ""));
-                                nearbySyncItem.setFolder("");
 
-                                // For profiles we just show them all, with no comparision text other than new files
-                                Uri itemUri = mainActivityInterface.getStorageAccess().getUriForItem("Profiles", "", filename);
-                                exists = mainActivityInterface.getStorageAccess().uriExists(itemUri);
-                                matchingUuid = true;  // Assume that matching filenames are the same item
-
-                                break;
-                            }
-                        }
-
-                        if (!exists) {
-                            nearbySyncItem.setComparisonText(sync_missing);
-                            nearbySyncItem.setSelected(true);
-                        } else {
-                            String extra = "";
-                            if (!matchingUuid) {
-                                extra = "\n(" + sync_uuid_mismatch + ")";
-                            }
-                            // The same file, so we decide the status based on the lastModified
-                            if (newer) {
-                                nearbySyncItem.setComparisonText(sync_newer + extra);
+                            if (!exists) {
+                                nearbySyncItem.setComparisonText(sync_missing);
                                 nearbySyncItem.setSelected(true);
-                            } else if (sameDate) {
-                                nearbySyncItem.setComparisonText(sync_same + extra);
-                            } else if (older) {
-                                nearbySyncItem.setComparisonText(sync_older + extra);
                             } else {
-                                nearbySyncItem.setComparisonText(sync_exists);
+                                String extra = "";
+                                if (!matchingUuid) {
+                                    extra = "\n(" + sync_uuid_mismatch + ")";
+                                }
+                                // The same file, so we decide the status based on the lastModified
+                                if (newer) {
+                                    nearbySyncItem.setComparisonText(sync_newer + extra);
+                                    nearbySyncItem.setSelected(true);
+                                } else if (sameDate) {
+                                    nearbySyncItem.setComparisonText(sync_same + extra);
+                                } else if (older) {
+                                    nearbySyncItem.setComparisonText(sync_older + extra);
+                                } else {
+                                    nearbySyncItem.setComparisonText(sync_exists);
+                                }
                             }
-                        }
 
-                        // Add this set item to the array if new/updated or wanting to show all
-                        if (!syncItemsFragment.getShowNewUpdate() || !exists || newer) {
-                            nearbySyncItems.add(nearbySyncItem);
+                            // Add this set item to the array if new/updated or wanting to show all
+                            if (!syncItemsFragment.getShowNewUpdate() || !exists || newer) {
+                                nearbySyncItems.add(nearbySyncItem);
+                            }
                         }
                     }
+                } finally {
+                    accessingTheArray = false;
                 }
-                accessingTheArray = false;
-                Log.d(TAG,"Getting here: " + getItemCount() + " items" + " for "+what);
                 mainActivityInterface.getMainHandler().post(() -> {
                     notifyItemRangeChanged(0, nearbySyncItems.size());
                     countItemsSelected();

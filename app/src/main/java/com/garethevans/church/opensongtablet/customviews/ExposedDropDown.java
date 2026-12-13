@@ -387,14 +387,6 @@ public class ExposedDropDown extends FrameLayout {
             return;
         }
 
-        String label = (textInputLayout != null && textInputLayout.getHint() != null)
-                ? textInputLayout.getHint().toString()
-                : String.valueOf(getId());
-        Log.d(TAG, "showDropDown triggered [" + label + "] | attached=" + isAttachedToWindow()
-                + " hasFocus=" + autoCompleteTextView.hasFocus()
-                + " inTouchMode=" + autoCompleteTextView.isInTouchMode()
-                + "\n" + Log.getStackTraceString(new Throwable()));
-
         autoCompleteTextView.showDropDown();
         keepPosition();
         dealingWithAlready = false;

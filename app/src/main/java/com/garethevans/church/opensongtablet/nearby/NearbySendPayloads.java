@@ -139,7 +139,9 @@ public class NearbySendPayloads {
         } catch (Exception e) {
             e.printStackTrace();
         }*/
-        try (ParcelFileDescriptor pfd = c.getContentResolver().openFileDescriptor(uri, "r")) {
+        ParcelFileDescriptor pfd;
+        try {
+            pfd = c.getContentResolver().openFileDescriptor(uri, "r");
             if (pfd != null) {
                 Payload payloadFile = Payload.fromFile(pfd);
                 NearbyJson nearbyJsonInfo = new NearbyJson();
@@ -220,27 +222,9 @@ public class NearbySendPayloads {
         String jsonString = MainActivity.gson.toJson(nearbyJson);
         mainActivityInterface.getStorageAccess().writeFileFromString("Export", "", nearbyActions.sharableObjectFile, jsonString, false);
         Uri uri = mainActivityInterface.getStorageAccess().getUriForItem("Export", "", nearbyActions.sharableObjectFile);
-        //ParcelFileDescriptor pfd;
-        /*try {
-            pfd = new ParcelFileDescriptor(c.getContentResolver().openFileDescriptor(uri, "r"));
-            Payload payloadFile = Payload.fromFile(pfd);
-            // Create a json for the info bytes
-            NearbyJson nearbyJsonInfo = new NearbyJson();
-            nearbyJsonInfo.setWhat(nearbyActions.syncReturnedInfo);
-            nearbyJsonInfo.setId(payloadFile.getId());
-            nearbyJsonInfo.setDeviceSending(nearbyActions.getNearbyConnectionManagement().getDeviceId());
-            nearbyJsonInfo.setDeviceToAction(requestingDevice);
-            nearbyJsonInfo.setFolder("../Received");
-            nearbyJsonInfo.setFilename(nearbyActions.sharableObjectFile);
 
-            // Send the file info
-            sendPayloadToSelected(requestingDevice, Payload.fromBytes(MainActivity.gson.toJson(nearbyJson).getBytes()));
-            // Send the actual json file
-            sendPayloadToSelected(requestingDevice, payloadFile);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }*/
-        try (ParcelFileDescriptor pfd = c.getContentResolver().openFileDescriptor(uri, "r")) {
+        try {
+            ParcelFileDescriptor pfd = c.getContentResolver().openFileDescriptor(uri, "r");
             if (pfd != null) {
                 Payload payloadFile = Payload.fromFile(pfd);
                 // Create a json for the info bytes
@@ -282,6 +266,7 @@ public class NearbySendPayloads {
             nearbyActions.getNearbySendPayloads().sendSyncInfo(nearbyJson.getDeviceToAction());
         } else {
             // Let them know the bad news...
+            Log.d(TAG,"sendSyncDenied");
             sendSyncDenied(requestingDevice);
         }
     }
@@ -326,17 +311,16 @@ public class NearbySendPayloads {
             } else if (nearbyRequestJson.getShareableSongObjects() != null && !nearbyRequestJson.getShareableSongObjects().isEmpty()) {
                 for (ShareableObject shareableObject : nearbyRequestJson.getShareableSongObjects()) {
                     mainActivityInterface.getStorageAccess().addItemToZip(zipOutputStream, "Songs", shareableObject.getFolder(), shareableObject.getFilename());
-                    // If this is an image or PDF, we need to attach a song object as a json file
                     if (mainActivityInterface.getStorageAccess().isIMGorPDF(shareableObject.getFilename())) {
-                        Song thisNonOSSong = mainActivityInterface.getSQLiteHelper().getSpecificSong(shareableObject.getFolder(),shareableObject.getFilename());
-                        String newFilename = thisNonOSSong.getFolder().replace("/","_____")+"_____"+thisNonOSSong.getFilename()+".json";
-                        String songJson = MainActivity.gson.toJson(thisNonOSSong);
-                        // Create a file for this content
-                        // Empty the export folder
-                        mainActivityInterface.getStorageAccess().wipeFolder("Export","");
-                        Uri thisNonOSSongUri = mainActivityInterface.getStorageAccess().getUriForItem("Export","", newFilename);
-                        mainActivityInterface.getStorageAccess().writeFileFromString("Export","",newFilename,songJson, false);
-                        mainActivityInterface.getStorageAccess().addItemToZip(zipOutputStream,"Export","",newFilename);
+                        Song thisNonOSSong = mainActivityInterface.getSQLiteHelper().getSpecificSong(shareableObject.getFolder(), shareableObject.getFilename());
+                        if (thisNonOSSong != null) {
+                            String songFolder = thisNonOSSong.getFolder() != null ? thisNonOSSong.getFolder() : "";
+                            String songFile = thisNonOSSong.getFilename() != null ? thisNonOSSong.getFilename() : shareableObject.getFilename();
+                            String newFilename = songFolder.replace("/", "_____") + "_____" + songFile + ".json";
+                            String songJson = MainActivity.gson.toJson(thisNonOSSong);
+                            mainActivityInterface.getStorageAccess().writeFileFromString("Export", "", newFilename, songJson, false);
+                            mainActivityInterface.getStorageAccess().addItemToZip(zipOutputStream, "Export", "", newFilename);
+                        }
                     }
                 }
             }
@@ -351,29 +335,8 @@ public class NearbySendPayloads {
             }
 
             // Now create the payload file so we can get the id
-            /*ParcelFileDescriptor pfd;
             try {
-                pfd = new ParcelFileDescriptor(c.getContentResolver().openFileDescriptor(shareZip, "r"));
-                Payload payloadFile = Payload.fromFile(pfd);
-
-                // Now prepare the file info using the payload file id and send that
-                NearbyJson nearbyContentJson = new NearbyJson();
-                nearbyContentJson.setId(payloadFile.getId());
-                nearbyContentJson.setWhat(nearbyActions.syncReturnedContent);
-                nearbyContentJson.setFolder("../Received");
-                nearbyContentJson.setFilename(filename);
-                nearbyContentJson.setDeviceSending(nearbyActions.getNearbyConnectionManagement().getDeviceId());
-                nearbyContentJson.setDeviceToAction(nearbyRequestJson.getDeviceSending());
-
-                // Send the info bytes so we can prepare the user with the filename
-                sendPayloadToSelected(nearbyRequestJson.getDeviceSending(), Payload.fromBytes(MainActivity.gson.toJson(nearbyContentJson).getBytes()));
-
-                // Send the actual file
-                sendPayloadToSelected(nearbyRequestJson.getDeviceSending(), payloadFile);
-            } catch (Exception e) {
-                e.printStackTrace();
-            }*/
-            try (ParcelFileDescriptor pfd = c.getContentResolver().openFileDescriptor(shareZip, "r")) {
+                ParcelFileDescriptor pfd = c.getContentResolver().openFileDescriptor(shareZip, "r");
                 if (pfd != null) {
                     Payload payloadFile = Payload.fromFile(pfd);
 
@@ -462,17 +425,8 @@ public class NearbySendPayloads {
                     "Songs", mainActivityInterface.getSong().getFolder(),
                     mainActivityInterface.getSong().getFilename());
 
-            /*try {
+            try {
                 ParcelFileDescriptor parcelFileDescriptor = c.getContentResolver().openFileDescriptor(uri, "r");
-                if (parcelFileDescriptor != null) {
-                    payloadFile = Payload.fromFile(parcelFileDescriptor);
-                    nearbyJsonToSend.setId(payloadFile.getId());
-                }
-            } catch (Exception e) {
-                Log.d(TAG, "Error trying to send file: " + e);
-                payloadFile = null;
-            }*/
-            try (ParcelFileDescriptor parcelFileDescriptor = c.getContentResolver().openFileDescriptor(uri, "r")) {
                 if (parcelFileDescriptor != null) {
                     payloadFile = Payload.fromFile(parcelFileDescriptor);
                     nearbyJsonToSend.setId(payloadFile.getId());

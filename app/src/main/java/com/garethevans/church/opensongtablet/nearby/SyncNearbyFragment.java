@@ -6,12 +6,11 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -22,6 +21,7 @@ import androidx.fragment.app.Fragment;
 import com.garethevans.church.opensongtablet.MainActivity;
 import com.garethevans.church.opensongtablet.R;
 import com.garethevans.church.opensongtablet.customviews.ExposedDropDownArrayAdapter;
+import com.garethevans.church.opensongtablet.customviews.MyMaterialSimpleTextView;
 import com.garethevans.church.opensongtablet.databinding.SettingsSyncBinding;
 import com.garethevans.church.opensongtablet.interfaces.MainActivityInterface;
 import com.garethevans.church.opensongtablet.songprocessing.Song;
@@ -196,7 +196,6 @@ public class SyncNearbyFragment extends Fragment {
             }
             ExposedDropDownArrayAdapter exposedDropDownArrayAdapter = new ExposedDropDownArrayAdapter(getContext(), myView.chooseConnected, R.layout.view_exposed_dropdown_item, connectedDeviceNames);
             myView.chooseConnected.setAdapter(exposedDropDownArrayAdapter);
-            myView.chooseConnected.setText("");
         }
 
         showContentInfo(false);
@@ -205,33 +204,27 @@ public class SyncNearbyFragment extends Fragment {
     }
 
     private void setupListeners() {
-        myView.chooseConnected.addTextChangedListener(new TextWatcher() {
+        myView.chooseConnected.getAutoCompleteTextView().setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
-            public void beforeTextChanged(CharSequence charSequence, int i, int i1, int i2) {
-                showContentInfo(false);
-            }
-
-            @Override
-            public void onTextChanged(CharSequence charSequence, int i, int i1, int i2) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable editable) {
-                // Only proceed if the device name isn't empty
-                if (editable != null && !editable.toString().isEmpty()) {
-                    // Wait for info from the required device.  Have a 10 sec timeout
-                    try {
-                        chosenDevice = editable.toString();
-                        int pos = connectedDeviceNames.indexOf(editable.toString());
-                        if (mainActivityInterface.getNearbyActions().getNearbyConnectionManagement().getConnectedDevices().size() >= pos) {
+            public void onItemClick(AdapterView<?> adapterView, View view, int i, long l) {
+                if (view!=null) {
+                    CharSequence charSequence = ((MyMaterialSimpleTextView) view).getText();
+                    if (charSequence!=null) {
+                        chosenDevice = charSequence.toString();
+                        // Wait for 1 sec before proceeding to allow the info to be returned
+                        if (!chosenDevice.isEmpty()) {
                             showProgress(true);
-                            mainActivityInterface.getNearbyActions().getNearbySendPayloads().sendSyncInfoRequest(editable.toString());
+                            int pos = connectedDeviceNames.indexOf(chosenDevice);
+                            mainActivityInterface.getMainHandler().postDelayed(() -> {
+                                if (mainActivityInterface.getNearbyActions().getNearbyConnectionManagement().getConnectedDevices().size() >= pos) {
+                                    mainActivityInterface.getNearbyActions().getNearbySendPayloads().sendSyncInfoRequest(chosenDevice);
+                                }
+                            }, 1000);
+                        } else {
+                            showProgress(false);
                         }
-                    } catch (Exception e) {
-                        e.printStackTrace();
                     }
-                } else {
-                    chosenDevice = "";
+
                 }
             }
         });
@@ -265,7 +258,7 @@ public class SyncNearbyFragment extends Fragment {
             timeout = false;
             if (show) {
                 timeout = true;
-                timeoutHandler.postDelayed(timeoutRunnable, 15000);
+                timeoutHandler.postDelayed(timeoutRunnable, 10000);
             }
             mainActivityInterface.getMainHandler().post(() -> {
                 myView.hostProgressBar.setVisibility(show ? View.VISIBLE : View.GONE);
@@ -276,20 +269,25 @@ public class SyncNearbyFragment extends Fragment {
 
     // Listening from NearbyConnections
     public void dealWithNearbyInfoReceived(NearbyJson nearbyJson) {
-        Log.d(TAG,"info received");
+        timeoutHandler.removeCallbacks(timeoutRunnable);
         showProgress(true);
         this.nearbyJson = nearbyJson;
         mainActivityInterface.getThreadPoolExecutor().execute(() -> {
             // Update each fragment
-            Log.d(TAG,"myView:"+myView);
             if (myView!=null) {
-                showContentInfo(true);
                 syncSongPrepared = false;
                 syncSetPrepared = false;
                 syncProfilePrepared = false;
-                syncSongFragment.prepareRecycler(getContext());
-                syncSetFragment.prepareRecycler(getContext());
-                syncProfileFragment.prepareRecycler(getContext());
+                mainActivityInterface.getMainHandler().post(() -> {
+                    try {
+                        showContentInfo(true);
+                        syncSongFragment.prepareRecycler(getContext());
+                        syncSetFragment.prepareRecycler(getContext());
+                        syncProfileFragment.prepareRecycler(getContext());
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                });
             }
         });
     }
@@ -310,7 +308,6 @@ public class SyncNearbyFragment extends Fragment {
     }
 
     public void announcePrepared(String what) {
-        Log.d(TAG,"what:"+what+"  prepared");
         switch (what) {
             case "songs":
                 syncSongPrepared = true;
@@ -322,7 +319,6 @@ public class SyncNearbyFragment extends Fragment {
                 syncProfilePrepared = true;
                 break;
         }
-        Log.d(TAG,"syncSongPrepared:"+syncSongPrepared+"  syncSetPrepared:"+syncSetPrepared+"  syncProfilePrepared:"+syncProfilePrepared);
         if (syncSongPrepared && syncSetPrepared && syncProfilePrepared) {
             showProgress(false);
         }
@@ -357,7 +353,6 @@ public class SyncNearbyFragment extends Fragment {
             ZipEntry ze;
             byte[] buffer = new byte[1024];
             long starttime = System.currentTimeMillis();
-            Log.d(TAG,"START now:" + starttime);
             int thisItem = 0;
 
             // Each item reminds the progress bar to stay visible
@@ -386,7 +381,6 @@ public class SyncNearbyFragment extends Fragment {
                                     subfolderToUse = ze.getName().substring(0, ze.getName().lastIndexOf("/"));
                                     filenameToUse = filenameToUse.replace(subfolderToUse + "/", "");
                                 }
-                                Log.d(TAG,"filenameToUse:"+filenameToUse);
                                 break;
                             case "sets":
                                 folderToUse = "Sets";
@@ -401,7 +395,6 @@ public class SyncNearbyFragment extends Fragment {
                         if (folderToUse != null && subfolderToUse != null) {
                             Uri uriForNewItem;
                             if (filenameToUse.equals(mainActivityInterface.getNearbyActions().currentSetFile)) {
-                                Log.d(TAG,"This is the current set");
                                 folderToUse = "Received";
                                 subfolderToUse = "";
                                 filenameToUse = mainActivityInterface.getNearbyActions().currentSetFile;
@@ -414,7 +407,6 @@ public class SyncNearbyFragment extends Fragment {
                                 mainActivityInterface.getStorageAccess().makeSureFileIsRegistered(folderToUse,subfolderToUse,filenameToUse,true);
                                 uriForNewItem = mainActivityInterface.getStorageAccess().getUriForItem(folderToUse, subfolderToUse, filenameToUse);
                             }
-                            Log.d(TAG,"Extracting zip item to this Uri:"+uriForNewItem);
                             OutputStream outputStreamForNewItem = mainActivityInterface.getStorageAccess().getOutputStream(uriForNewItem);
                             // Write the file
                             int count;
@@ -431,7 +423,7 @@ public class SyncNearbyFragment extends Fragment {
                                         if (existingSong == null) {
                                             existingSong = new Song();
                                             existingSong.setFilename(filenameToUse);
-                                            existingSong.setFolder(folderToUse);
+                                            existingSong.setFolder(subfolderToUse);
                                             mainActivityInterface.getSQLiteHelper().createSong(folderToUse, filenameToUse);
                                         }
                                         // Get the new song content loaded ready for the database update
@@ -443,24 +435,17 @@ public class SyncNearbyFragment extends Fragment {
                                         // Update the songs database
                                         String songSubfolder = filenameToUse.substring(0, filenameToUse.lastIndexOf("_____")).replace("_____","/");
                                         String songFilename = filenameToUse.substring(filenameToUse.lastIndexOf("_____")).replace("_____","");
-                                        Log.d(TAG,"songSubfolder:"+songSubfolder+"  songFilename:"+songFilename);
                                         String content = mainActivityInterface.getStorageAccess().readTextFileToString(
                                                 mainActivityInterface.getStorageAccess().getInputStream(uriForNewItem));
                                         Song thisNonOSSong = MainActivity.gson.fromJson(content, Song.class);
-                                        Log.d(TAG,"thisNonOSSong:"+thisNonOSSong);
                                         if (thisNonOSSong!=null) {
-                                            Log.d(TAG,"thisNonOSSong.getUuid():"+thisNonOSSong.getUuid());
-
                                             // Now update this item in our databases
                                             if (mainActivityInterface.getSQLiteHelper().getSpecificSong(thisNonOSSong.getFolder(), thisNonOSSong.getFilename())==null) {
-                                                Log.d(TAG,"Create song in our database");
                                                 mainActivityInterface.getSQLiteHelper().createSong(thisNonOSSong.getFolder(), thisNonOSSong.getFilename());
                                             }
                                             if (mainActivityInterface.getNonOpenSongSQLiteHelper().getSpecificSong(thisNonOSSong.getFolder(), thisNonOSSong.getFilename())==null) {
-                                                Log.d(TAG,"Create song in our NonOSSong database");
                                                 mainActivityInterface.getNonOpenSongSQLiteHelper().createSong(thisNonOSSong.getFolder(), thisNonOSSong.getFilename());
                                             }
-                                            Log.d(TAG,"updating song in our database");
                                             mainActivityInterface.getSQLiteHelper().updateSong(thisNonOSSong);
                                             mainActivityInterface.getNonOpenSongSQLiteHelper().updateSong(thisNonOSSong);
                                         }
@@ -512,9 +497,7 @@ public class SyncNearbyFragment extends Fragment {
 
     private void endSync(String what) {
         long endtime = System.currentTimeMillis();
-        Log.d(TAG, "END now: " + endtime);
         // Now refresh the matching items
-        Log.d(TAG, "announce not prepared:" + what);
         mainActivityInterface.getMainHandler().postDelayed(() -> {
             if (myView!=null) {
                 announceNotPrepared(what);

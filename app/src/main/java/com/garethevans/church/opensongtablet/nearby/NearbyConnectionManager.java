@@ -6,7 +6,6 @@ import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothManager;
 import android.content.Context;
 import android.content.DialogInterface;
-import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Handler;
 import android.util.Log;
@@ -257,7 +256,7 @@ public class NearbyConnectionManager implements NearbyConnectionsManagementInter
         };
     }
 
-    /*private void initEndpointDiscoveryCallback() {
+    private void initEndpointDiscoveryCallback() {
         endpointDiscoveryCallback = new EndpointDiscoveryCallback() {
             @Override
             public void onEndpointFound(@NonNull String endpointId, @NonNull DiscoveredEndpointInfo discoveredEndpointInfo) {
@@ -307,83 +306,8 @@ public class NearbyConnectionManager implements NearbyConnectionsManagementInter
             }
         };
     }
-*/
-    private void initEndpointDiscoveryCallback() {
-        endpointDiscoveryCallback = new EndpointDiscoveryCallback() {
-            @Override
-            public void onEndpointFound(@NonNull String endpointId, @NonNull DiscoveredEndpointInfo discoveredEndpointInfo) {
-                String endpointName = discoveredEndpointInfo.getEndpointName();
-                Log.d(TAG, "EndpointDiscoveryCallback  endpoint:" + endpointId + " (" + endpointName + ")");
-
-                // Always initiate requestConnection() first. If already recognised,
-                // onConnectionInitiated() will automatically accept without prompting.
-                Nearby.getConnectionsClient(activity)
-                        .requestConnection(getUserNickname(), endpointId, connectionLifecycleCallback, connectionOptions)
-                        .addOnSuccessListener((Void unused) -> {
-                            Log.d(TAG, "On success. Trying to connect to host : " + endpointId + " (" + endpointName + ")");
-                            nearbyActions.getNearbyLogs().updateConnectionLog(c.getString(R.string.connections_searching));
-                        })
-                        .addOnFailureListener((Exception e) -> {
-                            if (e instanceof ApiException) {
-                                ApiException apiException = (ApiException) e;
-                                Log.d(TAG, "On failure: " + apiException.getStatus().getStatusMessage());
-                                if (apiException.getStatusCode() == ConnectionsStatusCodes.STATUS_ALREADY_CONNECTED_TO_ENDPOINT) {
-                                    Log.d(TAG, endpointId + " (" + endpointName + ") was already connected");
-                                    updateConnectedEndpoints(endpointId, endpointName, true);
-                                    updateDiscoveredEndpoints(endpointId, endpointName, true);
-                                    nearbyActions.getNearbyLogs().updateConnectionLog(c.getString(R.string.connections_connected) + " " + endpointName);
-                                    nearbyActions.getNearbyReceivePayloads().loadLastSong();
-                                    stopDiscovery();
-                                    return;
-                                }
-                            } else {
-                                Log.d(TAG, "On failure (non-ApiException): " + e.getMessage());
-                            }
-                            nearbyActions.getNearbyLogs().updateConnectionLog(c.getString(R.string.connections_failure) + " " + endpointName);
-                        });
-            }
-
-            @Override
-            public void onEndpointLost(@NonNull String endpointId) {
-                String endpointName = getNameMatchingId(endpointId);
-                Log.d(TAG, "onEndpointLost: " + endpointId + " (" + endpointName + ")");
-                updateConnectedEndpoints(endpointId, endpointName, false);
-                nearbyActions.getNearbyLogs().updateConnectionLog(c.getString(R.string.connections_disconnect) + " " + endpointName);
-                if (!isHost) {
-                    Handler h = mainActivityInterface.getMainHandler();
-                    h.postDelayed(() -> {
-                        countDiscovery = 0;
-                        doTempDiscover();
-                    }, 2000);
-                }
-            }
-        };
-    }
 
     // Set the strategy as either cluster (many to many) or star (one to many).
-    /*public void setNearbyStrategy(Strategy nearbyStrategy) {
-        if (isEmulator()) {
-            Log.d(TAG,"Emulator, so force P2P_STAR");
-            nearbyStrategy = Strategy.P2P_STAR;
-        }
-
-        this.nearbyStrategy = nearbyStrategy;
-        if (nearbyBluetoothOnlyConnection) {
-            advertisingOptions = new AdvertisingOptions.Builder().setStrategy(nearbyStrategy).setConnectionType(ConnectionType.NON_DISRUPTIVE).build();
-            connectionOptions = new ConnectionOptions.Builder().setConnectionType(ConnectionType.NON_DISRUPTIVE).build();
-        } else {
-            advertisingOptions = new AdvertisingOptions.Builder().setStrategy(nearbyStrategy).build();
-            connectionOptions = new ConnectionOptions.Builder().build();
-        }
-        discoveryOptions = new DiscoveryOptions.Builder().setStrategy(nearbyStrategy).build();
-        if (nearbyStrategy.equals(Strategy.P2P_CLUSTER)) {
-            nearbyActions.getNearbyLogs().updateConnectionLog(c.getString(R.string.connections_mode) + ": " + c.getString(R.string.connections_mode_cluster));
-        } else if (nearbyStrategy.equals(Strategy.P2P_STAR)) {
-            nearbyActions.getNearbyLogs().updateConnectionLog(c.getString(R.string.connections_mode) + ": " + c.getString(R.string.connections_mode_star));
-        } else {
-            nearbyActions.getNearbyLogs().updateConnectionLog(c.getString(R.string.connections_mode) + ": " + c.getString(R.string.connections_mode_single));
-        }
-    }*/
     public void setNearbyStrategy(Strategy nearbyStrategy) {
         if (isEmulator()) {
             Log.d(TAG, "Emulator, so force P2P_STAR");
@@ -391,8 +315,7 @@ public class NearbyConnectionManager implements NearbyConnectionsManagementInter
         }
 
         this.nearbyStrategy = nearbyStrategy;
-        // ConnectionType.NON_DISRUPTIVE is only valid with P2P_CLUSTER and P2P_POINT_TO_POINT
-        if (nearbyBluetoothOnlyConnection && nearbyStrategy != Strategy.P2P_STAR) {
+        if (nearbyBluetoothOnlyConnection) {
             advertisingOptions = new AdvertisingOptions.Builder()
                     .setStrategy(nearbyStrategy)
                     .setConnectionType(ConnectionType.NON_DISRUPTIVE)
@@ -404,10 +327,12 @@ public class NearbyConnectionManager implements NearbyConnectionsManagementInter
             advertisingOptions = new AdvertisingOptions.Builder()
                     .setStrategy(nearbyStrategy)
                     .build();
-            connectionOptions = new ConnectionOptions.Builder().build();
+            connectionOptions = new ConnectionOptions.Builder()
+                    .build();
         }
-        discoveryOptions = new DiscoveryOptions.Builder().setStrategy(nearbyStrategy).build();
-
+        discoveryOptions = new DiscoveryOptions.Builder()
+                .setStrategy(nearbyStrategy)
+                .build();
         if (nearbyStrategy.equals(Strategy.P2P_CLUSTER)) {
             nearbyActions.getNearbyLogs().updateConnectionLog(c.getString(R.string.connections_mode) + ": " + c.getString(R.string.connections_mode_cluster));
         } else if (nearbyStrategy.equals(Strategy.P2P_STAR)) {
@@ -416,6 +341,7 @@ public class NearbyConnectionManager implements NearbyConnectionsManagementInter
             nearbyActions.getNearbyLogs().updateConnectionLog(c.getString(R.string.connections_mode) + ": " + c.getString(R.string.connections_mode_single));
         }
     }
+
 
     public String getNearbyStrategyType() {
         if (nearbyStrategy == Strategy.P2P_STAR) {
@@ -508,37 +434,9 @@ public class NearbyConnectionManager implements NearbyConnectionsManagementInter
                 || Build.BOARD.toLowerCase().contains("goldfish");
     }
 
-    private boolean isRadioAvailable() {
-        boolean btEnabled = false;
-        boolean wifiEnabled = false;
-        try {
-            BluetoothManager bm = (BluetoothManager) c.getSystemService(Context.BLUETOOTH_SERVICE);
-            if (bm != null && bm.getAdapter() != null) {
-                btEnabled = bm.getAdapter().isEnabled();
-            }
-            WifiManager wm = (WifiManager) c.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-            if (wm != null) {
-                wifiEnabled = wm.isWifiEnabled();
-            }
-        } catch (Exception e) {
-            Log.d(TAG, "Error checking radio states: " + e);
-        }
-        return btEnabled || wifiEnabled;
-    }
-
     // Discovery
     @Override
     public void startDiscovery() {
-        if (!mainActivityInterface.getAppPermissions().hasNearbyPermissions()) {
-            nearbyActions.getNearbyLogs().updateConnectionLog(c.getString(R.string.permissions_refused));
-            return;
-        }
-        if (!isRadioAvailable()) {
-            mainActivityInterface.getShowToast().doIt(c.getString(R.string.connections_failure));
-            nearbyActions.getNearbyLogs().updateConnectionLog("Bluetooth and Wi-Fi are both disabled");
-            return;
-        }
-
         String message = getSettingsForToast();
         if (discoverInfoRequired) {
             discoverInfoRequired = false;
@@ -566,12 +464,23 @@ public class NearbyConnectionManager implements NearbyConnectionsManagementInter
                                     nearbyActions.getNearbyLogs().updateConnectionLog(c.getResources().getString(R.string.connections_discover));
                                     isDiscovering = true;
                                 })
-                        .addOnFailureListener(
-                                (Exception e) -> {
-                                    // We're unable to start discovering.
-                                    stopDiscovery();
-                                    Log.d(TAG, "startDiscovery() - failure: " + e);
-                                });
+                        .addOnFailureListener((Exception e) -> {
+                            stopDiscovery();
+                            if (e instanceof ApiException) {
+                                ApiException apiEx = (ApiException) e;
+                                int code = apiEx.getStatusCode();
+                                Log.w(TAG, "startDiscovery() failed: statusCode=" + code
+                                        + ", message=" + apiEx.getStatusMessage(), e);
+                                if (code == com.google.android.gms.common.api.CommonStatusCodes.INTERNAL_ERROR) {
+                                    // Stop retry loop so Play Services isn't hammered while in an internal error state
+                                    countDiscovery = 3;
+                                    nearbyActions.getNearbyLogs().updateConnectionLog(
+                                            "Nearby internal error (8) — toggle Wi-Fi/Bluetooth or Location");
+                                }
+                            } else {
+                                Log.w(TAG, "startDiscovery() failed", e);
+                            }
+                        });
             }
         }
 
@@ -636,16 +545,6 @@ public class NearbyConnectionManager implements NearbyConnectionsManagementInter
     // Advertising
     @Override
     public void startAdvertising() {
-        if (!mainActivityInterface.getAppPermissions().hasNearbyPermissions()) {
-            nearbyActions.getNearbyLogs().updateConnectionLog(c.getString(R.string.permissions_refused));
-            return;
-        }
-        if (!isRadioAvailable()) {
-            mainActivityInterface.getShowToast().doIt(c.getString(R.string.connections_failure));
-            nearbyActions.getNearbyLogs().updateConnectionLog("Bluetooth and Wi-Fi are both disabled");
-            return;
-        }
-
         String message = getSettingsForToast();
         if (advertiseInfoRequired) {
             try {
@@ -668,12 +567,21 @@ public class NearbyConnectionManager implements NearbyConnectionsManagementInter
                                 nearbyActions.getNearbyLogs().updateConnectionLog(c.getString(R.string.connections_advertise_name) + " " + getUserNickname());
                                 isAdvertising = true;
                             })
-                    .addOnFailureListener(
-                            (Exception e) -> {
-                                // We were unable to start advertising.
-                                nearbyActions.getNearbyLogs().updateConnectionLog(c.getString(R.string.connections_advertising) + " " + c.getString(R.string.error));
-                                Log.d(TAG, "startAdvertising() - failure: " + e);
-                            });
+                    .addOnFailureListener((Exception e) -> {
+                        nearbyActions.getNearbyLogs().updateConnectionLog(
+                                c.getString(R.string.connections_advertising) + " " + c.getString(R.string.error));
+                        if (e instanceof ApiException) {
+                            ApiException apiEx = (ApiException) e;
+                            int code = apiEx.getStatusCode();
+                            Log.w(TAG, "startAdvertising() failed: statusCode=" + code
+                                    + ", message=" + apiEx.getStatusMessage(), e);
+                            if (code == com.google.android.gms.common.api.CommonStatusCodes.INTERNAL_ERROR) {
+                                countAdvertise = 3;
+                            }
+                        } else {
+                            Log.w(TAG, "startAdvertising() failed", e);
+                        }
+                    });
         }
     }
     public void doTempAdvertise() {
@@ -789,14 +697,14 @@ public class NearbyConnectionManager implements NearbyConnectionsManagementInter
         Handler waitAccept = mainActivityInterface.getMainHandler();
         //waitAccept.postDelayed(() -> {
         waitAccept.post(() -> {
-                // Add a note of the nice name on to the endpointId
-                Log.d(TAG, "about to try and accept " + endpointId + " ("+endpointName+")");
-                updateDiscoveredEndpoints(endpointId, endpointName, true);
-                updateConnectedEndpoints(endpointId, endpointName, true);
-                // The user confirmed, so we can accept the connection.
-                Nearby.getConnectionsClient(activity)
-                        .acceptConnection(endpointId, nearbyActions.getNearbyReceivePayloads().payloadCallback());
-            });
+            // Add a note of the nice name on to the endpointId
+            Log.d(TAG, "about to try and accept " + endpointId + " ("+endpointName+")");
+            updateDiscoveredEndpoints(endpointId, endpointName, true);
+            updateConnectedEndpoints(endpointId, endpointName, true);
+            // The user confirmed, so we can accept the connection.
+            Nearby.getConnectionsClient(activity)
+                    .acceptConnection(endpointId, nearbyActions.getNearbyReceivePayloads().payloadCallback());
+        });
         //    },200);
     }
 
@@ -1070,7 +978,7 @@ public class NearbyConnectionManager implements NearbyConnectionsManagementInter
     public ArrayList<String> getBundleDiscoveredDevices() {
         ArrayList<String> bundle = new ArrayList<>();
         for (int i=0; i<discoveredDevices.size(); i++) {
-           bundle.add(discoveredDevices.keyAt(i) + nearbyActions.endpointSplit + discoveredDevices.valueAt(i));
+            bundle.add(discoveredDevices.keyAt(i) + nearbyActions.endpointSplit + discoveredDevices.valueAt(i));
         }
         return bundle;
     }

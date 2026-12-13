@@ -49,6 +49,9 @@ public class NearbyReceivePayloads {
     private int pendingSection = 0;         // When a song is received, we also get the section
     private NearbyJson lastSongInfo = null;
     private Payload lastSongPayload = null;
+    // Add a map field in NearbyReceivePayloads:
+    private final java.util.concurrent.ConcurrentHashMap<Long, Uri> completedFileUris = new java.util.concurrent.ConcurrentHashMap<>();
+
 
     private final NearbyReturnActionsInterface nearbyReturnActionsInterface;
 
@@ -93,24 +96,30 @@ public class NearbyReceivePayloads {
 
             @Override
             public void onPayloadTransferUpdate(@NonNull String endpointId, @NonNull PayloadTransferUpdate payloadTransferUpdate) {
-                // Now we deal with the payload if the transfer was successful and the payload wasn't bytes (i.e. it was stored)
-                if (payloadTransferUpdate.getStatus() == PayloadTransferUpdate.Status.SUCCESS &&
-                        nearbyActions.getNearbyTransferRecords().getAlreadyReceivedFilePayload(payloadTransferUpdate.getPayloadId())) {
-                    // Send the information to the processing function
-                    long thisId = payloadTransferUpdate.getPayloadId();
+                long thisId = payloadTransferUpdate.getPayloadId();
+                int status = payloadTransferUpdate.getStatus();
+
+                if (status == PayloadTransferUpdate.Status.SUCCESS &&
+                        nearbyActions.getNearbyTransferRecords().getAlreadyReceivedFilePayload(thisId)) {
                     Payload payload = nearbyActions.getNearbyTransferRecords().getAlreadyReceivedPayload(thisId);
-                    if (payload.asFile()!=null) {
-                        nearbyActions.getNearbyTransferRecords().setLastFileReceivedURI(Objects.requireNonNull(payload.asFile()).asUri());
+                    if (payload != null && payload.asFile() != null) {
+                        Uri fileUri = payload.asFile().asUri();
+                        completedFileUris.put(thisId, fileUri);
+                        nearbyActions.getNearbyTransferRecords().setLastFileReceivedURI(fileUri);
                     }
                     processPayload(endpointId, payload);
+                } else if (status == PayloadTransferUpdate.Status.FAILURE || status == PayloadTransferUpdate.Status.CANCELED) {
+                    completedFileUris.remove(thisId);
+                    nearbyActions.getNearbyTransferRecords().removeAlreadyReceivedPayload(thisId);
+                    nearbyActions.getNearbyTransferRecords().removeAlreadyReceivedFileInformation(thisId);
                 }
+
             }
         };
     }
 
     private void processPayload(String endpointId, Payload payloadReceived) {
         mainActivityInterface.getThreadPoolExecutor().execute(() -> {
-            Log.d(TAG,"Received payload from endpointId:"+endpointId);
             // Only process this if we haven't already received this payload
             String type = "FILE";
             if (payloadReceived.getType() == Payload.Type.BYTES) {
@@ -140,6 +149,7 @@ public class NearbyReceivePayloads {
                         NearbyJson nearbyJson;
                         try {
                             nearbyJson = MainActivity.gson.fromJson(json, NearbyJson.class);
+
                             if (nearbyJson.getId() == null) {
                                 nearbyJson.setId(payloadReceived.getId());
                             }
@@ -147,6 +157,7 @@ public class NearbyReceivePayloads {
                             if (nearbyJson.getDeviceToAction() == null ||
                                     nearbyJson.getDeviceToAction().equals(nearbyActions.getNearbyConnectionManagement().getDeviceId())) {
                                 String what = nearbyJson.getWhat();
+
                                 // Deal with payload bytes messages
                                 // (some only actioned if we aren't the host or we specified are asked to process them)
                                 if (what != null && (!nearbyActions.getNearbyConnectionManagement().getIsHost() ||
@@ -401,17 +412,13 @@ public class NearbyReceivePayloads {
                     }
 
                     if (needToTempTranspose) {
-                        Log.d(TAG, "before transposing!!!");
                         Song quickSong = mainActivityInterface.getSQLiteHelper().getSpecificSong(
                                 mainActivityInterface.getSong().getFolder(),
                                 mainActivityInterface.getSong().getFilename());
-                        Log.d(TAG, "quickSong.getFolder():" + quickSong.getFolder() + " quickSong.getFilename():" + quickSong.getFilename());
-                        Log.d(TAG, "quickSong.getLyrics():" + quickSong.getLyrics());
                         quickSong = mainActivityInterface.getVariations().makeKeyVariation(quickSong, nearbyJson.getKey(), false, true);
                         quickSong.setFolder(mainActivityInterface.getVariations().getKeyVariationsFolder());
                         quickSong.setFilename(mainActivityInterface.getVariations().getKeyVariationFilename(mainActivityInterface.getSong().getFolder(), mainActivityInterface.getSong().getFilename(), nearbyJson.getKey()));
                         // Save the temp song
-                        Log.d(TAG, "quickSong.getFolder():" + quickSong.getFolder() + " quickSong.getFilename():" + quickSong.getFilename());
                         mainActivityInterface.getStorageAccess().writeSongFile(quickSong);
                         mainActivityInterface.getSong().setFolder(quickSong.getFolder());
                         mainActivityInterface.getSong().setFilename(quickSong.getFilename());
@@ -587,13 +594,16 @@ public class NearbyReceivePayloads {
 
     // A check that both BYTES file info and FILE content has been received
     private void checkForFileReceived(Long payloadId) {
-        // Check for payload file and matching bytes
+        if (payloadId == null) return;
         Payload filePayload = nearbyActions.getNearbyTransferRecords().getAlreadyReceivedPayload(payloadId);
         NearbyJson fileInfo = nearbyActions.getNearbyTransferRecords().getAlreadyReceivedFileInformation(payloadId);
+        Uri completedUri = completedFileUris.get(payloadId);
+        if (completedUri == null) {
+            completedUri = nearbyActions.getNearbyTransferRecords().getLastFileReceivedURI();
+        }
 
-        if (filePayload != null && fileInfo != null && nearbyActions.getNearbyTransferRecords().getLastFileReceivedURI()!=null) {
-            // Both have arrived!!!
-            // Add a record that we have dealt with them and set calls to remove the records after a delay
+        if (filePayload != null && fileInfo != null && completedUri != null) {
+            completedFileUris.remove(payloadId);
             nearbyActions.getNearbyTransferRecords().addIncomingDealtWith(payloadId, true);
             nearbyActions.getNearbyTransferRecords().removeAlreadyDealtWith(payloadId);
             nearbyActions.getNearbyTransferRecords().removeAlreadyReceivedPayload(filePayload.getId());
@@ -607,14 +617,11 @@ public class NearbyReceivePayloads {
                     lastSongInfo = fileInfo;
                     loadSongFromReceivedFile(filePayload, fileInfo.getFolder(), fileInfo.getFilename(), fileInfo);
                 } else if (fileInfo.getWhat().equals(nearbyActions.syncReturnedInfo)) {
-                    dealWithSyncInfoReturned(nearbyActions.getNearbyTransferRecords().getLastFileReceivedURI(),
-                            filePayload.getId(), fileInfo, fileInfo.getId());
+                    dealWithSyncInfoReturned(completedUri, filePayload.getId(), fileInfo, fileInfo.getId());
                 } else if (fileInfo.getWhat().equals(nearbyActions.syncRequestContent)) {
-                    dealWithSyncRequestForContent(nearbyActions.getNearbyTransferRecords().getLastFileReceivedURI(),
-                            filePayload.getId(), fileInfo, fileInfo.getId());
+                    dealWithSyncRequestForContent(completedUri, filePayload.getId(), fileInfo, fileInfo.getId());
                 } else if (fileInfo.getWhat().equals(nearbyActions.syncReturnedContent)) {
-                    dealWithSyncContentReturned(nearbyActions.getNearbyTransferRecords().getLastFileReceivedURI(),
-                            filePayload.getId(), fileInfo, fileInfo.getId());
+                    dealWithSyncContentReturned(completedUri, filePayload.getId(), fileInfo, fileInfo.getId());
                 }
             }
         }
