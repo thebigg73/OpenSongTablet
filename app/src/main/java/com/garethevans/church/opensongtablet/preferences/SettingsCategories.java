@@ -3,6 +3,7 @@ package com.garethevans.church.opensongtablet.preferences;
 import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -145,25 +146,26 @@ public class SettingsCategories extends Fragment {
     }
 
     private void setPermissions() {
-        nearbyConnectionsPermission = registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), isGranted -> {
-            if (mainActivityInterface.getAppPermissions().hasGooglePlay() &&
-                    mainActivityInterface.getAppPermissions().hasNearbyPermissions() &&
-                    mainActivityInterface.getAppPermissions().ageVerificationPass()) {
-                mainActivityInterface.navigateToFragment(null, R.id.nearbyConnectionsFragment);
+        nearbyConnectionsPermission = registerForActivityResult(
+                new ActivityResultContracts.RequestMultiplePermissions(), isGranted -> {
+                    mainActivityInterface.getAppPermissions().resetPermissionsLog();
+                    boolean hasPlay = mainActivityInterface.getAppPermissions().hasGooglePlay();
+                    boolean hasPerms = mainActivityInterface.getAppPermissions().hasNearbyPermissions();
+                    boolean agePass = mainActivityInterface.getAppPermissions().ageVerificationPass();
 
-            } else {
-                // notify user
-                String permission_needed;
-                if (Build.VERSION.SDK_INT>=Build.VERSION_CODES.TIRAMISU) {
-                    permission_needed = nearby_string;
-                } else {
-                    permission_needed = location_string;
-                }
-                InformationBottomSheet informationBottomSheet = new InformationBottomSheet(permission_needed,
-                        permissions_refused_string, settings_string, "appPrefs");
-                informationBottomSheet.show(mainActivityInterface.getMyFragmentManager(), "InformationBottomSheet");
-            }
-        });
+                    if (hasPlay && hasPerms && agePass) {
+                        mainActivityInterface.navigateToFragment(null, R.id.nearbyConnectionsFragment);
+                    } else {
+                        Log.w("NearbyPermissions", "Blocked opening Nearby: hasPlay=" + hasPlay
+                                + ", hasPerms=" + hasPerms + ", agePass=" + agePass
+                                + "\n" + mainActivityInterface.getAppPermissions().getPermissionsLog());
+                        String permission_needed = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+                                ? nearby_string : location_string;
+                        InformationBottomSheet informationBottomSheet = new InformationBottomSheet(
+                                permission_needed, permissions_refused_string, settings_string, "appPrefs");
+                        informationBottomSheet.show(mainActivityInterface.getMyFragmentManager(), "InformationBottomSheet");
+                    }
+                });
         webserverPermission = registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), isGranted -> {
             if (mainActivityInterface.getAppPermissions().hasWebServerPermission()) {
                 mainActivityInterface.navigateToFragment(null, R.id.webServerFragment);
@@ -191,11 +193,37 @@ public class SettingsCategories extends Fragment {
         myView.setActionsButton.setOnClickListener(v -> mainActivityInterface.navigateToFragment(null, R.id.set_graph));
         myView.gesturesButton.setOnClickListener(v -> mainActivityInterface.navigateToFragment(null, R.id.control_graph));
         myView.connectButton.setOnClickListener(v -> {
-            // Check we have the required permissions and if so the launcher navigates to the connect fragment
             mainActivityInterface.setWhattodo("nearby");
-            nearbyConnectionsPermission.launch(mainActivityInterface.getAppPermissions().getNearbyPermissions());
-            mainActivityInterface.getStorageAccess().updateFileActivityLog(mainActivityInterface.getAppPermissions().getPermissionsLog());
             mainActivityInterface.getAppPermissions().resetPermissionsLog();
+            boolean hasPlay = mainActivityInterface.getAppPermissions().hasGooglePlay();
+            boolean hasPerms = mainActivityInterface.getAppPermissions().hasNearbyPermissions();
+            boolean agePass = mainActivityInterface.getAppPermissions().ageVerificationPass();
+            mainActivityInterface.getStorageAccess().updateFileActivityLog(
+                    mainActivityInterface.getAppPermissions().getPermissionsLog());
+
+            if (hasPlay && hasPerms && agePass) {
+                mainActivityInterface.navigateToFragment(null, R.id.nearbyConnectionsFragment);
+                return;
+            }
+
+            String[] needed = mainActivityInterface.getAppPermissions().getNearbyPermissions();
+            java.util.List<String> ungranted = new java.util.ArrayList<>();
+            for (String perm : needed) {
+                if (androidx.core.content.ContextCompat.checkSelfPermission(requireContext(), perm)
+                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    ungranted.add(perm);
+                }
+            }
+
+            if (!ungranted.isEmpty()) {
+                nearbyConnectionsPermission.launch(ungranted.toArray(new String[0]));
+            } else {
+                String permission_needed = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+                        ? nearby_string : location_string;
+                InformationBottomSheet informationBottomSheet = new InformationBottomSheet(
+                        permission_needed, permissions_refused_string, settings_string, "appPrefs");
+                informationBottomSheet.show(mainActivityInterface.getMyFragmentManager(), "InformationBottomSheet");
+            }
         });
         myView.webServerButton.setOnClickListener(v -> {
             // Check for permissions once we get to the page
