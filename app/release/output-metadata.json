@@ -11,7 +11,7 @@
       "type": "SINGLE",
       "filters": [],
       "attributes": [],
-      "versionCode": 512,
+      "versionCode": 515,
       "versionName": "7.0.6",
       "outputFile": "app-release.apk"
     }
