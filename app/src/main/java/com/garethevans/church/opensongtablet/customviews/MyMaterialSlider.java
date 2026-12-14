@@ -33,10 +33,7 @@ public class MyMaterialSlider extends LinearLayout {
     private float xxlarge, xlarge, large, medium, small, xsmall;
 
     public MyMaterialSlider(Context context) {
-        //super(context);
         this(context, null);
-        //inflate(context, R.layout.view_material_slider, this);
-        //getViews();
     }
 
     public MyMaterialSlider(Context context, @Nullable AttributeSet attrs) {
@@ -44,7 +41,6 @@ public class MyMaterialSlider extends LinearLayout {
         ContextThemeWrapper themeWrapper = new ContextThemeWrapper(context, context.getTheme());
         LayoutInflater.from(themeWrapper).inflate(R.layout.view_material_slider, this, true);
 
-        //inflate(context, R.layout.view_material_slider, this);
         getViews();
         getAttributes(context, attrs);
     }
@@ -116,18 +112,12 @@ public class MyMaterialSlider extends LinearLayout {
         }
         setHint(hint);
 
-        if (valueFrom>-1) {
-            slider.setValueFrom(valueFrom);
-        }
-        if (valueTo>-1) {
-            slider.setValueTo(valueTo);
-        }
-        if (stepSize>-1) {
-            slider.setStepSize(stepSize);
-        }
-        if (value>-1) {
-            setValue(value);
-        }
+        // Default valueFrom and valueTo, value and stepSize already exist, so no need to check
+        slider.setValueFrom(valueFrom);
+        slider.setValueFrom(valueFrom);
+        slider.setValueTo(valueTo);
+        slider.setStepSize(stepSize);
+        setValue(value);
 
         int trackColor = 0;
         int thumbColor = 0;
