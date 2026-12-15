@@ -23,10 +23,13 @@ public class ABCWebViewJSInterface {
         mainActivityInterface.getMainHandler().post(() -> {
             if (mainActivityInterface.getAbcNotation() != null) {
                 mainActivityInterface.getAbcNotation().setPopupPlayingMidi(isPlayingMidi);
-            }
-            if (isPlayingMidi && mainActivityInterface.getAbcNotation() != null
-                    && mainActivityInterface.getAbcNotation().getAbcPopup() != null) {
-                mainActivityInterface.getAbcNotation().getAbcPopup().cancelAutohide();
+                if (mainActivityInterface.getAbcNotation().getAbcPopup() != null) {
+                    ABCPopup popup = mainActivityInterface.getAbcNotation().getAbcPopup();
+                    if (isPlayingMidi) {
+                        popup.cancelAutohide();
+                    }
+                    popup.updateTransportButton(isPlayingMidi);
+                }
             }
         });
     }

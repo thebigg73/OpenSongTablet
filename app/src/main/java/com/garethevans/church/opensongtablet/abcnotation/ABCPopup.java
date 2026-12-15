@@ -22,6 +22,7 @@ import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 
 import com.garethevans.church.opensongtablet.R;
+import com.garethevans.church.opensongtablet.customviews.DialogHeader;
 import com.garethevans.church.opensongtablet.customviews.FloatWindow;
 import com.garethevans.church.opensongtablet.customviews.InlineAbcWebView;
 import com.garethevans.church.opensongtablet.customviews.MyFloatingActionButton;
@@ -31,10 +32,11 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 // Virtually identical to the sticky popup, but with its own positions
 public class ABCPopup {
     private PopupWindow popupWindow;
-    private MyFloatingActionButton closeButton;
+    private MyFloatingActionButton closeButton, transportButton;
     private FloatWindow floatWindow;
     private int posX;
     private int posY;
+    private Drawable playDrawable, stopDrawable;
 
     private final Context c;
     private final MainActivityInterface mainActivityInterface;
@@ -58,6 +60,8 @@ public class ABCPopup {
         mainActivityInterface = (MainActivityInterface) c;
         mainActivityInterface.getAbcNotation().setAbcPopup(this);
         mainActivityInterface.getAbcNotation().setPopupPlayingMidi(false);
+        playDrawable = ContextCompat.getDrawable(c,R.drawable.play);
+        stopDrawable = ContextCompat.getDrawable(c,R.drawable.stop);
     }
 
     public void floatABC(View viewHolder, boolean forceShow) {
@@ -145,31 +149,9 @@ public class ABCPopup {
         floatWindow.setAlpha(splitColors[1]);
         floatWindow.setPadding(16, 16, 16, 16);
 
-        // Add the close button
-        closeButton = new MyFloatingActionButton(c);
-        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        buttonParams.gravity = Gravity.END;
-        closeButton.setLayoutParams(buttonParams);
-        closeButton.setSize(FloatingActionButton.SIZE_MINI);
-        Drawable closeIcon = ContextCompat.getDrawable(c, R.drawable.close);
-        if (closeIcon != null) {
-            closeIcon = DrawableCompat.wrap(closeIcon).mutate();          // 🔑 mutate to avoid affecting other instances
-            closeIcon.setColorFilter(mainActivityInterface.getMyThemeColors().getAbcPopupTextColor(), PorterDuff.Mode.SRC_IN);
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            closeButton.makeFlat();
-       }
-        closeButton.setImageDrawable(closeIcon);
-        // 🔑 CRUCIAL: Prevent the FAB from overriding your icon's color filter with its own theme tint
-        closeButton.setImageTintList(null);
 
-        //closeButton.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
-        closeButton.setBackgroundTintList(new ColorStateList(
-                new int[][]{new int[0]},
-                new int[]{Color.TRANSPARENT}
-        ));
-        floatWindow.addView(closeButton);
+        // Add the topbar
+        setupTopBar();
 
         // Now the WebView for the music score
         inlineAbcObject = new InlineAbcObject(c, null, 0,
@@ -200,6 +182,14 @@ public class ABCPopup {
     }
 
     private void setListeners() {
+        if (transportButton != null) {
+            transportButton.setOnClickListener(v -> {
+                if (inlineAbcWebView != null) {
+                    inlineAbcWebView.post(() ->
+                            inlineAbcWebView.evaluateJavascript("javascript:togglePlayback();", null));
+                }
+            });
+        }
         closeButton.setOnClickListener(v -> {
             tearDownAudio();
             popupWindow.dismiss();
@@ -281,4 +271,73 @@ public class ABCPopup {
         });
     }
 
+    public void updateTransportButton(boolean isPlaying) {
+        if (transportButton == null) return;
+        transportButton.post(() ->
+                transportButton.setImageDrawable(isPlaying ? stopDrawable : playDrawable));
+    }
+
+    private void setupTopBar() {
+        // Horizontal row at top-right of popup: [transportButton] [closeButton]
+        LinearLayout topBar = new LinearLayout(c);
+        topBar.setOrientation(LinearLayout.HORIZONTAL);
+        topBar.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        topBar.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        int popupTextColor = mainActivityInterface.getMyThemeColors().getAbcPopupTextColor();
+
+        if (playDrawable != null) {
+            playDrawable = DrawableCompat.wrap(playDrawable).mutate();
+            playDrawable.setColorFilter(popupTextColor, PorterDuff.Mode.SRC_IN);
+        }
+        if (stopDrawable != null) {
+            stopDrawable = DrawableCompat.wrap(stopDrawable).mutate();
+            stopDrawable.setColorFilter(popupTextColor, PorterDuff.Mode.SRC_IN);
+        }
+
+        transportButton = new MyFloatingActionButton(c);
+        LinearLayout.LayoutParams transportParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        transportButton.setLayoutParams(transportParams);
+        transportButton.setSize(FloatingActionButton.SIZE_MINI);
+        transportButton.setVisibility(mainActivityInterface.getAbcNotation().getAbcShowTransport()
+                ? View.VISIBLE : View.GONE);
+        transportButton.setImageDrawable(playDrawable);
+        transportButton.setImageTintList(null);
+        transportButton.setBackgroundTintList(new ColorStateList(
+                new int[][]{new int[0]},
+                new int[]{Color.TRANSPARENT}
+        ));
+
+        closeButton = new MyFloatingActionButton(c);
+        LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        closeButton.setLayoutParams(closeParams);
+        closeButton.setSize(FloatingActionButton.SIZE_MINI);
+
+        Drawable closeIcon = ContextCompat.getDrawable(c, R.drawable.close);
+        if (closeIcon != null) {
+            closeIcon = DrawableCompat.wrap(closeIcon).mutate();
+            closeIcon.setColorFilter(popupTextColor, PorterDuff.Mode.SRC_IN);
+        }
+        closeButton.setImageDrawable(closeIcon);
+        closeButton.setImageTintList(null);
+        closeButton.setBackgroundTintList(new ColorStateList(
+                new int[][]{new int[0]},
+                new int[]{Color.TRANSPARENT}
+        ));
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            transportButton.makeFlat();
+            closeButton.makeFlat();
+        }
+
+        topBar.addView(transportButton);
+        topBar.addView(closeButton);
+        floatWindow.addView(topBar);
+    }
 }

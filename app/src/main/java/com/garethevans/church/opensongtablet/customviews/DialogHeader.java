@@ -2,6 +2,7 @@ package com.garethevans.church.opensongtablet.customviews;
 
 import android.content.Context;
 import android.content.res.TypedArray;
+import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.View;
@@ -20,7 +21,7 @@ public class DialogHeader extends LinearLayout implements View.OnClickListener {
     @SuppressWarnings({"unused","FieldCanBeLocal"})
     private final String TAG = "DialogHeader";
     private final MyMaterialSimpleTextView textView;
-    private final MyFloatingActionButton webHelp, closeButtonDialog, minimiseButtonDialog;
+    private final MyFloatingActionButton webHelp, closeButtonDialog, customFAB, minimiseButtonDialog;
     private BottomSheetDialogFragment bottomSheetDialogFragment;
     private String webAddress = "";
 
@@ -29,6 +30,7 @@ public class DialogHeader extends LinearLayout implements View.OnClickListener {
         inflate(context,R.layout.view_dialog_header,this);
 
         closeButtonDialog = findViewById(R.id.closeButtonDialog);
+        customFAB = findViewById(R.id.customFAB);
         minimiseButtonDialog = findViewById(R.id.minimiseButtonDialog);
         textView = findViewById(R.id.textView);
         webHelp = findViewById(R.id.webHelp);
@@ -36,6 +38,7 @@ public class DialogHeader extends LinearLayout implements View.OnClickListener {
         textView.setId(generateViewId());
         webHelp.setId(generateViewId());
         closeButtonDialog.setId(generateViewId());
+        customFAB.setId(generateViewId());
         minimiseButtonDialog.setId(generateViewId());
 
         closeButtonDialog.setClickable(true);
@@ -161,6 +164,10 @@ public class DialogHeader extends LinearLayout implements View.OnClickListener {
             minimiseButtonDialog.setFABIconColor(palette.textColor);
             webHelp.setFABIconColor(palette.textColor);
         }
+    }
+
+    public MyFloatingActionButton getCustomFABIcon() {
+        return customFAB;
     }
 
     private MainActivityInterface findMainActivityInterface(Context context) {

@@ -30,6 +30,18 @@
         app:myFabSize="mini"/>
 
     <com.garethevans.church.opensongtablet.customviews.MyFloatingActionButton
+        android:id="@+id/customFAB"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:src="@drawable/help"
+        android:layout_gravity="center_vertical"
+        android:contentDescription="@string/item"
+        app:makeFlat="true"
+        app:backgroundTint="@color/transparent"
+        android:visibility="gone"
+        app:myFabSize="mini"/>
+
+    <com.garethevans.church.opensongtablet.customviews.MyFloatingActionButton
         android:id="@+id/minimiseButtonDialog"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

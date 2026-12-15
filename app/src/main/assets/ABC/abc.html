@@ -378,6 +378,32 @@
                 renderAudioController(visualObj);
             }
         }
+
+        function togglePlayback() {
+            if (!synthControl) return;
+
+            var isCurrentlyPlaying = !!(synthControl && synthControl.isStarted);
+            if (isCurrentlyPlaying) {
+                try {
+                    if (typeof synthControl.pause === "function") {
+                        synthControl.pause();
+                    } else if (typeof synthControl.stop === "function") {
+                        synthControl.stop();
+                    }
+                } catch (e) {}
+                notifyMidiPlaying(false);
+            } else {
+                try {
+                    if (typeof synthControl.play === "function") {
+                        synthControl.play();
+                    } else {
+                        var playBtn = document.querySelector("#audio .abcjs-midi-start.abcjs-btn, #audio .abcjs-btn-play");
+                        if (playBtn) playBtn.click();
+                    }
+                } catch (e) {}
+            }
+        }
+
         function setWidth(wd) { w = wd; document.getElementById("top").style.width = wd+"px"; document.getElementById("abc").style.width = wd+"px"; document.documentElement.style.setProperty('--main-size-width', wd+"px"); }
         function setWebView(whichWebView) { whichView = whichWebView; }
 

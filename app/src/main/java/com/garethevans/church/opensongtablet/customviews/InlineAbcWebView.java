@@ -6,6 +6,7 @@ import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
 import android.webkit.ConsoleMessage;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 
@@ -81,5 +82,6 @@ public class InlineAbcWebView extends WebView {
             this.setFocusableInTouchMode(allowTouch);
         }
     }
+
 
 }
