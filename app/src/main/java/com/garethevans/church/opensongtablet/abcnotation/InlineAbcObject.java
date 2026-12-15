@@ -263,6 +263,7 @@ public class InlineAbcObject {
                 inlineAbcWebView.evaluateJavascript("javascript:displayOnly();", null);
                 inlineAbcWebView.evaluateJavascript("javascript:preloadSoundFont();", null);
                 inlineAbcWebView.evaluateJavascript("javascript:setShowTransport(" + mainActivityInterface.getAbcNotation().getAbcShowTransport() + ");", null);
+                inlineAbcWebView.evaluateJavascript("javascript:setAbcTapToPlay(" + mainActivityInterface.getAbcNotation().getAbcTapToPlay()+");",null);
             } else {
                 inlineAbcWebView.evaluateJavascript("javascript:setWidth(" + mainActivityInterface.getAbcNotation().getAbcInlineWidth() + ");", null);
                 inlineAbcWebView.evaluateJavascript("javascript:setWebView(0);", null);

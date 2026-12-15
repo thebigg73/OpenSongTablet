@@ -29,6 +29,7 @@ public class ABCNotation {
     private boolean abcShowTransport;
     private boolean abcWebViewsDrawn = false;
     private boolean popupPlayingMidi = false;
+    private boolean abcTapToPlay = false;
     private final MainActivityInterface mainActivityInterface;
     private final String guitar, guitar_drop_d, guitar_open_g, banjo4, banjo5, mandolin, cavaquinho, ukulele, bass4, bass5, violin, fiddle;
     private int abcInlineWidth;
@@ -67,6 +68,7 @@ public class ABCNotation {
         abcShowTransport = mainActivityInterface.getPreferences().getMyPreferenceBoolean("abcShowTransport", true);
         abcInstrumentTab = mainActivityInterface.getPreferences().getMyPreferenceString("abcInstrumentTab","guitar");
         abcInlineWidth = mainActivityInterface.getPreferences().getMyPreferenceInt("abcInlineWidth",480);
+        abcTapToPlay = mainActivityInterface.getPreferences().getMyPreferenceBoolean("abcTapToPlay",false);
     }
 
     // If we need to update the popup, we need a reference to it
@@ -405,7 +407,9 @@ public class ABCNotation {
             return guitar;
         }
     }
-
+    public boolean getAbcTapToPlay() {
+        return abcTapToPlay;
+    }
     public String getAbcIntrumentTabForABCJS() {
         // ABC notation only allows some instrument types
         // We fudge this by grouping them into available options
@@ -510,6 +514,10 @@ public class ABCNotation {
         if (abcPopup != null) {
             abcPopup.setMeasured(width,height);
         }
+    }
+    public void setAbcTapToPlay(boolean abcTapToPlay) {
+        this.abcTapToPlay = abcTapToPlay;
+        mainActivityInterface.getPreferences().setMyPreferenceBoolean("abcTapToPlay",abcTapToPlay);
     }
 
     public void resetInlineAbcObjects() {

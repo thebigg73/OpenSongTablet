@@ -150,6 +150,9 @@ public class MusicScoreFragment extends Fragment {
         // Set up the popup window transport bar option
         myView.abcShowTransport.setChecked(mainActivityInterface.getAbcNotation().getAbcShowTransport());
 
+        // Toggle preference to allow tapping note to play when in a popup
+        myView.abcTapToPlay.setChecked(mainActivityInterface.getAbcNotation().getAbcTapToPlay());
+
         // Set up the inline staff width
         myView.abcInlineWidth.setValue(mainActivityInterface.getAbcNotation().getAbcInlineWidth());
         myView.abcInlineWidth.setHint(mainActivityInterface.getAbcNotation().getAbcInlineWidth()+"px");
@@ -242,7 +245,8 @@ public class MusicScoreFragment extends Fragment {
             inlineAbcObject.updateContent();
         }));
 
-        myView.autoshowMusicScore.setOnCheckedChangeListener(((buttonView, isChecked) -> mainActivityInterface.getAbcNotation().setAutoshowMusicScore(isChecked)));
+        myView.autoshowMusicScore.setOnCheckedChangeListener((buttonView, isChecked) -> mainActivityInterface.getAbcNotation().setAutoshowMusicScore(isChecked));
+        myView.abcTapToPlay.setOnCheckedChangeListener((compoundButton, b) -> mainActivityInterface.getAbcNotation().setAbcTapToPlay(b));
         myView.abcPopupWidth.addOnChangeListener((slider, value, fromUser) -> {
             myView.abcPopupWidth.setHint((int) value + "%");
             if (!fromUser) {

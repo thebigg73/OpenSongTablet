@@ -109,6 +109,13 @@
                 android:hint="@string/abc_show_transport_info"/>
 
             <com.garethevans.church.opensongtablet.customviews.MyMaterialSwitch
+                android:id="@+id/abcTapToPlay"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/abc_tap_to_play"
+                android:hint="@string/abc_tap_to_play_info"/>
+
+            <com.garethevans.church.opensongtablet.customviews.MyMaterialSwitch
                 android:id="@+id/abcIncludeTab"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

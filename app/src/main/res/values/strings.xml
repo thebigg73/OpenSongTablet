@@ -1950,4 +1950,6 @@
     <string name="zefania" translatable="false">Zefania</string>
     <string name="zone">Zone</string>
     <string name="zoom_level">Zoom level</string>
+    <string name="abc_tap_to_play">Tap to play note</string>
+    <string name="abc_tap_to_play_info">Allow note audio playback when tapping score</string>
 </resources>

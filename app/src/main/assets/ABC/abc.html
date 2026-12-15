@@ -125,6 +125,7 @@
         var reported = false;
         var padding = 4;
         var isPopup = false;
+        var abcTapToPlay = false;
 
         // To avoid scrolling triggering taps
         var downX = 0;
@@ -329,6 +330,11 @@
                 document.getElementById("abc").innerHTML = unencoded;
                 initEditor();
             }
+        }
+
+        function setAbcTapToPlay(tapToPlay) {
+            abcTapToPlay = tapToPlay === true;
+            console.warn("abcTapToPlay:"+abcTapToPlay);
         }
 
         function selectionCallback(abcelem) {
@@ -555,6 +561,8 @@
         }
 
         function scoreClickListener(abcelem, tuneNumber, classes, analysis, drag, mouseEvent) {
+            // Don't play if we have turned off this preference
+            if (!abcTapToPlay) return;
 
             // Don't play if we scrolled
             if (!isPopup || !showTransport || !visualObj || !abcelem || moved) return;

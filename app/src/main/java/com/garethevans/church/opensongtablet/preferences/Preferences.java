@@ -177,6 +177,7 @@ public class Preferences extends Activity {
     // abcPopupWidth                    float       The percentage of the screen width for the abc score popup (def:0.95f)
     // abcInlineWidth                   int         The number of pixels width for any inline abc notation (def:480)
     // abcShowTransport                 boolean     Should the playback bar be shown on popup windows (def:true)
+    // abcTapToPlay                     boolean     Should tapping a note in abc score (popup) play the note (def:false)
     // abcTranspose                     int         The visual transposing of abc notation
     // abcXPosition                     int         The x position of the popup sticky note (def: -1 which means figure it out first)
     // abcYPosition                     int         The y position of the popup sticky note (def: -1 which means figure it out first)
