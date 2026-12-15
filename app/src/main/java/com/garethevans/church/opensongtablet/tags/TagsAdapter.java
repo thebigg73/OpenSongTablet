@@ -105,7 +105,9 @@ public class TagsAdapter extends RecyclerView.Adapter<TagsAdapter.ViewHolder> {
         tagDelete.setOnClickListener(view -> {
             String textToFind = holder.tagName.getText().toString();
             positionToRemove = tags.indexOf(textToFind);
-            removeThemeTag();
+            if (positionToRemove!=-1 && tags.size()>positionToRemove) {
+                removeThemeTag();
+            }
         });
         // Set the checkbox if the song is in the set
         bindCheckBox(holder.tagName, position);
