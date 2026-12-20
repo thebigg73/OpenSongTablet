@@ -368,6 +368,15 @@ public class PerformanceFragment extends Fragment {
             mainActivityInterface.getHotZones().checkIfRequired();
         }
     }
+    public void notifyInlineSetUpdated() {
+        if (myView!=null) {
+            try {
+                myView.inlineSetList.notifyInlineSetUpdated();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
     public void notifyToClearInlineSet(int from, int count) {
         if (myView!=null) {
             myView.inlineSetList.notifyToClearInlineSet(from,count);
@@ -706,6 +715,11 @@ public class PerformanceFragment extends Fragment {
                         if (getContext() != null) {
                             // Scroll to the item in the set menus
                             mainActivityInterface.notifySetFragment("scrollTo", mainActivityInterface.getCurrentSet().getIndexSongInSet());
+
+                            // Since we are loading a new song, reset the manualCue for the inline set
+                            if (myView!=null) {
+                                myView.inlineSetList.resetManualCue();
+                            }
 
                             // If we want to show chord diagrams, we need to prepare them
                             if (mainActivityInterface.getPreferences().getMyPreferenceBoolean("displayChordDiagrams",false)) {

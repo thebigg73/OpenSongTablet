@@ -8,15 +8,19 @@ import androidx.annotation.NonNull;
 
 import com.garethevans.church.opensongtablet.MainActivity;
 import com.garethevans.church.opensongtablet.R;
+import com.garethevans.church.opensongtablet.appdata.InformationBottomSheet;
 import com.garethevans.church.opensongtablet.interfaces.MainActivityInterface;
 import com.garethevans.church.opensongtablet.interfaces.NearbyReturnActionsInterface;
 import com.garethevans.church.opensongtablet.preferences.AreYouSureBottomSheet;
+import com.garethevans.church.opensongtablet.setprocessing.SetObject;
 import com.garethevans.church.opensongtablet.songprocessing.Song;
 import com.google.android.gms.nearby.connection.Payload;
 import com.google.android.gms.nearby.connection.PayloadCallback;
 import com.google.android.gms.nearby.connection.PayloadTransferUpdate;
 import com.google.android.gms.nearby.connection.Strategy;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -47,8 +51,8 @@ public class NearbyReceivePayloads {
     private boolean forceReload = false;
     private String receivedSongFilename;
     private int pendingSection = 0;         // When a song is received, we also get the section
-    private NearbyJson lastSongInfo = null;
-    private Payload lastSongPayload = null;
+    private NearbyJson lastSongInfo = null, lastSetInfo = null;
+    private Payload lastSongPayload = null, lastSetPayload = null;
     // Add a map field in NearbyReceivePayloads:
     private final java.util.concurrent.ConcurrentHashMap<Long, Uri> completedFileUris = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -158,6 +162,12 @@ public class NearbyReceivePayloads {
                                     nearbyJson.getDeviceToAction().equals(nearbyActions.getNearbyConnectionManagement().getDeviceId())) {
                                 String what = nearbyJson.getWhat();
 
+                                if (nearbyActions.fileTag.equals(what) && nearbyActions.currentSetFile.equals(nearbyJson.getFilename()) && nearbyJson.getId() != null) {
+                                    // Keep a note of this file info regardless of being host/client
+                                    nearbyActions.getNearbyTransferRecords().addAlreadyReceivedFileInformation(nearbyJson);
+                                    checkForFileReceived(nearbyJson.getId());
+                                }
+
                                 // Deal with payload bytes messages
                                 // (some only actioned if we aren't the host or we specified are asked to process them)
                                 if (what != null && (!nearbyActions.getNearbyConnectionManagement().getIsHost() ||
@@ -198,7 +208,10 @@ public class NearbyReceivePayloads {
                                         nearbyActions.getNearbyTransferRecords().addAlreadyReceivedFileInformation(nearbyJson);
                                         // If we are receiving the host files, we need to wait for the file as well
                                         // Because the file might arrive before the bytes, check and process if needed
+                                        // If this is triggered as a manual currentSet or currentSong from a connected device,
+                                        // We show the bottom sheet confirm
                                         if (nearbyReceiveHostFiles) {
+                                            // Just a song and we want this
                                             lastSongInfo = nearbyJson;
                                             lastSongPayload = null;
                                             checkForFileReceived(nearbyJson.getId());
@@ -425,12 +438,21 @@ public class NearbyReceivePayloads {
                         // Set the song section
                         setSongSection(mainActivityInterface.getSong(), nearbyJson.getSection());
                     }
-                    if (!nearbyActions.getNearbyReceivePayloads().nearbyReceiveHostFiles) {
-                        mainActivityInterface.getSetActions().indexSongInSet(mainActivityInterface.getSong());
-                    }
+
                     // Only load the song if we aren't in a settings window
                     if (!mainActivityInterface.getSettingsOpen()) {
-                        nearbyReturnActionsInterface.loadSong(true);
+                        // If this song is in the current set, load from there
+                        if (mainActivityInterface.getSetActions().isSongInSet(mainActivityInterface.getSong())) {
+                            if (mainActivityInterface.getSetMenuFragment()!=null) {
+                                mainActivityInterface.getSetMenuFragment().removeHighlight();
+                            }
+                            mainActivityInterface.loadSongFromSet(mainActivityInterface.getSetActions().indexSongInSet(mainActivityInterface.getSong()));
+                        } else {
+                            nearbyReturnActionsInterface.loadSong(true);
+                        }
+                    }
+                    if (!nearbyReceiveHostFiles) {
+                        mainActivityInterface.getSetActions().indexSongInSet(mainActivityInterface.getSong());
                     }
                 }
             }
@@ -612,7 +634,11 @@ public class NearbyReceivePayloads {
             }
 
             if (fileInfo.getWhat() != null) {
-                if (fileInfo.getWhat().equals(nearbyActions.fileTag)) {
+                if (fileInfo.getFilename()!=null && fileInfo.getFilename().equals(nearbyActions.currentSetFile)) {
+                    lastSetPayload = filePayload;
+                    lastSetInfo = fileInfo;
+                    promptToReceiveCurrentSet(filePayload,fileInfo);
+                } else if (fileInfo.getWhat().equals(nearbyActions.fileTag)) {
                     lastSongPayload = filePayload;
                     lastSongInfo = fileInfo;
                     loadSongFromReceivedFile(filePayload, fileInfo.getFolder(), fileInfo.getFilename(), fileInfo);
@@ -628,6 +654,59 @@ public class NearbyReceivePayloads {
     }
 
     // Deal with synchronisation actions
+    private void promptToReceiveCurrentSet(Payload filePayload, NearbyJson fileInfo) {
+        // Tthe file being sent is named currentSet.xml, it may have a name in the file
+        // Get the received file (which will be in the Downloads folder)
+        // Because of https://developer.android.com/preview/privacy/scoped-storage, we are not
+        // allowed to access filepaths from another process directly. Instead, we must open the
+        // uri using our ContentResolver.
+        Payload.File payloadFile = filePayload.asFile();
+        if (payloadFile != null) {
+            Uri inputUri = payloadFile.asUri();
+            Uri outputUri = null;
+            File tempReceivedFile = mainActivityInterface.getStorageAccess().getAppSpecificFile("Received","",nearbyActions.currentSetFile);
+            if (tempReceivedFile!=null) {
+                outputUri = Uri.fromFile(tempReceivedFile);
+            }
+
+            if (outputUri!=null) {
+                try {
+                    // Copy the file to a new location.
+                    InputStream inputStream = mainActivityInterface.getStorageAccess().getInputStream(inputUri);
+                    FileOutputStream outputStream = new FileOutputStream(tempReceivedFile);
+                    mainActivityInterface.getStorageAccess().copyFile(inputStream, outputStream);
+
+                    // Now show the prompt
+                    String what = c.getString(R.string.nearby_receive_current_set);
+                    String deviceSending = " (" + fileInfo.getDeviceSending() + ")";
+                    String warning = "\n\n" + c.getString(R.string.nearby_receive_current_set_info);
+                    mainActivityInterface.setImportUri(outputUri);
+                    AreYouSureBottomSheet areYouSureBottomSheet = new AreYouSureBottomSheet("receiveCurrentSet",what+deviceSending+warning,null,"NearbyReceivePayloads",null,null);
+                    areYouSureBottomSheet.show(mainActivityInterface.getMyFragmentManager(),"AreYouSure");
+
+                } catch (Exception e) {
+                    e.printStackTrace();
+                } finally {
+                    // Attempt to clean up the temporary file; ignore SecurityException on Play Services URIs
+                    if (inputUri != null) {
+                        try {
+                            c.getContentResolver().delete(inputUri, null, null);
+                        } catch (Exception e) {
+                            Log.d(TAG, "Could not delete incoming Nearby URI (expected on scoped storage): " + e.getMessage());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+
+
+
+
+
+
+
     private void dealWithSyncRequestInfo(NearbyJson nearbyJson) {
         // This device has been asked for information on available sync items
         String requestingDevice = nearbyJson.getDeviceSending();

@@ -1,8 +1,10 @@
 package com.garethevans.church.opensongtablet.setmenu;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -30,6 +32,7 @@ public class SetMenuFragment extends Fragment {
             set_item_removed_string="", undo_string="";
     private MainActivityInterface mainActivityInterface;
     private SetAdapter setAdapter;
+    private Runnable pendingHighlightRunnable;
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -296,6 +299,16 @@ public class SetMenuFragment extends Fragment {
         }
     }
 
+    // Called when we just need to rebuild
+    @SuppressLint("NotifyDataSetChanged")
+    public void notifyChanged() {
+        if (setAdapter!=null) {
+            mainActivityInterface.getMainHandler().post(() -> {
+                setAdapter.notifyDataSetChanged();
+                mainActivityInterface.getCurrentSet().updateSetTitleView();
+            });
+        }
+    }
     // Called when we edit a set item from the bottom sheet
     public void updateItem(int position) {
         if (setAdapter!=null) {
@@ -312,19 +325,29 @@ public class SetMenuFragment extends Fragment {
     }
 
     public void updateHighlight() {
-        // Highlight the current set item after checking the positions
-        // Only do this if we aren't in the middle of doing it already
-        if (setAdapter!=null && mainActivityInterface.getSong()!=null &&
+        if (setAdapter != null && mainActivityInterface.getSong() != null &&
                 !setAdapter.getUpdatingHighlight() && setAdapter.getHighlightChangeAllowed()) {
             int selectedPosition = mainActivityInterface.getCurrentSet().getIndexSongInSet();
             int previousPosition = mainActivityInterface.getCurrentSet().getPrevIndexSongInSet();
 
-            if (previousPosition>-1) {
+            // Cancel any earlier delayed highlight so it can't fight a newer change
+            if (pendingHighlightRunnable != null) {
+                mainActivityInterface.getMainHandler().removeCallbacks(pendingHighlightRunnable);
+                pendingHighlightRunnable = null;
+            }
+
+            if (previousPosition > -1) {
                 setAdapter.removeHighlight(previousPosition);
             }
-            if (selectedPosition>-1) {
-                mainActivityInterface.getMainHandler().postDelayed(() -> setAdapter.updateHighlight(selectedPosition),500);
-                //setAdapter.updateHighlight(selectedPosition);
+            if (selectedPosition > -1) {
+                pendingHighlightRunnable = () -> {
+                    pendingHighlightRunnable = null;
+                    int latestSelected = mainActivityInterface.getCurrentSet().getIndexSongInSet();
+                    if (latestSelected > -1 && setAdapter.getHighlightChangeAllowed()) {
+                        setAdapter.updateHighlight(latestSelected);
+                    }
+                };
+                mainActivityInterface.getMainHandler().postDelayed(pendingHighlightRunnable, 500);
             }
         }
     }
@@ -340,6 +363,14 @@ public class SetMenuFragment extends Fragment {
     public void setHighlightChangeAllowed(boolean highlightChangeAllowed) {
         if (setAdapter!=null) {
             setAdapter.setHighlightChangeAllowed(highlightChangeAllowed);
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        if (mainActivityInterface!=null) {
+            mainActivityInterface.getMainHandler().removeCallbacks(pendingHighlightRunnable);
         }
     }
 }

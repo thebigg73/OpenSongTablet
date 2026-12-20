@@ -351,7 +351,7 @@ public class SyncNearbyFragment extends Fragment {
 
             // Go through each entry and copy to the desired location
             ZipEntry ze;
-            byte[] buffer = new byte[1024];
+            byte[] buffer = new byte[8192];
             long starttime = System.currentTimeMillis();
             int thisItem = 0;
 
@@ -534,7 +534,6 @@ public class SyncNearbyFragment extends Fragment {
                 e.printStackTrace();
             }
         }
-        Log.d(TAG,"totalZipItems:"+totalZipItems);
         return totalZipItems;
     }
 

@@ -78,8 +78,6 @@ public class SetListItemViewHolder extends RecyclerView.ViewHolder implements Vi
 
     @Override
     public boolean onSingleTapUp(@NonNull MotionEvent motionEvent) {
-        Log.d(TAG, "onSingleTapUp()");
-
         // 1. Run your click logic
         setItemTouchInterface.onItemClicked(mainActivityInterface, getAbsoluteAdapterPosition());
 

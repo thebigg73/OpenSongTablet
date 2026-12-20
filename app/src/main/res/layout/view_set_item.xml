@@ -77,7 +77,8 @@
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
             android:contentDescription="@string/edit"
-            android:visibility="gone"/>
+            android:visibility="gone"
+            app:makeFlat="true"/>
 
         <com.garethevans.church.opensongtablet.customviews.MyMaterialSimpleTextView
             android:id="@+id/cardview_folder"

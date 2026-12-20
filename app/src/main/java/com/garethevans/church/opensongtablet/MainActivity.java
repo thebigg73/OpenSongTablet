@@ -112,7 +112,6 @@ import com.garethevans.church.opensongtablet.customviews.MyToolbar;
 import com.garethevans.church.opensongtablet.customviews.PopupMenuItem;
 import com.garethevans.church.opensongtablet.customviews.StopRecordingPopUp;
 import com.garethevans.church.opensongtablet.databinding.ActivityBinding;
-import com.garethevans.church.opensongtablet.databinding.BottomSheetAudioPlayerBinding;
 import com.garethevans.church.opensongtablet.drummer.DrumCalculations;
 import com.garethevans.church.opensongtablet.drummer.DrumViewModel;
 import com.garethevans.church.opensongtablet.drummer.Drummer;
@@ -230,6 +229,7 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 public class MainActivity extends AppCompatActivity implements MainActivityInterface,
@@ -410,6 +410,8 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
     private String mode_performance, mode_presenter, mode_stage, mode_hybrid;
     private MenuItem menuScreenMirror, menuScreenHelp, menuSearch, menuSettings;
     private String webHelpAddress = null;
+
+    private final AtomicInteger setLoadGeneration = new AtomicInteger(0);
 
     private Drawable searchIcon, helpIcon, settingsIcon, closeIcon, castIconOff, castIconOn,
             navIconBack, navIconMenu;
@@ -3414,7 +3416,6 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
     @Override
     public void showSticky(boolean forceshow, boolean hide) {
         // Try to show the sticky note
-        Log.d(TAG,"showSticky(forceshow:"+forceshow+",hide:"+hide);
         if (performanceValid()) {
             try {
                 performanceFragment.toggleStickyPopUps(forceshow,hide);
@@ -3884,15 +3885,19 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
 
     @Override
     public void doSongLoad(String folder, String filename, boolean closeDrawer) {
-        // IV - Close an open drawer and start song load after animate out
+        final int gen = setLoadGeneration.get();
+        Log.d(TAG, "doSongLoad folder=" + folder + " file=" + filename + " gen=" + gen);
+
         int delay = 0;
         if (getMenuOpen() && closeDrawer) {
             closeDrawer(true);
             delay = 100;
         }
 
-        // Check if the song is in the set
         mainLooper.postDelayed(() -> {
+            if (gen != setLoadGeneration.get()) {
+                return;
+            }
             if (whichMode.equals(mode_presenter)) {
                 getToolbar().setPerformanceMode(false);
                 if (presenterValid()) {
@@ -3911,141 +3916,153 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
         }, delay);
     }
 
-    private boolean currentlyLoadingSongFromSet = false;
     @Override
     public void loadSongFromSet(int position) {
-        if (!currentlyLoadingSongFromSet) {
-            currentlyLoadingSongFromSet = true;
-            getThreadPoolExecutor().execute(() -> {
+
+        final int gen = setLoadGeneration.incrementAndGet();
+
+        getThreadPoolExecutor().execute(() -> {
+            try {
+                if (gen != setLoadGeneration.get()) return;
+
+                int currentSize = getCurrentSet().getCurrentSetSize();
+                if (position < 0 || position >= currentSize) return;
+
+                SetItemInfo setItemInfo = getCurrentSet().getSetItemInfo(position);
+                if (setItemInfo == null || setItemInfo.songfilename == null ||
+                        setItemInfo.songfilename.equals(getSetActions().getDividerIdentifier())) {
+                    return;
+                }
+
                 if (position >= currentSet.getIndexSongInSet()) {
                     displayPrevNext.setSwipeDirection("R2L");
                 } else {
                     displayPrevNext.setSwipeDirection("L2R");
                 }
 
-                if (getCurrentSet().getCurrentSetSize() > position) {
-                    // Update the index in the set
-                    // Remove highlighting from the old position
-                    currentSet.setIndexSongInSet(position);
-                    if (setMenuFragment != null) {
-                        setMenuFragment.removeHighlight();
-                    }
-
-                    // Get the set item
-                    SetItemInfo setItemInfo = getCurrentSet().getSetItemInfo(position);
-                    String setFolder = setItemInfo.songfolder;
-                    String setFilename = setItemInfo.songfilename;
-                    String setKey = setItemInfo.songkey;
-                    Uri setUri = getStorageAccess().getUriForItem("Songs", setFolder, setFilename);
-
-                    if (setItemInfo.songfilename.equals(getSetActions().getDividerIdentifier())) {
-                        // Exit here!
-                        return;
-                    }
-                    // If we are viewing a set item with a temp key change, we will need these variables
-                    String[] bits = getVariations().getPreVariationInfo(setItemInfo);
-                    String originalFolder = bits[0];
-                    String originalFilename = bits[1];
-                    String originalKey = bits[2];
-                    Uri originalUri = getStorageAccess().getUriForItem("Songs", originalFolder, originalFilename);
-
-                    // Determine if this is a variation file based on the filename
-                    boolean isNormalVariation = getVariations().getIsNormalVariation(setFolder, setFilename);
-
-                    // Create a null/empty song object in case we need to load it to get the key or transpose
-                    Song quickSong = null;
-
-                    // Get the key of the song from the file
-                    if (getStorageAccess().isSpecificFileExtension("imageorpdf", setFilename)) {
-                        // This is a PDF, we query the persistent database
-                        originalKey = nonOpenSongSQLiteHelper.getKey(setFolder, setFilename);
-                    } else if (isNormalVariation) {
-                        if (getStorageAccess().uriExists(setUri)) {
-                            // We are a variation and the file already exists.
-                            // We can get the key from the variation file
-                            quickSong = new Song();
-                            quickSong.setFolder(setFolder);
-                            quickSong.setFilename(setFilename);
-                        } else if (getStorageAccess().uriExists(originalUri)) {
-                            // The variation file doesn't exist, yet
-                            // We can get the original file
-                            quickSong = new Song();
-                            quickSong.setFolder(originalFolder);
-                            quickSong.setFilename(originalFilename);
-                        }
-                        if (quickSong != null && quickSong.getFilename() != null &&
-                                !quickSong.getFilename().isEmpty()) {
-                            quickSong = getLoadSong().doLoadSong(quickSong, false);
-                            originalKey = quickSong.getKey();
-                        }
-                    } else {
-                        originalKey = sqLiteHelper.getKey(setFolder, setFilename);
-                    }
-
-                    boolean isKeyVariation = setKey != null && originalKey != null && !setKey.isEmpty() &&
-                            !originalKey.isEmpty() && !setKey.equals(originalKey);
-
-                    if (isKeyVariation) {
-                        // Could be just a key variation, or a standard variation needing adjusted
-
-                        boolean needToTranspose = false;
-                        Uri targetUri;
-                        String targetFilename;
-
-                        if (isNormalVariation) {
-                            // We must already have the variation file, so we can edit directly
-                            needToTranspose = true;
-
-                        } else {
-                            // Look for an already created key Variation file so we don't need to do it again
-                            targetFilename = getVariations().getKeyVariationFilename(originalFolder, originalFilename, setKey);
-                            targetUri = getVariations().getKeyVariationUri(targetFilename);
-
-                            if (!getStorageAccess().uriExists(targetUri)) {
-                                needToTranspose = true;
-                            }
-
-                            // We adjust the folder and filename on a temporary basis
-                            // This isn't used in the set, just in the loading process
-                            setFolder = getVariations().getKeyVariationsFolder();
-                            setFilename = targetFilename;
-                        }
-
-                        if (needToTranspose) {
-                            // The set has specified a key that is different from our song
-                            if (quickSong == null) {
-                                // This was a straightforward song (i.e. not a standard variation)
-                                // Get the song object from the database
-                                if (getStorageAccess().isSpecificFileExtension("imageorpdf", setFilename)) {
-                                    quickSong = nonOpenSongSQLiteHelper.getSpecificSong(originalFolder, originalFilename);
-                                } else {
-                                    quickSong = sqLiteHelper.getSpecificSong(originalFolder, originalFilename);
-                                }
-                            } else if (quickSong.getLyrics() == null || quickSong.getLyrics().isEmpty()) {
-                                quickSong = getLoadSong().doLoadSong(quickSong, false);
-                            }
-                            getVariations().makeKeyVariation(quickSong, setKey, false, !isNormalVariation);
-
-                        } else if (!getVariations().getIsNormalOrKeyVariation(setFolder, setFilename)) {
-                            // Load the song in the original key
-                            setFolder = originalFolder;
-                            setFilename = originalFilename;
-                            setItemInfo.songfolder = originalFolder;
-                            setItemInfo.songfilename = originalFilename;
-                            setItemInfo.songfoldernice = originalFolder;
-                        }
-                    }
-
-                    // Now update the song menu filters (remove all but folder)
-                    if (songMenuFragment != null) {
-                        songMenuFragment.removeFiltersFromLoadSong();
-                    }
-
-                    doSongLoad(setFolder, setFilename, true);
-                    currentlyLoadingSongFromSet = false;
+                currentSet.setIndexSongInSet(position);
+                if (setMenuFragment != null) {
+                    setMenuFragment.removeHighlight();
                 }
-            });
-        }
+                if (performanceValid()) {
+                    performanceFragment.notifyInlineSetHighlight();
+                } else if (presenterValid()) {
+                    presenterFragment.notifyInlineSetHighlight();
+                }
+
+                String setFolder = setItemInfo.songfolder;
+                String setFilename = setItemInfo.songfilename;
+                String setKey = setItemInfo.songkey;
+                Uri setUri = getStorageAccess().getUriForItem("Songs", setFolder, setFilename);
+
+                // If we are viewing a set item with a temp key change, we will need these variables
+                String[] bits = getVariations().getPreVariationInfo(setItemInfo);
+                String originalFolder = bits[0];
+                String originalFilename = bits[1];
+                String originalKey = bits[2];
+                Uri originalUri = getStorageAccess().getUriForItem("Songs", originalFolder, originalFilename);
+
+                // Determine if this is a variation file based on the filename
+                boolean isNormalVariation = getVariations().getIsNormalVariation(setFolder, setFilename);
+
+
+                // Create a null/empty song object in case we need to load it to get the key or transpose
+                Song quickSong = null;
+
+                // Get the key of the song from the file
+                if (getStorageAccess().isSpecificFileExtension("imageorpdf", setFilename)) {
+                    // This is a PDF, we query the persistent database
+                    originalKey = nonOpenSongSQLiteHelper.getKey(setFolder, setFilename);
+                } else if (isNormalVariation) {
+                    if (getStorageAccess().uriExists(setUri)) {
+                        // We are a variation and the file already exists.
+                        // We can get the key from the variation file
+                        quickSong = new Song();
+                        quickSong.setFolder(setFolder);
+                        quickSong.setFilename(setFilename);
+                    } else if (getStorageAccess().uriExists(originalUri)) {
+                        // The variation file doesn't exist, yet
+                        // We can get the original file
+                        quickSong = new Song();
+                        quickSong.setFolder(originalFolder);
+                        quickSong.setFilename(originalFilename);
+                    }
+                    if (quickSong != null && quickSong.getFilename() != null &&
+                            !quickSong.getFilename().isEmpty()) {
+                        quickSong = getLoadSong().doLoadSong(quickSong, false);
+                        originalKey = quickSong.getKey();
+                    }
+                } else {
+                    originalKey = sqLiteHelper.getKey(setFolder, setFilename);
+                }
+
+                boolean isKeyVariation = setKey != null && originalKey != null && !setKey.isEmpty() &&
+                        !originalKey.isEmpty() && !setKey.equals(originalKey);
+
+                if (isKeyVariation) {
+                    // Could be just a key variation, or a standard variation needing adjusted
+
+                    boolean needToTranspose = false;
+                    Uri targetUri;
+                    String targetFilename;
+
+                    if (isNormalVariation) {
+                        // We must already have the variation file, so we can edit directly
+                        needToTranspose = true;
+
+                    } else {
+                        // Look for an already created key Variation file so we don't need to do it again
+                        targetFilename = getVariations().getKeyVariationFilename(originalFolder, originalFilename, setKey);
+                        targetUri = getVariations().getKeyVariationUri(targetFilename);
+
+                        if (!getStorageAccess().uriExists(targetUri)) {
+                            needToTranspose = true;
+                        }
+
+                        // We adjust the folder and filename on a temporary basis
+                        // This isn't used in the set, just in the loading process
+                        setFolder = getVariations().getKeyVariationsFolder();
+                        setFilename = targetFilename;
+                    }
+
+                    if (needToTranspose) {
+                        // The set has specified a key that is different from our song
+                        if (quickSong == null) {
+                            // This was a straightforward song (i.e. not a standard variation)
+                            // Get the song object from the database
+                            if (getStorageAccess().isSpecificFileExtension("imageorpdf", setFilename)) {
+                                quickSong = nonOpenSongSQLiteHelper.getSpecificSong(originalFolder, originalFilename);
+                            } else {
+                                quickSong = sqLiteHelper.getSpecificSong(originalFolder, originalFilename);
+                            }
+                        } else if (quickSong.getLyrics() == null || quickSong.getLyrics().isEmpty()) {
+                            quickSong = getLoadSong().doLoadSong(quickSong, false);
+                        }
+                        getVariations().makeKeyVariation(quickSong, setKey, false, !isNormalVariation);
+
+                    } else if (!getVariations().getIsNormalOrKeyVariation(setFolder, setFilename)) {
+                        // Load the song in the original key
+                        setFolder = originalFolder;
+                        setFilename = originalFilename;
+                        setItemInfo.songfolder = originalFolder;
+                        setItemInfo.songfilename = originalFilename;
+                        setItemInfo.songfoldernice = originalFolder;
+                    }
+                }
+
+                if (gen != setLoadGeneration.get()) return;
+
+                // Now update the song menu filters (remove all but folder)
+                if (songMenuFragment != null) {
+                    songMenuFragment.removeFiltersFromLoadSong();
+                }
+
+                doSongLoad(setFolder, setFilename, true);
+
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        });
     }
 
     @Override
@@ -4120,10 +4137,38 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
             boolean allowToast = true;
 
             switch (what) {
+                case "receiveCurrentSet":
+                    // We want the current set sent by a connected device.
+                    // It should be located as the importUri
+                    // Load this set object into our current set
+                    try {
+                        getSetActions().clearCurrentSet();
+                        ArrayList<Uri> setsToLoad = new ArrayList<>();
+                        setsToLoad.add(importUri);
+                        getSetActions().loadSets(setsToLoad, getCurrentSet(), "");
+                        getSetActions().parseCurrentSet();
+                        updateSetList();
+                        if (setMenuFragment!=null) {
+                            setMenuFragment.notifyChanged();
+                        }
+                        if (performanceValid()) {
+                            performanceFragment.notifyInlineSetUpdated();
+                        } else if (presenterValid()) {
+                            presenterFragment.notifyInlineSetUpdated();
+                        }
+
+                        // Now open the set menu
+                        if (!settingsOpen) {
+                            chooseMenu(true);
+                        }
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+
                 case "linkaudiorecorder":
                     // We have recorded and saved audio from the audio recorder
                     // We want to replace the existing link audio with this file
-                    if (fragName == "AudioRecorderPopup" && audioRecorderPopUp!=null) {
+                    if (fragName.equals("AudioRecorderPopup") && audioRecorderPopUp!=null) {
                         audioRecorderPopUp.doSaveLinkAudio();
                     }
                     allowToast = false;

@@ -1036,7 +1036,7 @@ public class ThemeColors {
         return mainActivityInterface.getPalette().secondary;
     }
     public int getSetInactiveColor() {
-        return mainActivityInterface.getPalette().primaryVariant;
+        return mainActivityInterface.getPalette().background;
     }
     public int getSetDraggedColor() {
         return mainActivityInterface.getPalette().secondaryVariant;

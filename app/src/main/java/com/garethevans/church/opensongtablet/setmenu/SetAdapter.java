@@ -19,6 +19,7 @@ import com.garethevans.church.opensongtablet.R;
 import com.garethevans.church.opensongtablet.customviews.MyFloatingActionButton;
 import com.garethevans.church.opensongtablet.interfaces.MainActivityInterface;
 import com.garethevans.church.opensongtablet.interfaces.SetItemTouchInterface;
+import com.garethevans.church.opensongtablet.setprocessing.CurrentSet;
 import com.garethevans.church.opensongtablet.songprocessing.Song;
 
 import java.util.List;
@@ -302,7 +303,7 @@ public class SetAdapter extends RecyclerView.Adapter<SetListItemViewHolder> impl
 
     private void setFABColor(MyFloatingActionButton fab, int fabColor) {
         fab.setVisibility(View.VISIBLE);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+        /*if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             //fab.setBackgroundTintList(ColorStateList.valueOf(fabColor));
             fab.setBackgroundTintList(new ColorStateList(
                     new int[][]{new int[0]},
@@ -310,7 +311,7 @@ public class SetAdapter extends RecyclerView.Adapter<SetListItemViewHolder> impl
             ));
         } else {
             fab.setBackgroundColor(fabColor);
-        }
+        }*/
     }
 
     // Update the keys of set items (in case the database wasn't ready)
@@ -335,11 +336,18 @@ public class SetAdapter extends RecyclerView.Adapter<SetListItemViewHolder> impl
         if (!updatingHighlight && highlightChangeAllowed) {
             updatingHighlight = true;
             if (recyclerView != null && !recyclerView.isComputingLayout()) {
+                CurrentSet currentSet = mainActivityInterface.getCurrentSet();
+                int previousPosition = currentSet.getIndexSongInSet();
+
                 mainActivityInterface.getMainHandler().post(() -> {
                     try {
-                        notifyItemChanged(mainActivityInterface.getCurrentSet().getPrevIndexSongInSet(), highlightItem);
-                        mainActivityInterface.getCurrentSet().setIndexSongInSet(position);
-                        notifyItemChanged(position, highlightItem);
+                        currentSet.setIndexSongInSet(position);
+                        if (previousPosition > -1 && previousPosition != position) {
+                            notifyItemChanged(previousPosition, unhighlightItem);
+                        }
+                        if (position > -1) {
+                            notifyItemChanged(position, highlightItem);
+                        }
                     } catch (Exception e) {
                         e.printStackTrace();
                     }

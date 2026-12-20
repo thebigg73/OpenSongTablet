@@ -13,6 +13,7 @@ import com.garethevans.church.opensongtablet.R;
 import com.garethevans.church.opensongtablet.customviews.BottomSheetCommon;
 import com.garethevans.church.opensongtablet.databinding.BottomSheetMenuSetBinding;
 import com.garethevans.church.opensongtablet.interfaces.MainActivityInterface;
+import com.garethevans.church.opensongtablet.setprocessing.SetObject;
 import com.garethevans.church.opensongtablet.songmenu.RandomSongBottomSheet;
 
 public class SetMenuBottomSheet extends BottomSheetCommon {
@@ -67,6 +68,10 @@ public class SetMenuBottomSheet extends BottomSheetCommon {
             myView.shuffleSet.setVisibility(View.GONE);
             myView.randomSong.setVisibility(View.GONE);
             myView.setRefresh.setVisibility(View.GONE);
+            myView.shareWithConnected.setVisibility(View.GONE);
+        }
+        if (!mainActivityInterface.getNearbyActions().getNearbyConnectionManagement().hasValidConnections()) {
+            myView.shareWithConnected.setVisibility(View.GONE);
         }
     }
 
@@ -110,6 +115,20 @@ public class SetMenuBottomSheet extends BottomSheetCommon {
                 e.printStackTrace();
             }
             dismiss();
+        });
+        myView.shareWithConnected.setOnClickListener(v -> {
+            mainActivityInterface.getThreadPoolExecutor().execute(() -> {
+                if (mainActivityInterface.getNearbyActions().getNearbySendPayloads().sendSetPayload()) {
+                    mainActivityInterface.getShowToast().success();
+                } else {
+                    mainActivityInterface.getShowToast().error();
+                }
+                try {
+                    dismiss();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            });
         });
     }
 }

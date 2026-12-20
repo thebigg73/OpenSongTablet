@@ -13,6 +13,8 @@ import com.garethevans.church.opensongtablet.songprocessing.Song;
 import com.google.android.gms.nearby.Nearby;
 import com.google.android.gms.nearby.connection.Payload;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.zip.ZipOutputStream;
 
@@ -446,6 +448,61 @@ public class NearbySendPayloads {
         return sendingFile;
     }
 
+    // Deal with sending the current set file
+    public boolean sendSetPayload() {
+        // New method sends bytes as a json
+        String setXml = mainActivityInterface.getSetActions().createSetXML(mainActivityInterface.getCurrentSet());
+
+        // Write the current set to a file
+        File currentSetFile = mainActivityInterface.getStorageAccess().getAppSpecificFile("Export","",nearbyActions.currentSetFile);
+        Uri currentSetUri = Uri.fromFile(currentSetFile);
+        FileOutputStream outputStream = null;
+        try {
+            outputStream = new FileOutputStream(currentSetFile);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        boolean okToContinue = false;
+        if (outputStream != null) {
+            okToContinue = mainActivityInterface.getStorageAccess().writeFileFromString(setXml,outputStream);
+        }
+
+        boolean sendingFile = false;
+
+        if (okToContinue) {
+            // Prepare a payload file and get the id so we can prepare the receiving device
+            NearbyJson nearbyJsonToSend = new NearbyJson();
+            nearbyJsonToSend.setWhat(nearbyActions.fileTag);
+            nearbyJsonToSend.setDeviceSending(nearbyActions.getNearbyConnectionManagement().getDeviceId());
+            nearbyJsonToSend.setFilename(nearbyActions.currentSetFile);
+            nearbyJsonToSend.setFolder("");
+            nearbyJsonToSend.setXml(null);
+
+            // We will send as a file
+            Payload payloadFile = null;
+
+            try {
+                ParcelFileDescriptor parcelFileDescriptor = c.getContentResolver().openFileDescriptor(currentSetUri, "r");
+                if (parcelFileDescriptor != null) {
+                    payloadFile = Payload.fromFile(parcelFileDescriptor);
+                    nearbyJsonToSend.setId(payloadFile.getId());
+                }
+            } catch (Exception e) {
+                Log.d(TAG, "Error trying to send file: " + e);
+                payloadFile = null;
+            }
+
+            if (payloadFile != null) {
+                // Send the file descriptor as bytes, then the file
+                sendToConnected(Payload.fromBytes(MainActivity.gson.toJson(nearbyJsonToSend).getBytes()));
+                sendToConnected(payloadFile);
+                sendingFile = true;
+            }
+        }
+
+        return sendingFile;
+    }
 
     private void addSongSection(NearbyJson nearbyJson, Song song) {
         if (song.getFiletype()==null) {

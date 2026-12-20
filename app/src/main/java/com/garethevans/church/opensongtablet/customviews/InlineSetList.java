@@ -1,10 +1,12 @@
 package com.garethevans.church.opensongtablet.customviews;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.util.AttributeSet;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -38,7 +40,8 @@ public class InlineSetList extends RecyclerView {
     private MainActivityInterface mainActivityInterface;
     private final LinearLayoutManager llm;
     private float textSize = 12;
-    private boolean useTitle = true, reloadSong = false, toggling = false;
+    private boolean useTitle = true, reloadSong = false, toggling = false, manualCue = false;
+    private int lastManualCuePosition = -1;
     private final String highlightItem = "highlightItem", updateNumber = "updateNumber";
     private String no_set_string;
     private String divider_string;
@@ -310,6 +313,7 @@ public class InlineSetList extends RecyclerView {
             checkVisibility();
         }
     }
+    @SuppressLint("NotifyDataSetChanged")
     public void notifyInlineSetCueItem() {
         if (mainActivityInterface!=null) {
             mainActivityInterface.getMainHandler().post(() -> {
@@ -363,14 +367,14 @@ public class InlineSetList extends RecyclerView {
     }
     // Check the the highlighting of set item (index of song in set and the previously selected item)
     public void notifyInlineSetHighlight() {
-        if (inlineSetListAdapter!=null && mainActivityInterface!=null) {
+        if (inlineSetListAdapter != null && mainActivityInterface != null) {
             mainActivityInterface.getMainHandler().post(() -> {
-                if (mainActivityInterface.getCurrentSet().getPrevIndexSongInSet()>-1) {
-                    inlineSetListAdapter.notifyItemChanged(mainActivityInterface.getCurrentSet().getPrevIndexSongInSet(), highlightItem);
+                int count = inlineSetListAdapter.getItemCount();
+                if (count > 0) {
+                    inlineSetListAdapter.notifyItemRangeChanged(0, count, highlightItem);
                 }
-                inlineSetListAdapter.notifyItemChanged(mainActivityInterface.getCurrentSet().getIndexSongInSet(), highlightItem);
+                checkVisibility();
             });
-            checkVisibility();
         }
     }
     // Scroll to the item (called after loading)
@@ -480,7 +484,6 @@ public class InlineSetList extends RecyclerView {
         private void setColor(InlineSetItemViewHolder holder, int cardColor) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 holder.cardView.setCardBackgroundColor(cardColor);
-                //holder.cardView.setCardBackgroundColor(ColorStateList.valueOf(cardColor));
                 holder.cardView.setCardBackgroundColor(new ColorStateList(
                         new int[][]{new int[0]},
                         new int[]{cardColor}
@@ -493,9 +496,9 @@ public class InlineSetList extends RecyclerView {
         @Override
         public void onBindViewHolder(@NonNull InlineSetItemViewHolder setitemViewHolder, int position) {
             if (mainActivityInterface != null) {
+                position = setitemViewHolder.getAbsoluteAdapterPosition();
                 int textColor = mainActivityInterface.getMyThemeColors().getColorOnSurface();
 
-                position = setitemViewHolder.getAbsoluteAdapterPosition();
                 SetItemInfo si = mainActivityInterface.getCurrentSet().getSetItemInfo(position);
                 if (position == mainActivityInterface.getCurrentSet().getIndexSongInSet()) {
                     setColor(setitemViewHolder, mainActivityInterface.getMyThemeColors().getSetActiveColor());
@@ -557,33 +560,51 @@ public class InlineSetList extends RecyclerView {
 
                     int finalPosition = position;
                     setitemViewHolder.cardView.setOnClickListener((view) -> {
-                        // Load the song and that sends the updates to the setMenuFragment and inlineSetList
                         if (mainActivityInterface != null) {
-                            mainActivityInterface.getThreadPoolExecutor().execute(() -> mainActivityInterface.loadSongFromSet(finalPosition));
+                            int clickedPosition = setitemViewHolder.getAbsoluteAdapterPosition();
+                            if (clickedPosition != RecyclerView.NO_POSITION &&
+                                    clickedPosition < mainActivityInterface.getCurrentSet().getCurrentSetSize()) {
+                                mainActivityInterface.loadSongFromSet(clickedPosition);
+                            }
                         }
                     });
                 }
-                int finalPosition1 = position;
                 setitemViewHolder.cardView.setOnLongClickListener(v1 -> {
                     if (mainActivityInterface != null) {
-                        // Depending on our user preference
                         if (longPressAction.equals("scroll")) {
-                            // Scroll the list so we can see the current item
                             scrollToItem(mainActivityInterface.getCurrentSet().getIndexSongInSet());
-                        } else if (longPressAction.equals("cue") && mainActivityInterface.getCurrentSet().getIndexSongInSet()>-1) {
-                            // Check the item is valid for safety
-                            if (finalPosition1 < 0 || finalPosition1 >= mainActivityInterface.getCurrentSet().getCurrentSetSize() ||
-                                    finalPosition1==mainActivityInterface.getCurrentSet().getIndexSongInSet()+1 || finalPosition1 == mainActivityInterface.getCurrentSet().getIndexSongInSet()) {
-                                // Do nothing and consume the event
+                        } else if (longPressAction.equals("cue")) {
+                            int pos = setitemViewHolder.getAbsoluteAdapterPosition();
+                            int currentIndex = mainActivityInterface.getCurrentSet().getIndexSongInSet();
+                            int size = mainActivityInterface.getCurrentSet().getCurrentSetSize();
+                            if (pos == RecyclerView.NO_POSITION || currentIndex < 0 || pos >= size || pos == currentIndex) {
                                 return true;
                             }
+                            try {
+                                int desiredSlot = (!manualCue || lastManualCuePosition <= currentIndex)
+                                        ? currentIndex + 1
+                                        : lastManualCuePosition + 1;
+                                desiredSlot = Math.min(desiredSlot, size);
 
-                            // Now move the item to the position after the current index item
-                            mainActivityInterface.getCurrentSet().movePosition(finalPosition1);
-                            mainActivityInterface.getSetMenuFragment().notifyItemCueNext();
+                                if (pos == desiredSlot - 1 && !manualCue) {
+                                    return true;
+                                }
 
-                            // Finally croll the list so we can see the current item we moved
-                            scrollToItem(mainActivityInterface.getCurrentSet().getIndexSongInSet()+1);
+                                int insertAtIndex = (pos < desiredSlot) ? desiredSlot - 1 : desiredSlot;
+                                insertAtIndex = Math.max(0, Math.min(insertAtIndex, size - 1));
+
+                                int effectiveCurrentIndex = (pos < currentIndex) ? currentIndex - 1 : currentIndex;
+
+                                mainActivityInterface.getCurrentSet().movePosition(pos, insertAtIndex);
+                                mainActivityInterface.getSetMenuFragment().notifyItemCueNext();
+
+                                manualCue = true;
+                                int landedIndex = Math.max(effectiveCurrentIndex + 1, insertAtIndex);
+                                updateLastManualCuePosition(landedIndex);
+                                scrollToItem(landedIndex);
+                            } catch (Exception e) {
+                                e.printStackTrace();
+                            }
                         }
                     }
                     return true;
@@ -628,6 +649,26 @@ public class InlineSetList extends RecyclerView {
             vSongFolder = v.findViewById(R.id.cardview_folder);
             vSongFolder.setVisibility(View.GONE);
         }
+    }
+
+    // After we load a song from the set, we reset the manualPrime tag to false
+    // We also reset the lastManualPrimePosition back to the currentIndex + 1;
+    // This is called after loading from set
+    public void resetManualCue() {
+        manualCue = false;
+        if (mainActivityInterface != null) {
+            int size = mainActivityInterface.getCurrentSet().getCurrentSetSize();
+            int currentIndex = mainActivityInterface.getCurrentSet().getIndexSongInSet();
+            lastManualCuePosition = (currentIndex >= 0 && size > 0)
+                    ? Math.min(currentIndex + 1, size - 1)
+                    : -1;
+        } else {
+            lastManualCuePosition = -1;
+        }
+    }
+
+    private void updateLastManualCuePosition(int lastManualCuePosition) {
+        this.lastManualCuePosition = lastManualCuePosition;
     }
 
 }

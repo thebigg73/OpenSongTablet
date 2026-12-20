@@ -490,6 +490,15 @@ public class PresenterFragment extends Fragment {
             });
         }
     }
+    public void notifyInlineSetUpdated() {
+        if (myView!=null) {
+            try {
+                myView.inlineSetList.notifyInlineSetUpdated();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
     public void notifyToInsertAllInlineSet() {
         if (myView!=null) {
             myView.inlineSetList.post(() -> myView.inlineSetList.notifyToInsertAllInlineSet());

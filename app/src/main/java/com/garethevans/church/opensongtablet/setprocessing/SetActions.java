@@ -314,12 +314,10 @@ public class SetActions {
 
         // Firstly get the key if null and is in the filename
         if (mainActivityInterface.getVariations().getIsKeyVariation(folder,filename)) {
-            Log.d(TAG,"find the key from variations logic");
             String[] bits = mainActivityInterface.getVariations().getPreVariationInfo(folder, filename, key);
             folder = bits[0];
             filename = bits[1];
             key = bits[2];
-            Log.d(TAG,"found key:"+key);
         }
 
         if (key==null) {
@@ -767,7 +765,6 @@ public class SetActions {
 
         // The mUser3 field should contain all the images
         // Break all the images into the relevant slides
-        Log.d(TAG,"tempSong.getUser3()="+tempSong.getUser3());
         String[] separate_slide = tempSong.getUser3().trim().split("\n");
 
         StringBuilder slideCode = new StringBuilder();
@@ -1149,7 +1146,6 @@ public class SetActions {
 
             try {
                 if (xpp.getEventType() == XmlPullParser.END_TAG) {
-                    Log.d(TAG,"xpp.getName():"+xpp.getName());
                     if (xpp.getName().equals("slides") || xpp.getName().equals("slide_group")) {
                         custom_finished = true;
                     }
@@ -1188,7 +1184,6 @@ public class SetActions {
         Song tempSong = mainActivityInterface.getProcessSong().initialiseSong(
                 customLocStart + folderSlides, new_title);
 
-        Log.d(TAG,"custom_name:"+custom_name);
         if (custom_name.contains("# " + c.getResources().getString(R.string.note) + " # - ") || custom_name.contains("# Note # - ")) {
             // Prepare for a note
             custom_name = custom_name.replace("# " + c.getResources().getString(R.string.note) + " # - ", "");
@@ -1786,7 +1781,6 @@ public class SetActions {
                    "id": "249C5E5E-4E2E-498F-BC3A-32323D027D30",
                    "type": "divider",
                    "title": "Divider title"  */
-        Log.d(TAG,"this is a divider!");
         OpenChordsSetListItem openChordsSetListItem = new OpenChordsSetListItem();
         openChordsSetListItem.setId(String.valueOf(UUID.randomUUID()));
         openChordsSetListItem.setType("divider");
@@ -1795,8 +1789,6 @@ public class SetActions {
         if (folder==null || folder.isEmpty() || folder.equals("/")) {
             folder = mainActivityInterface.getMainfoldername();
         }
-        Log.d(TAG,"folder for divider:"+folder);
-        Log.d(TAG,"filename for divider:"+filename);
         if (setSlideGroupObject.getName()!=null && !setSlideGroupObject.getName().isEmpty()) {
             openChordsSetListItem.setTitle(setSlideGroupObject.getName());
         } else {

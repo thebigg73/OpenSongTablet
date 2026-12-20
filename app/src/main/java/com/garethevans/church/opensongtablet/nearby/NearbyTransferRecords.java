@@ -169,7 +169,6 @@ public class NearbyTransferRecords {
     }
 
     public void setLastFileReceivedURI(Uri lastFileReceivedURI) {
-        Log.d(TAG,"Setting the last file received Uri as:"+lastFileReceivedURI);
         this.lastFileReceivedURI = lastFileReceivedURI;
     }
     public Uri getLastFileReceivedURI() {

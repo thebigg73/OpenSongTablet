@@ -223,7 +223,7 @@ public class SetListItemCallback extends ItemTouchHelper.Callback {
         super.onSelectedChanged(viewHolder, actionState);
     }
 
-    @Override
+    /*@Override
     public void clearView(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
 
         // 1. Reset the visual translation (fixes the "sliver" and "stuck" view)
@@ -256,6 +256,43 @@ public class SetListItemCallback extends ItemTouchHelper.Callback {
             mainActivityInterface.getCurrentSet().updateSetTitleView();
             mainActivityInterface.getDisplayPrevNext().setPrevNext();
         }
-    }
+    }*/
 
+    @Override
+    public void clearView(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
+
+        // 1. Reset the visual translation (fixes the "sliver" and "stuck" view)
+        getDefaultUIUtil().clearView(viewHolder.itemView);
+        super.clearView(recyclerView, viewHolder);
+
+        // 2. Reset background color if it was a CardView
+        if (viewHolder.itemView instanceof CardView && originalColorForDragging != -1) {
+            ((CardView) viewHolder.itemView).setCardBackgroundColor(originalColorForDragging);
+        }
+
+        // 3. ONLY refresh everything if we were DRAGGING
+        // If we were swiping, the removeItem method handles the update safely.
+        if (dragging) {
+            dragging = false;
+
+            if (recyclerView.getAdapter() != null) {
+                SetAdapter adapter = (SetAdapter) recyclerView.getAdapter();
+                recyclerView.post(() -> {
+                    int count = adapter.getItemCount();
+                    if (count > 0) {
+                        adapter.notifyItemRangeChanged(0, count, "PAYLOAD_NUMBER_ONLY");
+                    }
+                    mainActivityInterface.getCurrentSet().updateSetTitleView();
+                    mainActivityInterface.notifyInlineSetChanged(-1);
+                    mainActivityInterface.getDisplayPrevNext().setPrevNext();
+                });
+            }
+        } else {
+            // We were swiping, not dragging.
+            // Just do a lightweight update for the title/buttons without
+            // nuking the RecyclerView's internal state.
+            mainActivityInterface.getCurrentSet().updateSetTitleView();
+            mainActivityInterface.getDisplayPrevNext().setPrevNext();
+        }
+    }
 }

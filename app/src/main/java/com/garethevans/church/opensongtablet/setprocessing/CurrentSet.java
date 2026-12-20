@@ -382,24 +382,17 @@ public class CurrentSet {
     }
 
     // Called when we long press on an item in the inline set (cue preference to move)
-    public void movePosition(int fromPosition) {
-        // We are moving the item to the position after the current index position
-        if (setItemInfos != null && getCurrentSetSize() > fromPosition) {
-            // Get the item we are moving
-            SetItemInfo itemToMove = setItemInfos.get(fromPosition);
+    public void movePosition(int fromPosition, int insertAtIndex) {
+        if (setItemInfos != null && fromPosition >= 0 && fromPosition < setItemInfos.size()) {
+            SetItemInfo itemToMove = setItemInfos.remove(fromPosition);
 
-            // Remove it from the set list
-            setItemInfos.remove(fromPosition);
-
-            // If this item was before the current index, we move the index back by one
-            if (fromPosition<getIndexSongInSet()) {
-                indexSongInSet --;
+            if (fromPosition < indexSongInSet) {
+                indexSongInSet--;
             }
 
-            // Now place the item after the current index
-            setItemInfos.add(getIndexSongInSet() + 1, itemToMove);
+            int clampedIndex = Math.max(0, Math.min(insertAtIndex, setItemInfos.size()));
+            setItemInfos.add(clampedIndex, itemToMove);
 
-            // Update the preference
             updateCurrentSetPreferences();
         }
     }
