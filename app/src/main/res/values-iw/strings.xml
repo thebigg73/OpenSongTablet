@@ -14,6 +14,8 @@
     <string name="abc_popup_width_info">רוחב החלון הקופץ כאחוז מרוחב המסך</string>
     <string name="abc_show_transport">בקרות תעבורה קופצות</string>
     <string name="abc_show_transport_info">כלול פקדי השמעת MIDI בחלון הקופץ ABC</string>
+    <string name="abc_tap_to_play">הקש כדי להשמיע תו</string>
+    <string name="abc_tap_to_play_info">אפשר השמעת שמע של תווים בעת הקשה על תווים</string>
     <string name="abc_transpose_to_song">טרנספוזציה אוטומטית לסולם שיר</string>
     <string name="abc_transpose_to_song_info">אם מוגדר סולם בשיר ובסימון abc, האפליקציה תנסה להתאים את הפלט של סימון abc לסולם השיר.</string>
     <string name="about">אוֹדוֹת</string>
@@ -871,6 +873,10 @@
     <string name="nearby_messages_info">ניתן להקצות את ההודעות לבקרות פעולה (למשל, כפתורי עמוד) אך גם להוסיף אותן לפעולות MIDI מותאמות אישית כך שמכשירים מחוברים יקבלו הודעה על שליחת פעולת MIDI.</string>
     <string name="nearby_messages_sticky">הודעות דביקות בקרבת מקום</string>
     <string name="nearby_messages_sticky_info">הצג כל הודעות טקסט שהתקבלו ממארח ​​Nearby כפתק דביק. אם כבוי, ההודעות מוצגות כתיבות התראה המוצגות למשך מספר שניות</string>
+    <string name="nearby_receive_current_set">הזמנת לעדכן את ההגדרות הנוכחיות שלך באמצעות מכשיר מחובר</string>
+    <string name="nearby_receive_current_set_info">פעולה זו תמחק ותחליף את הסט הנוכחי שלך</string>
+    <string name="nearby_share_this">שתף עם מכשירים מחוברים</string>
+    <string name="nearby_share_this_info">לכל המכשירים המחוברים תינתן האפשרות לקבל פריט זה</string>
     <string name="network_error">שגיאת רשת</string>
     <string name="new_category">קטגוריה חדשה</string>
     <string name="new_folder">צור תיקיית שירים חדשה</string>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
-    <resources xmlns:tools="http://schemas.android.com/tools">
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="abc_add_to_song">Kopieer abc-notasie na liedjie</string>
     <string name="abc_editor">Abc webredakteur</string>
     <string name="abc_include_tab">Sluit tablatuur in</string>
@@ -14,6 +14,8 @@
     <string name="abc_popup_width_info">Die breedte van die opspringvenster as \'n persentasie van die skermwydte</string>
     <string name="abc_show_transport">Opspringvervoerkontroles</string>
     <string name="abc_show_transport_info">Sluit midi-terugspeelkontroles in die ABC-opspringvenster in</string>
+    <string name="abc_tap_to_play">Tik om noot te speel</string>
+    <string name="abc_tap_to_play_info">Laat noot-klankweergawe toe wanneer partituur getik word</string>
     <string name="abc_transpose_to_song">Transponeer outomaties na liedsleutel</string>
     <string name="abc_transpose_to_song_info">As \'n sleutel in die liedjie en in die abc-notasie gestel is, sal die toepassing probeer om die uitvoer van die abc-notasie aan te pas om by die liedjiesleutel te pas.</string>
     <string name="about">Oor</string>
@@ -870,6 +872,10 @@
     <string name="nearby_messages_info">Die boodskappe kan aan aksiekontroles toegeken word (bv. bladsyknoppies), maar ook by pasgemaakte MIDI-aksies gevoeg word, sodat gekoppelde toestelle in kennis gestel word van \'n MIDI-aksie wat gestuur word</string>
     <string name="nearby_messages_sticky">Klewerige boodskappe in die omgewing</string>
     <string name="nearby_messages_sticky_info">Wys enige sms-boodskappe wat van die nabygeleë gasheer ontvang is as \'n taai noot.  As dit afgeskakel is, word boodskappe vertoon as waarskuwingskassies wat vir \'n paar sekondes vertoon word</string>
+    <string name="nearby_receive_current_set">Jy is genooi om jou huidige stel deur \'n gekoppelde toestel op te dateer</string>
+    <string name="nearby_receive_current_set_info">Dit sal jou bestaande stel uitvee en vervang</string>
+    <string name="nearby_share_this">Deel met gekoppelde toestelle</string>
+    <string name="nearby_share_this_info">Alle gekoppelde toestelle sal die opsie kry om hierdie item te ontvang</string>
     <string name="network_error">Netwerk fout</string>
     <string name="new_category">Nuwe kategorie</string>
     <string name="new_folder">Skep nuwe lied gids</string>

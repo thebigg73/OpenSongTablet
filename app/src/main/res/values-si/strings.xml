@@ -14,6 +14,8 @@
     <string name="abc_popup_width_info">උත්පතන කවුළුවේ පළල තිරයේ පළලෙහි ප්‍රතිශතයක් ලෙස</string>
     <string name="abc_show_transport">උත්පතන ප්‍රවාහන පාලන</string>
     <string name="abc_show_transport_info">ABC උත්පතන කවුළුවේ midi නැවත ධාවනය පාලනයන් ඇතුළත් කරන්න.</string>
+    <string name="abc_tap_to_play">සටහන වාදනය කිරීමට තට්ටු කරන්න</string>
+    <string name="abc_tap_to_play_info">ලකුණු තට්ටු කරන විට සටහන් ශ්‍රව්‍ය නැවත ධාවනයට ඉඩ දෙන්න</string>
     <string name="abc_transpose_to_song">ගීත යතුරට ස්වයංක්‍රීයව මාරු කරන්න</string>
     <string name="abc_transpose_to_song_info">ගීතයේ සහ abc අංකනයේ යතුරක් සකසා ඇත්නම්, යෙදුම ගීත යතුරට ගැළපෙන පරිදි abc අංකනයේ ප්‍රතිදානය සකස් කිරීමට උත්සාහ කරයි.</string>
     <string name="about">ගැන</string>
@@ -870,6 +872,10 @@
     <string name="nearby_messages_info">පණිවිඩ ක්‍රියා පාලන වෙත පැවරිය හැක (උදා: පිටු බොත්තම්) නමුත් අභිරුචි MIDI ක්‍රියාවන්ට ද එක් කළ හැකි බැවින් සම්බන්ධිත උපාංගවලට යවන ලද MIDI ක්‍රියාවක් පිළිබඳව දැනුම් දෙනු ලැබේ.</string>
     <string name="nearby_messages_sticky">ඇලෙන සුළු පණිවිඩ</string>
     <string name="nearby_messages_sticky_info">Nearby host වෙතින් ලැබෙන ඕනෑම කෙටි පණිවිඩයක් ඇලෙන සුළු සටහනක් ලෙස පෙන්වන්න.  ක්‍රියා විරහිත කර ඇත්නම්, පණිවිඩ තත්පර කිහිපයක් සඳහා සංදර්ශක වන අනතුරු ඇඟවීමේ කොටු ලෙස පෙන්වනු ලැබේ</string>
+    <string name="nearby_receive_current_set">සම්බන්ධිත උපාංගයක් මඟින් ඔබගේ වත්මන් කට්ටලය යාවත්කාලීන කිරීමට ඔබට ආරාධනා කර ඇත.</string>
+    <string name="nearby_receive_current_set_info">මෙය ඔබගේ පවතින වත්මන් කට්ටලය මකා දමා ප්‍රතිස්ථාපනය කරනු ඇත.</string>
+    <string name="nearby_share_this">සම්බන්ධිත උපාංග සමඟ බෙදා ගන්න</string>
+    <string name="nearby_share_this_info">සම්බන්ධිත සියලුම උපාංගවලට මෙම අයිතමය ලබා ගැනීමේ විකල්පය ලබා දෙනු ඇත.</string>
     <string name="network_error">ජාල දෝෂය</string>
     <string name="new_category">නව කාණ්ඩය</string>
     <string name="new_folder">නව ගීත ෆෝල්ඩරයක් සාදන්න</string>

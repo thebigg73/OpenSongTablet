@@ -14,6 +14,8 @@
     <string name="abc_popup_width_info">Die Breite des Popup-Fensters als Prozentsatz der Bildschirmbreite</string>
     <string name="abc_show_transport">Popup-Transportsteuerungen</string>
     <string name="abc_show_transport_info">Füge MIDI-Wiedergabesteuerungen zum ABC-Popup-Fenster hinzu.</string>
+    <string name="abc_tap_to_play">Zum Abspielen der Note tippen</string>
+    <string name="abc_tap_to_play_info">Notenwiedergabe beim Antippen der Partitur zulassen</string>
     <string name="abc_transpose_to_song">Automatische Transponierung in die Tonart des Songs</string>
     <string name="abc_transpose_to_song_info">Wenn im Song und in der abc-Notation eine Tonart festgelegt ist, versucht die App, die Ausgabe der abc-Notation an die Tonart des Songs anzupassen.</string>
     <string name="about">Über</string>
@@ -870,6 +872,10 @@
     <string name="nearby_messages_info">Die Befehle können Aktionssteuerelementen (z. B. Seitenschaltflächen) zugewiesen werden, aber auch benutzerdefinierten MIDI-Aktionen hinzugefügt werden, so dass angeschlossene Geräte über das Senden einer MIDI-Aktion benachrichtigt werden</string>
     <string name="nearby_messages_sticky">Sticky Nachrichten in der Nähe</string>
     <string name="nearby_messages_sticky_info">Zeigen Sie alle Textnachrichten, die Sie vom Gastgeber in der Nähe erhalten haben, als Haftnotiz an.  Im ausgeschalteten Zustand werden Meldungen als Warnfelder angezeigt, die einige Sekunden lang angezeigt werden</string>
+    <string name="nearby_receive_current_set">Sie wurden von einem verbundenen Gerät eingeladen, Ihre aktuellen Einstellungen zu aktualisieren.</string>
+    <string name="nearby_receive_current_set_info">Dadurch werden Ihre bestehenden Einstellungen gelöscht und ersetzt.</string>
+    <string name="nearby_share_this">Mit verbundenen Geräten teilen</string>
+    <string name="nearby_share_this_info">Alle verbundenen Geräte erhalten die Option, diesen Artikel zu erhalten.</string>
     <string name="network_error">Netzwerkfehler</string>
     <string name="new_category">Neue Kategorie</string>
     <string name="new_folder">Neuen Song-Ordner erstellen</string>

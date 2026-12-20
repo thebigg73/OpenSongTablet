@@ -14,6 +14,8 @@
     <string name="abc_popup_width_info">Larghezza della finestra popup come percentuale della larghezza dello schermo</string>
     <string name="abc_show_transport">Barra di riproduzione nel popup ABC</string>
     <string name="abc_show_transport_info">Mostra i comandi di riproduzione MIDI</string>
+    <string name="abc_tap_to_play">Tocca per riprodurre la nota</string>
+    <string name="abc_tap_to_play_info">Consenti la riproduzione audio delle note quando tocchi lo spartito</string>
     <string name="abc_transpose_to_song">Trasposizione automatica alla tonalità del brano</string>
     <string name="abc_transpose_to_song_info">Se una tonalità è impostata nel brano e nella notazione abc, l\'app proverà a modificare l\'output della notazione abc in modo che corrisponda alla tonalità del brano.</string>
     <string name="about">Informazioni ed altro</string>
@@ -870,6 +872,10 @@
     <string name="nearby_messages_info">I messaggi possono essere assegnati a specifiche azioni (ad esempio i pulsanti delle pagine), ma anche aggiunti alle azioni MIDI personalizzate in modo che i dispositivi collegati ricevano una notifica dell\'invio di un\'azione MIDI</string>
     <string name="nearby_messages_sticky">Messaggi ricevuti come nota adesiva</string>
     <string name="nearby_messages_sticky_info">Mostra tutti i messaggi di testo ricevuti dall\'host connesso come una nota adesiva.  Se disattivato, i messaggi verranno visualizzati in riquadri di avviso temporanei</string>
+    <string name="nearby_receive_current_set">Hai ricevuto un invito ad aggiornare le tue impostazioni attuali tramite un dispositivo connesso</string>
+    <string name="nearby_receive_current_set_info">Questo eliminerà e sostituirà il tuo set corrente esistente</string>
+    <string name="nearby_share_this">Condividi con i dispositivi connessi</string>
+    <string name="nearby_share_this_info">A tutti i dispositivi connessi verrà offerta la possibilità di ricevere questo articolo</string>
     <string name="network_error">Errore di rete</string>
     <string name="new_category">Nuova categoria</string>
     <string name="new_folder">Crea nuova cartella del brano</string>

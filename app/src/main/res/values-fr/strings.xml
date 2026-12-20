@@ -14,6 +14,8 @@
     <string name="abc_popup_width_info">La largeur de la fenêtre contextuelle en pourcentage de la largeur de l\'écran</string>
     <string name="abc_show_transport">Commandes de transport contextuelles</string>
     <string name="abc_show_transport_info">Inclure les commandes de lecture MIDI dans la fenêtre contextuelle ABC</string>
+    <string name="abc_tap_to_play">Appuyez pour jouer la note</string>
+    <string name="abc_tap_to_play_info">Autoriser la lecture audio des notes lors de la saisie de la partition</string>
     <string name="abc_transpose_to_song">Transposition automatique à la clé de la chanson</string>
     <string name="abc_transpose_to_song_info">Si une clé est définie dans la chanson et dans la notation abc, l\'application essaiera d\'ajuster la sortie de la notation abc pour qu\'elle corresponde à la clé de la chanson.</string>
     <string name="about">À propos</string>
@@ -870,6 +872,10 @@
     <string name="nearby_messages_info">Les messages peuvent être attribués à des commandes d’action (par exemple, des boutons de page), mais également ajoutés à des actions MIDI personnalisées afin que les appareils connectés soient avertis de l’envoi d’une action MIDI</string>
     <string name="nearby_messages_sticky">Messages collants à proximité</string>
     <string name="nearby_messages_sticky_info">Affichez tous les messages texte reçus de l’appareil à proximité sous forme de pense-bête.  S’il est désactivé, les messages s’affichent sous forme de boîtes d’alerte qui s’affichent pendant quelques secondes</string>
+    <string name="nearby_receive_current_set">Vous avez été invité à mettre à jour votre configuration actuelle via un appareil connecté.</string>
+    <string name="nearby_receive_current_set_info">Cela supprimera et remplacera votre ensemble actuel.</string>
+    <string name="nearby_share_this">Partager avec les appareils connectés</string>
+    <string name="nearby_share_this_info">Tous les appareils connectés auront la possibilité de recevoir cet article.</string>
     <string name="network_error">Erreur de réseau</string>
     <string name="new_category">Nouvelle catégorie</string>
     <string name="new_folder">Créer un nouveau dossier de la chanson</string>

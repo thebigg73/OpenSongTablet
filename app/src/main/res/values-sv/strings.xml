@@ -14,6 +14,8 @@
     <string name="abc_popup_width_info">Bredden på popup-fönstret i procent av skärmens bredd</string>
     <string name="abc_show_transport">Popup-transportkontroller</string>
     <string name="abc_show_transport_info">Inkludera MIDI-uppspelningskontroller i ABC-popupfönstret</string>
+    <string name="abc_tap_to_play">Tryck för att spela noten</string>
+    <string name="abc_tap_to_play_info">Tillåt uppspelning av ljudnoter när du trycker på partitur</string>
     <string name="abc_transpose_to_song">Autotransponera till sångnyckel</string>
     <string name="abc_transpose_to_song_info">Om en tangent är inställd i låten och i abc-notationen, kommer appen att försöka justera utmatningen av abc-notationen för att matcha sångnyckeln.</string>
     <string name="about">Handla om</string>
@@ -870,6 +872,10 @@
     <string name="nearby_messages_info">Meddelandena kan tilldelas till åtgärdskontroller (t.ex. sidknappar) men också läggas till i anpassade MIDI-åtgärder så att anslutna enheter meddelas om att en MIDI-åtgärd skickas</string>
     <string name="nearby_messages_sticky">Klibbiga meddelanden i närheten</string>
     <string name="nearby_messages_sticky_info">Visa alla textmeddelanden som tas emot från värden i närheten som en klisterlapp.  Om den är avstängd visas meddelanden som varningsrutor som visas i några sekunder</string>
+    <string name="nearby_receive_current_set">Du har blivit inbjuden att uppdatera din nuvarande inställning via en ansluten enhet</string>
+    <string name="nearby_receive_current_set_info">Detta kommer att ta bort och ersätta din befintliga uppsättning</string>
+    <string name="nearby_share_this">Dela med anslutna enheter</string>
+    <string name="nearby_share_this_info">Alla anslutna enheter kommer att få möjlighet att ta emot den här artikeln</string>
     <string name="network_error">Nätverksfel</string>
     <string name="new_category">Ny kategori</string>
     <string name="new_folder">Skapa ny låtmapp</string>

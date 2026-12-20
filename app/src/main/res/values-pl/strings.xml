@@ -14,6 +14,8 @@
     <string name="abc_popup_width_info">Szerokość wyskakującego okna jako procent szerokości ekranu</string>
     <string name="abc_show_transport">Sterowanie transportem pop-up</string>
     <string name="abc_show_transport_info">Dodaj elementy sterujące odtwarzaniem MIDI w oknie podręcznym ABC</string>
+    <string name="abc_tap_to_play">Dotknij, aby zagrać nutę</string>
+    <string name="abc_tap_to_play_info">Zezwalaj na odtwarzanie dźwięku nut podczas stuknięcia w partyturę</string>
     <string name="abc_transpose_to_song">Automatyczna transpozycja do tonacji piosenki</string>
     <string name="abc_transpose_to_song_info">Jeśli tonacja jest ustawiona w piosence i w notacji abc, aplikacja spróbuje dostosować wyjście notacji abc, aby pasowało do tonacji piosenki.</string>
     <string name="about">O aplikacji</string>
@@ -870,6 +872,10 @@
     <string name="nearby_messages_info">Wiadomości mogą być przypisywane do narzędzi czynności (np. przycisków stron), ale także dodawane do własnych czynności MIDI, dzięki czemu podłączone urządzenia są powiadamiane o wysyłanej czynności MIDI</string>
     <string name="nearby_messages_sticky">Przyklejone wiadomości w pobliżu</string>
     <string name="nearby_messages_sticky_info">Pokaż wszystkie wiadomości tekstowe odebrane od hosta w pobliżu jako karteczkę samoprzylepną.  Jeśli ta opcja jest wyłączona, komunikaty są wyświetlane jako okna alertów, które są wyświetlane przez kilka sekund</string>
+    <string name="nearby_receive_current_set">Zaproszono Cię do aktualizacji Twojego bieżącego zestawu za pomocą podłączonego urządzenia</string>
+    <string name="nearby_receive_current_set_info">Spowoduje to usunięcie i zastąpienie istniejącego zestawu</string>
+    <string name="nearby_share_this">Udostępnij podłączonym urządzeniom</string>
+    <string name="nearby_share_this_info">Wszystkie podłączone urządzenia będą miały możliwość odbioru tego elementu</string>
     <string name="network_error">Błąd sieci</string>
     <string name="new_category">Nowa kategoria</string>
     <string name="new_folder">Utwórz nowy katalog piosenek</string>

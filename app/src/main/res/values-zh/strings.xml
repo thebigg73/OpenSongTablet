@@ -14,6 +14,8 @@
     <string name="abc_popup_width_info">弹出窗口的宽度占屏幕宽度的百分比</string>
     <string name="abc_show_transport">弹出式运输控制</string>
     <string name="abc_show_transport_info">在ABC弹出窗口中添加MIDI播放控制按钮</string>
+    <string name="abc_tap_to_play">点击播放音符</string>
+    <string name="abc_tap_to_play_info">点击乐谱时允许播放音符音频</string>
     <string name="abc_transpose_to_song">自动移调到乐曲键</string>
     <string name="abc_transpose_to_song_info">如果在歌曲和 abc 表示法中设置了键，应用程序将尝试调整 abc 表示法的输出以匹配歌曲键。</string>
     <string name="about">关于</string>
@@ -870,6 +872,10 @@
     <string name="nearby_messages_info">这些消息可以分配给操作控件（例如页面按钮），也可以添加到自定义 MIDI 操作中，以便连接的设备收到正在发送的 MIDI 操作的通知</string>
     <string name="nearby_messages_sticky">粘性附近消息</string>
     <string name="nearby_messages_sticky_info">将从附近房东收到的任何短信显示为便签。 如果关闭，消息将显示为显示几秒钟的警告框</string>
+    <string name="nearby_receive_current_set">您已收到通过联网设备更新当前设置的邀请</string>
+    <string name="nearby_receive_current_set_info">这将删除并替换您现有的当前设置。</string>
+    <string name="nearby_share_this">与联网设备共享</string>
+    <string name="nearby_share_this_info">所有连接的设备都可以选择接收此物品。</string>
     <string name="network_error">网络错误</string>
     <string name="new_category">新类别</string>
     <string name="new_folder">创建新文件夹的歌曲</string>

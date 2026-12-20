@@ -14,6 +14,8 @@
     <string name="abc_popup_width_info">Šířka vyskakovacího okna v procentech šířky obrazovky</string>
     <string name="abc_show_transport">Ovládací prvky pro vyskakovací transport</string>
     <string name="abc_show_transport_info">Zahrnout ovládací prvky přehrávání MIDI do vyskakovacího okna ABC</string>
+    <string name="abc_tap_to_play">Klepnutím přehrajete notu</string>
+    <string name="abc_tap_to_play_info">Povolit přehrávání zvuku noty při klepnutí na notový zápis</string>
     <string name="abc_transpose_to_song">Automatická transpozice do tóniny písně</string>
     <string name="abc_transpose_to_song_info">Pokud je ve skladbě a v notaci abc nastavena tónina, aplikace se pokusí upravit výstup notace abc tak, aby odpovídal tónině skladby.</string>
     <string name="about">Asi</string>
@@ -870,6 +872,10 @@
     <string name="nearby_messages_info">Zprávy lze přiřadit k ovládacím prvkům akcí (např. tlačítkům stránky), ale také je přidat k vlastním akcím MIDI, takže připojená zařízení jsou upozorněna na odeslání akce MIDI</string>
     <string name="nearby_messages_sticky">Přilepené zprávy v okolí</string>
     <string name="nearby_messages_sticky_info">Zobrazit všechny textové zprávy přijaté od hostitele v okolí jako lístek s poznámkou.  Pokud je tato možnost vypnutá, zprávy se zobrazují jako výstražná pole, která se zobrazí na několik sekund</string>
+    <string name="nearby_receive_current_set">Pozvali vás k aktualizaci vaší aktuální sady pomocí připojeného zařízení.</string>
+    <string name="nearby_receive_current_set_info">Tímto se smaže a nahradí vaše stávající aktuální sada</string>
+    <string name="nearby_share_this">Sdílení s připojenými zařízeními</string>
+    <string name="nearby_share_this_info">Všechna připojená zařízení budou mít možnost tuto položku přijmout.</string>
     <string name="network_error">Chyba sítě</string>
     <string name="new_category">Nová kategorie</string>
     <string name="new_folder">Vytvořit novou složku písně</string>

@@ -14,6 +14,8 @@
     <string name="abc_popup_width_info">A felugró ablak szélessége a képernyő szélességének százalékában</string>
     <string name="abc_show_transport">Felugró átviteli vezérlők</string>
     <string name="abc_show_transport_info">MIDI lejátszási vezérlők hozzáadása az ABC felugró ablakhoz</string>
+    <string name="abc_tap_to_play">Koppintson a hangjegy lejátszásához</string>
+    <string name="abc_tap_to_play_info">Hangjegy lejátszásának engedélyezése kotta kopogtatásakor</string>
     <string name="abc_transpose_to_song">Automatikus transzponálás a dal kulcsára</string>
     <string name="abc_transpose_to_song_info">Εάν έχει οριστεί ένα πλήκτρο στο τραγούδι και στη σημειογραφία abc, η εφαρμογή θα προσπαθήσει να προσαρμόσει την έξοδο της σημειογραφίας abc ώστε να ταιριάζει με το πλήκτρο τραγουδιού.</string>
     <string name="about">Ról ről</string>
@@ -870,6 +872,10 @@
     <string name="nearby_messages_info">Az üzenetek műveletvezérlőkhöz (pl. oldalgombokhoz) rendelhetők, de egyéni MIDI-műveletekhez is hozzáadhatók, így a csatlakoztatott eszközök értesítést kapnak a MIDI-műveletek küldéséről</string>
     <string name="nearby_messages_sticky">Öntapadó üzenetek a közelben</string>
     <string name="nearby_messages_sticky_info">A közeli gazdagéptől kapott szöveges üzenetek megjelenítése cetliként.  Ha ki van kapcsolva, az üzenetek figyelmeztető mezőkként jelennek meg, amelyek néhány másodpercig jelennek meg</string>
+    <string name="nearby_receive_current_set">Meghívtak a csatlakoztatott eszköz által beállított aktuális beállítás frissítésére</string>
+    <string name="nearby_receive_current_set_info">Ez törli és felülírja a meglévő aktuális készletet</string>
+    <string name="nearby_share_this">Megosztás csatlakoztatott eszközökkel</string>
+    <string name="nearby_share_this_info">Minden csatlakoztatott eszköz választhatja ezt az elemet.</string>
     <string name="network_error">Hálózati hiba</string>
     <string name="new_category">Új kategória</string>
     <string name="new_folder">Hozzon létre új dalt mappa</string>

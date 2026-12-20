@@ -14,6 +14,8 @@
     <string name="abc_popup_width_info">Το πλάτος του αναδυόμενου παραθύρου ως ποσοστό του πλάτους της οθόνης</string>
     <string name="abc_show_transport">Στοιχεία ελέγχου μεταφοράς με αναδυόμενα παράθυρα</string>
     <string name="abc_show_transport_info">Συμπεριλάβετε στοιχεία ελέγχου αναπαραγωγής midi στο αναδυόμενο παράθυρο ABC</string>
+    <string name="abc_tap_to_play">Πατήστε για αναπαραγωγή νότας</string>
+    <string name="abc_tap_to_play_info">Επιτρέψτε την αναπαραγωγή ήχου νότας όταν πατάτε την παρτιτούρα</string>
     <string name="abc_transpose_to_song">Αυτόματη μεταφορά στο πλήκτρο τραγουδιού</string>
     <string name="abc_transpose_to_song_info">Εάν έχει οριστεί ένα πλήκτρο στο τραγούδι και στη σημειογραφία abc, η εφαρμογή θα προσπαθήσει να προσαρμόσει την έξοδο της σημειογραφίας abc ώστε να ταιριάζει με το πλήκτρο τραγουδιού.</string>
     <string name="about">Σχετικά με</string>
@@ -870,6 +872,10 @@
     <string name="nearby_messages_info">Τα μηνύματα μπορούν να αντιστοιχιστούν σε στοιχεία ελέγχου ενεργειών (π.χ. κουμπιά σελίδας), αλλά και να προστεθούν σε προσαρμοσμένες ενέργειες MIDI, ώστε οι συνδεδεμένες συσκευές να ειδοποιούνται για την αποστολή μιας ενέργειας MIDI</string>
     <string name="nearby_messages_sticky">Κολλώδη κοντινά μηνύματα</string>
     <string name="nearby_messages_sticky_info">Εμφανίστε τυχόν μηνύματα κειμένου που λάβατε από τον οικοδεσπότη του Nearby ως αυτοκόλλητη σημείωση.  Εάν είναι απενεργοποιημένη, τα μηνύματα εμφανίζονται ως πλαίσια ειδοποίησης που εμφανίζονται για λίγα δευτερόλεπτα</string>
+    <string name="nearby_receive_current_set">Έχετε προσκαλέσει να ενημερώσετε το τρέχον σύνολο δεδομένων σας από μια συνδεδεμένη συσκευή</string>
+    <string name="nearby_receive_current_set_info">Αυτό θα διαγράψει και θα αντικαταστήσει το υπάρχον τρέχον σύνολο</string>
+    <string name="nearby_share_this">Κοινή χρήση με συνδεδεμένες συσκευές</string>
+    <string name="nearby_share_this_info">Όλες οι συνδεδεμένες συσκευές θα έχουν την επιλογή να λάβουν αυτό το στοιχείο</string>
     <string name="network_error">Σφάλμα δικτύου</string>
     <string name="new_category">Νέα κατηγορία</string>
     <string name="new_folder">Δημιουργία νέου φακέλου τραγουδιού</string>

@@ -14,6 +14,8 @@
     <string name="abc_popup_width_info">Ширина спливаючого вікна у відсотках від ширини екрана</string>
     <string name="abc_show_transport">Елементи керування транспортуванням у спливаючих вікнах</string>
     <string name="abc_show_transport_info">Додати елементи керування відтворенням MIDI-файлів у спливаюче вікно ABC</string>
+    <string name="abc_tap_to_play">Натисніть, щоб відтворити ноту</string>
+    <string name="abc_tap_to_play_info">Дозволити відтворення аудіонот під час натискання партитури</string>
     <string name="abc_transpose_to_song">Autotransponera till sångnyckel</string>
     <string name="abc_transpose_to_song_info">Якщо в пісні та нотації abc встановлено тональність, програма спробує налаштувати вихід нотації abc відповідно до тональності пісні.</string>
     <string name="about">Про</string>
@@ -870,6 +872,10 @@
     <string name="nearby_messages_info">Повідомлення можна призначити елементам керування діями (наприклад, кнопкам сторінки), а також додати до користувацьких дій MIDI, щоб підключені пристрої отримували сповіщення про надсилання MIDI-дії</string>
     <string name="nearby_messages_sticky">Наліпки поблизу</string>
     <string name="nearby_messages_sticky_info">Відображати текстові повідомлення, отримані від організатора поблизу, як наліпку.  Якщо цей параметр вимкнено, повідомлення відображатимуться у вигляді вікон попереджень, які відображатимуться протягом кількох секунд</string>
+    <string name="nearby_receive_current_set">Ви отримали запрошення оновити свій поточний набір за допомогою підключеного пристрою</string>
+    <string name="nearby_receive_current_set_info">Це видалить та замінить ваш поточний набір</string>
+    <string name="nearby_share_this">Поділитися з підключеними пристроями</string>
+    <string name="nearby_share_this_info">Усім підключеним пристроям буде надано можливість отримати цей товар.</string>
     <string name="network_error">Помилка мережі</string>
     <string name="new_category">Нова категорія</string>
     <string name="new_folder">Створення нової папки</string>
