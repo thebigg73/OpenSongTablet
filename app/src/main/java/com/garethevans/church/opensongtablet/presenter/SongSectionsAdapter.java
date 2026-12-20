@@ -17,6 +17,7 @@ import com.garethevans.church.opensongtablet.R;
 import com.garethevans.church.opensongtablet.interfaces.DisplayInterface;
 import com.garethevans.church.opensongtablet.interfaces.MainActivityInterface;
 import com.garethevans.church.opensongtablet.preferences.TextInputBottomSheet;
+import com.garethevans.church.opensongtablet.songprocessing.Song;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -47,7 +48,7 @@ public class SongSectionsAdapter extends RecyclerView.Adapter<SongSectionViewHol
         offColor = mainActivityInterface.getPalette().primaryVariant;
     }
 
-    public void buildSongSections() {
+    /*public void buildSongSections() {
         if (songSections == null) {
             songSections = new ArrayList<>();
         } else {
@@ -74,6 +75,52 @@ public class SongSectionsAdapter extends RecyclerView.Adapter<SongSectionViewHol
         }
         highlightedArray = new SparseBooleanArray();
         notifyItemRangeChanged(0, mainActivityInterface.getSong().getPresoOrderSongSections().size());
+    }*/
+    public void buildSongSections() {
+        if (songSections == null) {
+            songSections = new ArrayList<>();
+        } else {
+            int oldSize = songSections.size();
+            songSections.clear();
+            if (oldSize > 0) {
+                notifyItemRangeRemoved(0, oldSize);
+            }
+        }
+
+        Song song = mainActivityInterface.getSong();
+        if (song == null) {
+            return;
+        }
+
+        if (song.getFiletype() == null) {
+            song.setFiletype(mainActivityInterface.getStorageAccess()
+                    .tryToFixFileTypeFromNull(song.getFilename()));
+        }
+
+        List<String> sections = song.getPresoOrderSongSections();
+        if (sections == null || sections.isEmpty()) {
+            sections = song.getSongSections();
+        }
+        if (sections == null) {
+            highlightedArray = new SparseBooleanArray();
+            return;
+        }
+
+        for (int x = 0; x < sections.size(); x++) {
+            String[] bits = splitHeadingAndContent(sections.get(x));
+
+            SongSectionInfo songSectionInfo = new SongSectionInfo();
+            songSectionInfo.heading = bits[0];
+            songSectionInfo.content = bits[1];
+            songSectionInfo.needsImage = !"XML".equals(song.getFiletype());
+            songSectionInfo.position = x;
+            songSections.add(songSectionInfo);
+        }
+
+        highlightedArray = new SparseBooleanArray();
+        if (!songSections.isEmpty()) {
+            notifyItemRangeInserted(0, songSections.size());
+        }
     }
 
     private String[] splitHeadingAndContent(String sectionContent) {
@@ -190,8 +237,6 @@ public class SongSectionsAdapter extends RecyclerView.Adapter<SongSectionViewHol
             holder.content.setVisibility(View.GONE);
         }
 
-        //Log.d(TAG,"needsImage: "+needsImage);
-
         if (needsImage) {
             holder.image.setVisibility(View.VISIBLE);
             holder.heading.setVisibility(View.GONE);
@@ -214,10 +259,7 @@ public class SongSectionsAdapter extends RecyclerView.Adapter<SongSectionViewHol
     private void bottomSheetEdit(int section) {
         // Keep a reference to this section
         sectionEdited = section;
-        Log.d(TAG,"sectionEdited:"+sectionEdited);
-        Log.d(TAG,"content before tweak:"+mainActivityInterface.getSong().getPresoOrderSongSections().get(section));
         sectionEditedContent = mainActivityInterface.getSong().getPresoOrderSongSections().get(section).replace(groupline_string,"\n");
-        Log.d(TAG,"content after tweak:"+sectionEditedContent);
 
         // Get the current header
         String[] lines = sectionEditedContent.split("\n");
@@ -231,8 +273,6 @@ public class SongSectionsAdapter extends RecyclerView.Adapter<SongSectionViewHol
             }
         }
         sectionEditedContent = stringBuilder.toString();
-
-        Log.d(TAG, "sectionEditedHeader:"+sectionEditedHeader+"\nsectionEditedContent:"+sectionEditedContent);
 
         // Open up the text for this section in a bottom sheet for editing
         TextInputBottomSheet textInputBottomSheet = new TextInputBottomSheet(songSectionsFragment, "SongSectionsFragment",
@@ -297,7 +337,6 @@ public class SongSectionsAdapter extends RecyclerView.Adapter<SongSectionViewHol
     }
 
     public void setSectionEditedContent(String content) {
-        Log.d(TAG,"returnedText:"+content);
         if (sectionEdited > -1) {
             try {
                 // Update the song sections
@@ -313,8 +352,6 @@ public class SongSectionsAdapter extends RecyclerView.Adapter<SongSectionViewHol
                 String[] bits = splitHeadingAndContent(newBits);
 
                 SongSectionInfo songSectionInfo = new SongSectionInfo();
-                Log.d(TAG,"bits[0]:"+bits[0]);
-                Log.d(TAG,"bits[1]:"+bits[1]);
                 songSectionInfo.heading = bits[0];
                 songSectionInfo.content = bits[1];
                 if (mainActivityInterface.getSong().getFiletype()==null) {

@@ -20,6 +20,7 @@ import androidx.core.widget.TextViewCompat;
 
 import com.garethevans.church.opensongtablet.R;
 import com.garethevans.church.opensongtablet.interfaces.MainActivityInterface;
+import com.garethevans.church.opensongtablet.screensetup.Palette;
 
 public class SongProjectionInfo extends LinearLayoutCompat {
 
@@ -33,6 +34,7 @@ public class SongProjectionInfo extends LinearLayoutCompat {
     @SuppressWarnings({"unused","FieldCanBeLocal"})
     private final String TAG = "SongProjectionInfo";
     private final String performance_string, hybrid_string;
+    private Palette palette;
 
     public SongProjectionInfo(@NonNull Context context, @Nullable @org.jetbrains.annotations.Nullable AttributeSet attrs) {
         super(context, attrs);
@@ -59,6 +61,11 @@ public class SongProjectionInfo extends LinearLayoutCompat {
 
         performance_string = context.getString(R.string.mode_performance);
         hybrid_string = context.getString(R.string.mode_hybrid);
+
+        if (!isInEditMode()) {
+            palette = new Palette(context);
+
+        }
     }
 
 
@@ -77,6 +84,10 @@ public class SongProjectionInfo extends LinearLayoutCompat {
             showMiniLogo(false);
             smallText(mainActivityInterface, true);
             castSongInfo.setBackgroundColor(Color.TRANSPARENT);
+            songTitle.setTextColor(palette.textColor);
+            songAuthor.setTextColor(palette.textColor);
+            songCCLI.setTextColor(palette.textColor);
+            songCopyright.setTextColor(palette.textColor);
         } else if (!mainActivityInterface.getMode().equals(c.getString(R.string.mode_performance)) &&
                     !mainActivityInterface.getMode().equals(c.getString(R.string.mode_hybrid))) {
             // The bottom bar for the secondary display in Stage and Presenter mode
@@ -179,11 +190,11 @@ public class SongProjectionInfo extends LinearLayoutCompat {
             textClock.setTypeface(typeface);
 
             // IV - A dialog uses white text
-            int color = android.R.color.white;
-            songTitle.setTextColor(getResources().getColor(color));
-            songAuthor.setTextColor(getResources().getColor(color));
-            songCopyright.setTextColor(getResources().getColor(color));
-            songCCLI.setTextColor(getResources().getColor(color));
+            int color = mainActivityInterface.getPalette().textColor;
+            songTitle.setTextColor(color);
+            songAuthor.setTextColor(color);
+            songCopyright.setTextColor(color);
+            songCCLI.setTextColor(color);
 
             songTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP,14);
             songAuthor.setTextSize(TypedValue.COMPLEX_UNIT_SP,12);
@@ -290,7 +301,6 @@ public class SongProjectionInfo extends LinearLayoutCompat {
                     mainActivityInterface.getPresenterSettings().getPresoClock24h(),
                     mainActivityInterface.getPresenterSettings().getPresoClockSeconds());
             // Change the visibility based on the preference (settings open is used for the toolbar clock)
-            Log.d(TAG, "updateClockSettings() wanted:" + mainActivityInterface.getPresenterSettings().getPresoShowClock());
             textClock.postDelayed(() ->
                     textClock.setVisibility(mainActivityInterface.getPresenterSettings().getPresoShowClock() ? View.VISIBLE : View.GONE), 500);
         } else {
@@ -313,6 +323,17 @@ public class SongProjectionInfo extends LinearLayoutCompat {
     @Override
     public void setPadding(int left, int top, int right, int bottom) {
         castSongInfo.setPadding(left,top,right,bottom);
+    }
+
+    public void setPalette(Palette palette) {
+        this.palette = palette;
+        if (palette!=null) {
+            textClock.setTextColor(palette.textColor);
+            songTitle.setTextColor(palette.textColor);
+            songAuthor.setTextColor(palette.textColor);
+            songCopyright.setTextColor(palette.textColor);
+            songCCLI.setTextColor(palette.textColor);
+        }
     }
 
 }

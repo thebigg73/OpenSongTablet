@@ -23,6 +23,7 @@ import com.garethevans.church.opensongtablet.customviews.MyMaterialSwitch;
 import com.garethevans.church.opensongtablet.databinding.ModePresenterBinding;
 import com.garethevans.church.opensongtablet.interfaces.DisplayInterface;
 import com.garethevans.church.opensongtablet.interfaces.MainActivityInterface;
+import com.garethevans.church.opensongtablet.songprocessing.Song;
 import com.google.android.material.tabs.TabLayoutMediator;
 
 import java.util.ArrayList;
@@ -54,6 +55,10 @@ public class PresenterFragment extends Fragment {
         sendSongDelay = 0;
         mainActivityInterface.getNearbyActions().getNearbySendPayloads().setSendSongDelayActive(false);
     };
+
+    // Add a single-thread executor field (shut down in onDestroyView / onDetach if desired)
+    private final java.util.concurrent.ExecutorService songLoadExecutor =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -169,7 +174,6 @@ public class PresenterFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        Log.d(TAG,"set from PresenterFragment onViewCreated");
         mainActivityInterface.registerFragment(this,"PresenterFragment");
     }
 
@@ -229,7 +233,11 @@ public class PresenterFragment extends Fragment {
                 return;
             }
 
-            pageAdapter = new PageAdapter(mainActivityInterface.getMyFragmentManager(), this.getLifecycle());
+            pageAdapter = new PageAdapter(getChildFragmentManager(), this.getLifecycle());
+            songSectionsFragment = pageAdapter.getSongSectionsFragment();
+
+
+            //pageAdapter = new PageAdapter(mainActivityInterface.getMyFragmentManager(), this.getLifecycle());
 
             try {
                 myView.viewPager.setAdapter(pageAdapter);
@@ -271,44 +279,61 @@ public class PresenterFragment extends Fragment {
         mainActivityInterface.dealWithIntent(R.id.presenterFragment);
     }
 
+
     public void doSongLoad(String folder, String filename) {
-        Log.d(TAG,"doSongLoad("+folder+","+filename+")");
-        // Check to highlighting in the set
         mainActivityInterface.checkSetMenuItemHighlighted(mainActivityInterface.getCurrentSet().getPrevIndexSongInSet());
-
-        // Stop any pointless calls to update set highlighting while processing
         mainActivityInterface.setHighlightChangeAllowed(false);
-
         mainActivityInterface.closeDrawer(true);
-        myView.viewPager.setCurrentItem(0);
+
+        if (myView != null) {
+            myView.viewPager.setCurrentItem(0);
+        }
+
         mainActivityInterface.getSong().setFolder(folder);
         mainActivityInterface.getSong().setFilename(filename);
-        mainActivityInterface.setSong(mainActivityInterface.getLoadSong().doLoadSong(
-                mainActivityInterface.getSong(),false));
 
-        // Because we have loaded the song, figure out any presentation order requirements
-        mainActivityInterface.getSong().setPresoOrderSongSections(null);
-        mainActivityInterface.getProcessSong().processSongIntoSections(
-                mainActivityInterface.getSong(), true);
+        songLoadExecutor.execute(() -> {
+            if (!isAdded() || mainActivityInterface == null) {
+                return;
+            }
 
-        // Update the view log usage
-        mainActivityInterface.getStorageAccess().updateFileUsageLog(mainActivityInterface.getSong());
+            Song loadedSong = mainActivityInterface.getLoadSong().doLoadSong(
+                    mainActivityInterface.getSong(), false);
+            loadedSong.setPresoOrderSongSections(null);
 
-        // Get the song views
-        getSongViews();
+            mainActivityInterface.getProcessSong().processSongIntoSections(loadedSong, true);
 
-        // Set up the new song for the secondary display.  Doesn't necessarily show it yet though
+            mainActivityInterface.getStorageAccess().updateFileUsageLog(loadedSong);
+
+            ArrayList<View> sectionViews = mainActivityInterface.getProcessSong().setSongInLayout(
+                    loadedSong, false, true);
+
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (!isAdded() || myView == null || getView() == null) {
+                    return;
+                }
+
+                mainActivityInterface.setSong(loadedSong);
+                mainActivityInterface.setSectionViews(sectionViews);
+                mainActivityInterface.getSong().setCurrentlyLoading(false);
+
+                finishSongLoadUi();
+            });
+        });
+    }
+
+    private void finishSongLoadUi() {
         displayInterface.updateDisplay("newSongLoaded");
         displayInterface.updateDisplay("setSongInfo");
         displayInterface.updateDisplay("initialiseInfoBarRequired");
 
-        // IV - Reset current values to 0
-        if (mainActivityInterface.getSong().getFiletype()==null) {
-            mainActivityInterface.getSong().setFiletype(mainActivityInterface.getStorageAccess().tryToFixFileTypeFromNull(mainActivityInterface.getSong().getFilename()));
+        if (mainActivityInterface.getSong().getFiletype() == null) {
+            mainActivityInterface.getSong().setFiletype(
+                    mainActivityInterface.getStorageAccess().tryToFixFileTypeFromNull(
+                            mainActivityInterface.getSong().getFilename()));
         }
 
-        if (mainActivityInterface.getSong()!=null && mainActivityInterface.getSong().getFiletype()!=null &&
-                mainActivityInterface.getSong().getFiletype().equals("PDF")) {
+        if ("PDF".equals(mainActivityInterface.getSong().getFiletype())) {
             mainActivityInterface.getSong().setPdfPageCurrent(0);
         } else {
             mainActivityInterface.getSong().setCurrentSection(0);
@@ -317,27 +342,20 @@ public class PresenterFragment extends Fragment {
 
         if (mainActivityInterface.getNearbyActions().getNearbyConnectionManagement().hasValidConnections() &&
                 mainActivityInterface.getNearbyActions().getNearbyConnectionManagement().getIsHost()) {
-            // Only the first (with no delay) and last (with delay) of a long sequence of song changes is actually sent
-            // sendSongDelay will be 0 for the first song
-            // IV - Always empty then add to queue (known state)
             mainActivityInterface.getNearbyActions().getNearbySendPayloads().setSendSongDelayActive(sendSongDelay != 0);
             sendSongAfterDelayHandler.removeCallbacks(sendSongAfterDelayRunnable);
             sendSongAfterDelayHandler.postDelayed(sendSongAfterDelayRunnable, sendSongDelay);
-            // IV - Always empty then add to queue (known state)
             resetSendSongAfterDelayHandler.removeCallbacks(resetSendSongAfterDelayRunnable);
             resetSendSongAfterDelayHandler.postDelayed(resetSendSongAfterDelayRunnable, 3500);
         }
 
-        // State we haven't started the projection (for the song info bar check)
         mainActivityInterface.getPresenterSettings().setStartedProjection(false);
-
-        // Prepare the song content views - doesn't show them though
         displayInterface.updateDisplay("newSongLoaded");
         displayInterface.updateDisplay("setSongContent");
 
-        if (songSectionsFragment!=null) {
+        if (songSectionsFragment != null) {
             myView.viewPager.postDelayed(() -> {
-                if (getContext()!=null && myView!=null) {
+                if (isAdded() && getContext() != null && myView != null) {
                     songSectionsFragment.setContext(getContext());
                     myView.viewPager.setCurrentItem(0);
                     songSectionsFragment.showSongInfo();
@@ -345,30 +363,18 @@ public class PresenterFragment extends Fragment {
             }, 50);
         }
 
-        // If we are in a set, send that info to the inline set custom view to see if it should draw
         myView.inlineSetList.checkVisibility();
 
-        // If a song has MIDI messages and we're intent on sending it automatically, do that
-        // The MIDI class checks for valid connections
-        // Update any midi commands (if any)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            if (mainActivityInterface.getMidi().getMidiSendAuto()) {
-                mainActivityInterface.getMidi().buildSongMidiMessages();
-                mainActivityInterface.getMidi().sendSongMessages();
-            }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && mainActivityInterface.getMidi().getMidiSendAuto()) {
+            mainActivityInterface.getMidi().buildSongMidiMessages();
+            mainActivityInterface.getMidi().sendSongMessages();
         }
 
-        // Stop any pointless calls to update set highlighting while processing
         mainActivityInterface.setHighlightChangeAllowed(true);
-
-        // Check the set index
         mainActivityInterface.checkSetMenuItemHighlighted(mainActivityInterface.getCurrentSet().getIndexSongInSet());
-        mainActivityInterface.notifySetFragment("scrollTo",mainActivityInterface.getCurrentSet().getIndexSongInSet());
+        mainActivityInterface.notifySetFragment("scrollTo", mainActivityInterface.getCurrentSet().getIndexSongInSet());
         mainActivityInterface.getDisplayPrevNext().setPrevNext();
-
-        // Show the audio recorder if we requested it from the settings menu
         mainActivityInterface.displayAudioRecorder();
-
     }
 
     private void getPreferences() {
@@ -387,7 +393,6 @@ public class PresenterFragment extends Fragment {
         // Assume for now, we are loading a standard XML file
         mainActivityInterface.setSectionViews(mainActivityInterface.getProcessSong().setSongInLayout(
                 mainActivityInterface.getSong(), false, true));
-
 
         // Set the load status to the song (used to enable nearby section change listener)
         mainActivityInterface.getSong().setCurrentlyLoading(false);

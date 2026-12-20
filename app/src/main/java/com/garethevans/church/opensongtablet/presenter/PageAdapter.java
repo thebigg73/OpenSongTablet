@@ -8,13 +8,14 @@ import androidx.viewpager2.adapter.FragmentStateAdapter;
 
 public class PageAdapter extends FragmentStateAdapter {
 
-    public final Fragment[] menuFragments = {new SongSectionsFragment(),
-            new AdvancedFragment()};
+    private final SongSectionsFragment songSectionsFragment = new SongSectionsFragment();
+    private final AdvancedFragment advancedFragment = new AdvancedFragment();
+    public final Fragment[] menuFragments = {songSectionsFragment, advancedFragment};
 
     private int openMenu = 1;
 
     public PageAdapter(@NonNull FragmentManager fragmentManager, Lifecycle lifecycle) {
-        super(fragmentManager,lifecycle);
+        super(fragmentManager, lifecycle);
     }
 
     @NonNull
@@ -29,7 +30,11 @@ public class PageAdapter extends FragmentStateAdapter {
         return 2;
     }
 
+    public SongSectionsFragment getSongSectionsFragment() {
+        return songSectionsFragment;
+    }
+
     public boolean isSongMenu() {
-        return openMenu==1;
+        return openMenu == 1;
     }
 }

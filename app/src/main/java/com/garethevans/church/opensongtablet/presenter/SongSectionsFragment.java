@@ -59,6 +59,16 @@ public class SongSectionsFragment extends Fragment {
         displayInterface = (DisplayInterface) context;
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        SongSectionsAdapter adapter = mainActivityInterface.getPresenterSettings().getSongSectionsAdapter();
+        if (myView != null && adapter != null && myView.recyclerView.getAdapter() != adapter) {
+            myView.recyclerView.setAdapter(adapter);
+            adapter.buildSongSections();
+        }
+    }
+
     @Nullable
     @org.jetbrains.annotations.Nullable
     @Override
@@ -166,9 +176,7 @@ public class SongSectionsFragment extends Fragment {
                     PDFPageAdapter pdfPageAdapter = new PDFPageAdapter(getContext(),
                             mainActivityInterface, displayInterface, 600, 800,0);
 
-                    //Log.d(TAG, "pages:" + pdfPageAdapter.getItemCount());
                     mainActivityInterface.getSong().setPdfPageCount(pdfPageAdapter.getItemCount());
-                    //Log.d(TAG, "heights" + pdfPageAdapter.getHeights());
 
                     myView.recyclerView.setAdapter(pdfPageAdapter);
 
@@ -190,6 +198,11 @@ public class SongSectionsFragment extends Fragment {
 
                 } else if (getContext()!=null) {
                     // Standard XML file
+                    if (mainActivityInterface.getPresenterSettings().getSongSectionsAdapter()==null) {
+                        SongSectionsAdapter songSectionsAdapter = new SongSectionsAdapter(getContext(), mainActivityInterface, this, displayInterface);
+                        mainActivityInterface.getPresenterSettings().setSongSectionsAdapter(songSectionsAdapter);
+                    }
+
                     myView.recyclerView.setAdapter(mainActivityInterface.getPresenterSettings().getSongSectionsAdapter());
 
                     if (myView != null && mainActivityInterface != null && mainActivityInterface.getPresenterSettings() != null &&
@@ -230,7 +243,7 @@ public class SongSectionsFragment extends Fragment {
         }
     }
 
-    public void updateAllButtons() {
+    /*public void updateAllButtons() {
         if (mainActivityInterface.getPresenterSettings().getSongSectionsAdapter() != null) {
             myView.recyclerView.removeAllViews();
             mainActivityInterface.getPresenterSettings().getSongSectionsAdapter().buildSongSections();
@@ -238,6 +251,15 @@ public class SongSectionsFragment extends Fragment {
                 mainActivityInterface.getPresenterSettings().getSongSectionsAdapter().
                         notifyItemRangeChanged(0, mainActivityInterface.getPresenterSettings().getSongSectionsAdapter().getItemCount());
             }
+        }
+    }*/
+    public void updateAllButtons() {
+        SongSectionsAdapter adapter = mainActivityInterface.getPresenterSettings().getSongSectionsAdapter();
+        if (adapter != null && myView != null) {
+            if (myView.recyclerView.getAdapter() != adapter) {
+                myView.recyclerView.setAdapter(adapter);
+            }
+            adapter.buildSongSections();
         }
     }
 
@@ -258,7 +280,6 @@ public class SongSectionsFragment extends Fragment {
 
     private void doPlay() {
         // For image slides, set a timer to play
-        //Log.d(TAG,"currentSection:"+mainActivityInterface.getSong().getPdfPageCurrent()+"/"+(mainActivityInterface.getSong().getPdfPageCount()-1));
         resetTimer();
         mainActivityInterface.getSong().setPdfPageCurrent(0);
         imageSlideAdapter.sectionSelected(mainActivityInterface.getSong().getPdfPageCurrent());
