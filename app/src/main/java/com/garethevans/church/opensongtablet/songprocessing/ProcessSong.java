@@ -330,7 +330,6 @@ public class ProcessSong {
 
         if (thisSong.getHasExtraStuff()) {
             String extraStuff = mainActivityInterface.getLoadSong().getExtraStuff(thisSong).trim();
-            Log.d(TAG,"extraStuff:"+extraStuff);
             myNEWXML += "  " + extraStuff.trim() + "\n";
         }
         myNEWXML += "</song>";
@@ -2694,7 +2693,6 @@ public class ProcessSong {
         htmlLyrics = new StringBuilder();
 
         isRtl = mainActivityInterface.getFixLocale().displaySongAsRTL(c,song.getLyrics());
-        Log.d(TAG,"isRtl:"+isRtl);
         gravityToUseForRtl = Gravity.START;
         layoutDirectionForRtl = isRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR;
         textDirectionForRtl = isRtl ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR;

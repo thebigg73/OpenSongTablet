@@ -1313,7 +1313,6 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
             // The saved preference is amoled, but the basic theme is not.  Update it
             getPalette().savePref(this, "amoled");
         }
-        Log.d(TAG,"new storedThemePref:"+storedThemePref);
         getMyThemeColors().setThemeName(storedThemePref);
         whichMode = getPreferences().getMyPreferenceString("whichMode", mode_performance);
         // Fix old mode from old profile
@@ -3886,7 +3885,6 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
     @Override
     public void doSongLoad(String folder, String filename, boolean closeDrawer) {
         final int gen = setLoadGeneration.get();
-        Log.d(TAG, "doSongLoad folder=" + folder + " file=" + filename + " gen=" + gen);
 
         int delay = 0;
         if (getMenuOpen() && closeDrawer) {

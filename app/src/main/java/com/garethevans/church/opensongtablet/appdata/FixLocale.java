@@ -92,7 +92,6 @@ public class FixLocale {
 
     private boolean isTextRTL(String text) {
         if (text == null || text.isEmpty()) {
-            Log.d(TAG,"isTextRTL:false");
             return false;
         }
         for (int i = 0; i < text.length(); ) {
@@ -103,12 +102,10 @@ public class FixLocale {
             // ignoring neutral punctuation, brackets, and spaces.
             if (direction == Character.DIRECTIONALITY_RIGHT_TO_LEFT ||
                     direction == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC) {
-                Log.d(TAG,"isTextRTL:true");
                 return true;
             }
             i += Character.charCount(codePoint);
         }
-        Log.d(TAG,"isTextRTL:false");
         return false;
     }
 
@@ -129,7 +126,6 @@ public class FixLocale {
     private boolean isDeviceRTL(Context c) {
         Configuration config = c.getResources().getConfiguration();
         boolean isRTL = config.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
-        Log.d(TAG,"isDeviceRTL:"+isRTL);
         return isRTL;
     }
 
