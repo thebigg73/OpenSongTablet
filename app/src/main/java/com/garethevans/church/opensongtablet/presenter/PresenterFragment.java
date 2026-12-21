@@ -355,7 +355,7 @@ public class PresenterFragment extends Fragment {
 
         if (songSectionsFragment != null) {
             myView.viewPager.postDelayed(() -> {
-                if (isAdded() && getContext() != null && myView != null) {
+                if (isAdded() && getContext() != null && myView != null && songSectionsFragment!=null) {
                     songSectionsFragment.setContext(getContext());
                     myView.viewPager.setCurrentItem(0);
                     songSectionsFragment.showSongInfo();
@@ -400,7 +400,9 @@ public class PresenterFragment extends Fragment {
     }
 
     public void updateButtons() {
-        songSectionsFragment.updateAllButtons();
+        if (songSectionsFragment!=null) {
+            songSectionsFragment.updateAllButtons();
+        }
     }
 
     private void setupListeners() {
@@ -458,7 +460,7 @@ public class PresenterFragment extends Fragment {
 
     public void selectSection(int section) {
         try {
-            if (mainActivityInterface.getPresenterSettings().getSongSectionsAdapter().getItemCount() > section) {
+            if (mainActivityInterface.getPresenterSettings().getSongSectionsAdapter().getItemCount() > section && songSectionsFragment!=null) {
                 songSectionsFragment.selectSection(section);
             } else {
                 mainActivityInterface.getPresenterSettings().getSongSectionsAdapter().setSelectedPosition(-1);
