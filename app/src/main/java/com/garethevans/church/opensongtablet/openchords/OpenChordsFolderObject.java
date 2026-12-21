@@ -1,11 +1,13 @@
 package com.garethevans.church.opensongtablet.openchords;
 
+import androidx.annotation.Keep;
 import androidx.annotation.Nullable;
 
 import com.google.gson.JsonElement;
 
 import java.util.ArrayList;
 
+@Keep
 public class OpenChordsFolderObject {
 
     // This is the shareable folder object that can hold songs, sets, tags, etc

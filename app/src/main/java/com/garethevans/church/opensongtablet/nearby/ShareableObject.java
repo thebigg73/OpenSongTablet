@@ -1,5 +1,8 @@
 package com.garethevans.church.opensongtablet.nearby;
 
+import androidx.annotation.Keep;
+
+@Keep
 public class ShareableObject {
 
     // This is used to populate a json object with a note of the song folder, title, filename, last modified, uuid

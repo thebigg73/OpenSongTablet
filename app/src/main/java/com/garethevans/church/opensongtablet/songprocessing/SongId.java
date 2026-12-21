@@ -1,5 +1,8 @@
 package com.garethevans.church.opensongtablet.songprocessing;
 
+import androidx.annotation.Keep;
+
+@Keep
 public class SongId {
 
     // A simple object that holds the song folder and filename

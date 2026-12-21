@@ -1,7 +1,10 @@
 package com.garethevans.church.opensongtablet.justchords;
 
+import androidx.annotation.Keep;
+
 import java.util.Map;
 
+@Keep
 public class JustChordsSongObject {
 
     // This holds the compatible information for a JustChords song file

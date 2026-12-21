@@ -1,5 +1,8 @@
 package com.garethevans.church.opensongtablet.setmenu;
 
+import androidx.annotation.Keep;
+
+@Keep
 public class SetItemInfo {
     public String songtitle="";                 // The title (name) of the song - requires loading/database
     public String songfilename="";              // The filename - saved in the set entry

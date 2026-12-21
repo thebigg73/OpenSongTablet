@@ -1,5 +1,8 @@
 package com.garethevans.church.opensongtablet.nearby;
 
+import androidx.annotation.Keep;
+
+@Keep
 public class NearbySyncItem {
 
     private String filename;

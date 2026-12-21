@@ -1,7 +1,9 @@
 package com.garethevans.church.opensongtablet.openchords;
 
+import androidx.annotation.Keep;
 import androidx.annotation.Nullable;
 
+@Keep
 public class OpenChordsSongMetaDataItem {
 
     // This contains metadata for a link attached to a song

@@ -1,9 +1,11 @@
 package com.garethevans.church.opensongtablet.openchords;
 
+import androidx.annotation.Keep;
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 
+@Keep
 public class OpenChordsSong {
 
     // This is the OpenChords song object

@@ -1,5 +1,8 @@
 package com.garethevans.church.opensongtablet.drummer;
 
+import androidx.annotation.Keep;
+
+@Keep
 public class DrumPart {
 
     // This object holds the information for each drum part (kick, snare, etc.)

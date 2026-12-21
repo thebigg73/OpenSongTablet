@@ -1,7 +1,10 @@
 package com.garethevans.church.opensongtablet.drummer;
 
+import androidx.annotation.Keep;
+
 import java.util.ArrayList;
 
+@Keep
 public class DrumKit {
 
     // This object holds what we need for the entire kit

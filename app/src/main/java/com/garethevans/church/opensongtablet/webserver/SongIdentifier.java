@@ -1,5 +1,8 @@
 package com.garethevans.church.opensongtablet.webserver;
 
+import androidx.annotation.Keep;
+
+@Keep
 public class SongIdentifier {
 
     // A simple class that can be received from the Webserver that identifies a song
@@ -18,6 +21,7 @@ public class SongIdentifier {
     private String filename;
     private String action = "cue";
 
+    public SongIdentifier() {}
     public SongIdentifier(String folder, String filename) {
         this.folder = folder;
         this.filename = filename;

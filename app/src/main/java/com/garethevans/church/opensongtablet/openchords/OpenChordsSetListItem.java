@@ -1,7 +1,9 @@
 package com.garethevans.church.opensongtablet.openchords;
 
+import androidx.annotation.Keep;
 import androidx.annotation.Nullable;
 
+@Keep
 public class OpenChordsSetListItem {
 
     // This lists the items in the setlist

@@ -97,7 +97,7 @@ public class MultiTrackPlayer {
     }
     public void setMasterGainBoost(float masterGainBoost) {
         this.masterGainBoost = masterGainBoost;
-        mainActivityInterface.getPreferences().getMyPreferenceFloat("masterGainBoost",masterGainBoost);
+        mainActivityInterface.getPreferences().setMyPreferenceFloat("masterGainBoost",masterGainBoost);
     }
 
     public void initiliaseTheAudioTrack() {

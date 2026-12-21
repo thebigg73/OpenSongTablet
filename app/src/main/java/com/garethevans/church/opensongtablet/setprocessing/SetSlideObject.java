@@ -1,7 +1,9 @@
 package com.garethevans.church.opensongtablet.setprocessing;
 
+import androidx.annotation.Keep;
 import androidx.annotation.Nullable;
 
+@Keep
 public class SetSlideObject {
 
     // An object used to hold individual slide information

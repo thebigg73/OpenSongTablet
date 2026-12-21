@@ -1,7 +1,9 @@
 package com.garethevans.church.opensongtablet.openchords;
 
+import androidx.annotation.Keep;
 import androidx.annotation.Nullable;
 
+@Keep
 public class OpenSongFolderRecordObject {
     // This is a json objec that we simply save the name of the folder and a UUID
     @Nullable private String folderName;      // e.g MAIN or Band

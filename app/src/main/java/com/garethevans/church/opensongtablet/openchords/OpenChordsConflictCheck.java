@@ -1,7 +1,10 @@
 package com.garethevans.church.opensongtablet.openchords;
 
+import androidx.annotation.Keep;
+
 import java.util.ArrayList;
 
+@Keep
 public class OpenChordsConflictCheck {
 
     // Gson leaves this null if the saved json file is empty or missing the list,

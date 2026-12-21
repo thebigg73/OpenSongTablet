@@ -1,9 +1,11 @@
 package com.garethevans.church.opensongtablet.openchords;
 
+import androidx.annotation.Keep;
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 
+@Keep
 public class OpenChordsConflictObject {
 
     // This is a json object that we can get some info on

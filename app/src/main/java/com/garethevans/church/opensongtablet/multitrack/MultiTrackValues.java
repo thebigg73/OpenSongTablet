@@ -1,7 +1,10 @@
 package com.garethevans.church.opensongtablet.multitrack;
 
+import androidx.annotation.Keep;
+
 import java.util.ArrayList;
 
+@Keep
 public class MultiTrackValues {
 
     // This is an object that holds the values for the multitrack player for this song

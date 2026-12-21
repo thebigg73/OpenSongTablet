@@ -1,9 +1,12 @@
 package com.garethevans.church.opensongtablet.drummer;
 
+import androidx.annotation.Keep;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 
+@Keep
 public class DrumPatternJson {
     private String name, author;
     private int beats;
@@ -15,6 +18,7 @@ public class DrumPatternJson {
     private Map<String, int[]> fillMainPattern = new HashMap<>();
     private Map<String, int[]> fillVariationPattern = new HashMap<>();
 
+    public DrumPatternJson() {}
     public DrumPatternJson(ArrayList<DrumPart> drumParts, int steps, int beats, int divisions) {
         this.beats = beats;
         this.divisions = divisions;

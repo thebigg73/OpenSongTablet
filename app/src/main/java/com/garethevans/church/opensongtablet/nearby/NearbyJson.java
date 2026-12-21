@@ -1,11 +1,13 @@
 package com.garethevans.church.opensongtablet.nearby;
 
+import androidx.annotation.Keep;
 import androidx.annotation.Nullable;
 
 import com.garethevans.church.opensongtablet.songprocessing.Song;
 
 import java.util.ArrayList;
 
+@Keep
 public class NearbyJson {
 
     // Any information sent by a connected device will be either sent as a string of this JSON object,

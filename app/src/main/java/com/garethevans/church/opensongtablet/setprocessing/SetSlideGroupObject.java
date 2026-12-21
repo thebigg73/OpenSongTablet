@@ -1,9 +1,11 @@
 package com.garethevans.church.opensongtablet.setprocessing;
 
+import androidx.annotation.Keep;
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 
+@Keep
 public class SetSlideGroupObject {
 
     // Used for all objects

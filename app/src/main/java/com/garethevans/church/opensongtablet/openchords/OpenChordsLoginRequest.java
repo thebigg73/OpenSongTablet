@@ -1,5 +1,8 @@
 package com.garethevans.church.opensongtablet.openchords;
 
+import androidx.annotation.Keep;
+
+@Keep
 public class OpenChordsLoginRequest {
     private String username;
     private String password;

@@ -7,12 +7,15 @@ import android.content.Context;
 import android.util.SparseArray;
 import android.util.SparseIntArray;
 
+import androidx.annotation.Keep;
+
 import com.garethevans.church.opensongtablet.R;
 
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.UUID;
 
+@Keep
 public class Song implements Serializable {
     @SuppressWarnings({"unused","FieldCanBeLocal"})
     private final String TAG = "Song";
@@ -498,6 +501,7 @@ public class Song implements Serializable {
         this.songSections = toCopy.songSections;
         this.songSectionHeadings = toCopy.songSectionHeadings;
         this.songSectionTypes = toCopy.songSectionTypes;
+        this.presentationorder = toCopy.presentationorder;
         this.presoOrderSongSections = toCopy.presoOrderSongSections;
         this.presoOrderSongHeadings = toCopy.presoOrderSongHeadings;
         this.groupedSections = toCopy.groupedSections;

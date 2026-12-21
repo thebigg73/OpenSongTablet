@@ -1,5 +1,8 @@
 package com.garethevans.church.opensongtablet.justchords;
 
+import androidx.annotation.Keep;
+
+@Keep
 public class JustChordsObject {
 
     // This is an object for a JustChords object (set/songs)

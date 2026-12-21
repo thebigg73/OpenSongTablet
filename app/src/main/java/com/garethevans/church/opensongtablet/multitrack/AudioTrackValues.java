@@ -1,7 +1,9 @@
 package com.garethevans.church.opensongtablet.multitrack;
 
+import androidx.annotation.Keep;
 import androidx.annotation.Nullable;
 
+@Keep
 public class AudioTrackValues {
 
     // This is an object to hold the relevant information for each track
