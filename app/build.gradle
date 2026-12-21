@@ -34,7 +34,7 @@ android {
         targetSdk = 37
         multiDexEnabled = true
         vectorDrawables.useSupportLibrary = true
-        versionCode = 518     // Also change in wear if we need to update that as well
+        versionCode = 520     // Also change in wear if we need to update that as well
         versionName = '7.0.7' // Also change in wear if we need to update that as well
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
@@ -53,9 +53,12 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled = false
+            optimization {
+                enable = true // Enables code and resource optimizations.
+            }
+            //minifyEnabled = false
             //noinspection NotShrinkingResources
-            shrinkResources = false
+            //shrinkResources = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig = signingConfigs.release
         }
@@ -63,9 +66,9 @@ android {
             initWith release
         }
         debug {
-            minifyEnabled = false
+            //minifyEnabled = false
             //noinspection NotShrinkingResources
-            shrinkResources = false
+            //shrinkResources = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
