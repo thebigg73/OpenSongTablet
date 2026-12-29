@@ -752,7 +752,7 @@ public class EditSongFragmentFeatures extends Fragment {
     private String shortText(String niceText) {
         if (niceText.equals(off_string)) {
             return "off";
-        } else if (niceText.equals(link_string)) {
+        } else if (niceText.equals(link_string) || niceText.equals(link_audio_string)) {
             return "link";
         } else if (niceText.equals(pad_auto_string)) {
             return "auto";
