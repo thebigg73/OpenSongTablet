@@ -50,3 +50,9 @@
 # Only re-add if R8 still fails on commons-compress after testing:
 # -keep class org.apache.commons.compress.** { *; }
 # -dontwarn org.apache.commons.compress.**
+
+# PdfBox-Android
+-dontwarn com.tom_roush.pdfbox.**
+-dontwarn org.apache.pdfbox.**
+-dontwarn org.bouncycastle.**
+-dontwarn javax.xml.stream.**

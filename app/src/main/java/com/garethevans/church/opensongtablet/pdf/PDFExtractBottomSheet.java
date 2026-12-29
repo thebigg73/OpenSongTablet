@@ -14,6 +14,7 @@ import com.garethevans.church.opensongtablet.customviews.BottomSheetCommon;
 import com.garethevans.church.opensongtablet.customviews.ExposedDropDownArrayAdapter;
 import com.garethevans.church.opensongtablet.databinding.BottomSheetPdfExtractBinding;
 import com.garethevans.church.opensongtablet.interfaces.MainActivityInterface;
+import com.garethevans.church.opensongtablet.pdf.chart.ChordChartSong;
 import com.garethevans.church.opensongtablet.songprocessing.Song;
 
 import java.util.ArrayList;
@@ -24,6 +25,8 @@ public class PDFExtractBottomSheet extends BottomSheetCommon {
     private MainActivityInterface mainActivityInterface;
     private final ArrayList<String> incomingPages;
     private final String filename;
+    private final ChordChartSong extractedSong;
+    private final boolean alreadyFormatted;
     private String website_ocr_string="", create_new_song_string="",
             save_text_for_searching_string="", deeplink_edit_string="";
 
@@ -32,12 +35,21 @@ public class PDFExtractBottomSheet extends BottomSheetCommon {
         // Just close the bottom sheet
         incomingPages = new ArrayList<>();
         filename = "";
+        extractedSong = null;
+        alreadyFormatted = false;
         dismiss();
     }
 
     public PDFExtractBottomSheet(ArrayList<String> incomingPages, String filename) {
+        this(incomingPages, filename, null, false);
+    }
+
+    public PDFExtractBottomSheet(ArrayList<String> incomingPages, String filename,
+                                 ChordChartSong extractedSong, boolean alreadyFormatted) {
         this.incomingPages = incomingPages;
         this.filename = filename;
+        this.extractedSong = extractedSong;
+        this.alreadyFormatted = alreadyFormatted;
     }
 
     @Override
@@ -77,12 +89,16 @@ public class PDFExtractBottomSheet extends BottomSheetCommon {
         }
     }
     private void setupLyrics() {
-        StringBuilder stringBuilder = new StringBuilder();
-        for (String string:incomingPages) {
-            stringBuilder.append(string).append("\n\n");
+        String extractedText;
+        if (alreadyFormatted && extractedSong != null && extractedSong.hasLyrics()) {
+            extractedText = extractedSong.lyrics;
+        } else {
+            StringBuilder stringBuilder = new StringBuilder();
+            for (String string:incomingPages) {
+                stringBuilder.append(string).append("\n\n");
+            }
+            extractedText = mainActivityInterface.getConvertTextSong().convertText(stringBuilder.toString());
         }
-
-        String extractedText = mainActivityInterface.getConvertTextSong().convertText(stringBuilder.toString());
         mainActivityInterface.getProcessSong().editBoxToMultiline(myView.extractedText);
         myView.extractedText.setText(extractedText);
         mainActivityInterface.getProcessSong().stretchEditBoxToLines(myView.extractedText,20);
@@ -91,8 +107,10 @@ public class PDFExtractBottomSheet extends BottomSheetCommon {
     }
 
     private void setupViews() {
-        // Add the current song name (minus extension) to the textbox
-        if (filename.contains(".")) {
+        // Prefer the chart title when the PDF text layer provided one
+        if (extractedSong != null && extractedSong.title != null && !extractedSong.title.isEmpty()) {
+            myView.filename.setText(extractedSong.title);
+        } else if (filename.contains(".")) {
             myView.filename.setText(filename.substring(0,filename.lastIndexOf(".")));
         } else {
             myView.filename.setText(filename);
@@ -129,6 +147,7 @@ public class PDFExtractBottomSheet extends BottomSheetCommon {
                 newSong.setFolder(myView.folder.getText().toString());
                 newSong.setTitle(myView.filename.getText().toString());
                 newSong.setLyrics(myView.extractedText.getText().toString());
+                applyExtractedMetadata(newSong);
                 mainActivityInterface.setSong(newSong);
                 mainActivityInterface.getSQLiteHelper().createSong(newSong.getFolder(),newSong.getFilename());
                 mainActivityInterface.getSQLiteHelper().updateSong(newSong);
@@ -136,11 +155,41 @@ public class PDFExtractBottomSheet extends BottomSheetCommon {
             } else {
                 //Add to the persistent database only
                 mainActivityInterface.getSong().setLyrics(myView.extractedText.getText().toString());
+                applyExtractedMetadata(mainActivityInterface.getSong());
                 mainActivityInterface.getSaveSong().updateSong(mainActivityInterface.getSong(),true);
             }
             // Open the edit song page so the user can check for updates
             mainActivityInterface.navigateToFragment(deeplink_edit_string,0);
             dismiss();
         });
+    }
+
+    private void applyExtractedMetadata(Song song) {
+        if (extractedSong == null || song == null) {
+            return;
+        }
+        if (extractedSong.title != null && !extractedSong.title.isEmpty()
+                && (song.getTitle() == null || song.getTitle().isEmpty()
+                || song.getTitle().equals(myView.filename.getText().toString()))) {
+            song.setTitle(extractedSong.title);
+        }
+        if (extractedSong.author != null && !extractedSong.author.isEmpty()) {
+            song.setAuthor(extractedSong.author);
+        }
+        if (extractedSong.key != null && !extractedSong.key.isEmpty()) {
+            song.setKey(extractedSong.key);
+        }
+        if (extractedSong.tempo != null && !extractedSong.tempo.isEmpty()) {
+            song.setTempo(extractedSong.tempo);
+        }
+        if (extractedSong.timeSig != null && !extractedSong.timeSig.isEmpty()) {
+            song.setTimesig(extractedSong.timeSig);
+        }
+        if (extractedSong.copyright != null && !extractedSong.copyright.isEmpty()) {
+            song.setCopyright(extractedSong.copyright);
+        }
+        if (extractedSong.ccli != null && !extractedSong.ccli.isEmpty()) {
+            song.setCcli(extractedSong.ccli);
+        }
     }
 }
