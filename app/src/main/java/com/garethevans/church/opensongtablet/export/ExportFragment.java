@@ -1039,7 +1039,7 @@ public class ExportFragment extends Fragment {
                             OutputStream outputStream = new FileOutputStream(file);
                             // Don't delete - does something!
                             Log.d(TAG, "Copy:" + mainActivityInterface.getStorageAccess().copyFile(inputStream, outputStream));
-                            Uri newUri = FileProvider.getUriForFile(getContext(), "com.garethevans.church.opensongtablet.fileprovider", file);
+                            Uri newUri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
                             newUris.add(newUri);
                             newFilenames.add(file.getName());
                         }
