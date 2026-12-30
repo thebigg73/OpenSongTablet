@@ -6,6 +6,8 @@ import android.util.Log;
 
 import com.garethevans.church.opensongtablet.R;
 import com.garethevans.church.opensongtablet.interfaces.MainActivityInterface;
+import com.garethevans.church.opensongtablet.songmenu.SongFileMeta;
+import com.garethevans.church.opensongtablet.songmenu.SongOpenFreshness;
 import com.garethevans.church.opensongtablet.songprocessing.Song;
 
 import org.xmlpull.v1.XmlPullParser;
@@ -87,6 +89,13 @@ public class LoadSong {
             if (thisSong.getFilename().equals("Welcome to OpenSongApp") || thisSong.getFilename().endsWith(c.getString(R.string.welcome))) {
                 return mainActivityInterface.getSong().showWelcomeSong(c, thisSong);
             } else {
+                SongOpenFreshness.Action freshness = checkOpenedSongFile(thisSong, indexing);
+                if (freshness == SongOpenFreshness.Action.FILE_MISSING) {
+                    return missingSong(thisSong.getFolder(), thisSong.getFilename());
+                }
+                if (freshness == SongOpenFreshness.Action.RELOAD_FROM_FILE) {
+                    return reloadChangedSong(thisSong.getFolder(), thisSong.getFilename());
+                }
                 thisSong = mainActivityInterface.getSQLiteHelper().getSpecificSong(
                         thisSong.getFolder(), thisSong.getFilename());
                 if (thisSong != null && ("XML".equals(thisSong.getFiletype()) || thisSong.getFiletype() == null)
@@ -117,6 +126,60 @@ public class LoadSong {
                 return thisSong;
             }
         }
+    }
+
+    private SongOpenFreshness.Action checkOpenedSongFile(Song thisSong, boolean indexing) {
+        String filetype = thisSong.getFiletype();
+        boolean pdfOrImage = "PDF".equals(filetype) || "IMG".equals(filetype)
+                || mainActivityInterface.getStorageAccess().isSpecificFileExtension("pdf", thisSong.getFilename())
+                || mainActivityInterface.getStorageAccess().isSpecificFileExtension("image", thisSong.getFilename());
+        if (indexing || pdfOrImage) {
+            return SongOpenFreshness.Action.SKIP_CHECK;
+        }
+        Song databaseSong = mainActivityInterface.getSQLiteHelper().getSpecificSong(
+                thisSong.getFolder(), thisSong.getFilename());
+        SongFileMeta current = mainActivityInterface.getStorageAccess()
+                .querySongFileMeta(thisSong.getFolder(), thisSong.getFilename());
+        Long storedModified = null;
+        Long storedSize = null;
+        if (databaseSong != null && databaseSong.getFileLastModified() >= 0L) {
+            storedModified = databaseSong.getFileLastModified();
+        }
+        if (databaseSong != null && databaseSong.getFileSize() >= 0L) {
+            storedSize = databaseSong.getFileSize();
+        }
+        return SongOpenFreshness.decide(false, false, current != null, storedModified, storedSize, current);
+    }
+
+    private Song reloadChangedSong(String folder, String filename) {
+        Song fileSong = new Song();
+        fileSong.setFolder(folder);
+        fileSong.setFilename(filename);
+        fileSong = doLoadSongFile(fileSong, false);
+        SongFileMeta current = mainActivityInterface.getStorageAccess().querySongFileMeta(folder, filename);
+        if (current == null) {
+            return missingSong(folder, filename);
+        }
+        if (fileSong != null) {
+            fileSong.setFileLastModified(current.lastModified);
+            fileSong.setFileSize(current.size);
+            mainActivityInterface.getSQLiteHelper().updateSong(fileSong);
+            mainActivityInterface.updateSongMenu(fileSong);
+        }
+        return fileSong;
+    }
+
+    private Song missingSong(String folder, String filename) {
+        mainActivityInterface.getSQLiteHelper().deleteSong(folder, filename);
+        Song missing = new Song();
+        missing.setFolder(folder);
+        missing.setFilename(filename);
+        missing.setTitle(filename);
+        missing.setLyrics(c.getString(R.string.song_doesnt_exist));
+        missing.setFiletype("XML");
+        mainActivityInterface.getPreferences().setMyPreferenceBoolean("songLoadSuccess", false);
+        mainActivityInterface.updateSongMenu(missing);
+        return missing;
     }
 
     public Song doLoadSongFile(Song thisSong, boolean indexing) {
