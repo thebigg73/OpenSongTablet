@@ -132,6 +132,102 @@ public class ChordChartParserTest {
     }
 
     @Test
+    public void placesChordInWordGapAndWidensLyricWhenGapIsTooNarrow() {
+        List<PositionedText> glyphs = new ArrayList<>();
+        addWord(glyphs, "Bm", 64f, 170f, 20f, 12f, 0);
+        addWord(glyphs, "A/C#", 236f, 170f, 28f, 12f, 0);
+        addWord(glyphs, "D", 275f, 170f, 9f, 12f, 0);
+        addWord(glyphs, "Die", 95f, 182f, 18f, 12f, 0);
+        addWord(glyphs, "Pracht", 116f, 182f, 36f, 12f, 0);
+        addWord(glyphs, "verborgen", 156f, 182f, 58f, 12f, 0);
+        addWord(glyphs, "in", 217f, 182f, 10f, 12f, 0);
+        addWord(glyphs, "der", 253f, 182f, 19f, 12f, 0);
+        addWord(glyphs, "Schopfung", 275f, 182f, 60f, 12f, 0);
+
+        ChordChartSong song = parser.parse(withMinimumPadding(glyphs));
+        String[] lines = song.lyrics.split("\n");
+        String lyric = findLyric(lines, "verborgen");
+        String chord = findChordAbove(lines, "verborgen");
+        int gap = lyric.indexOf("in") + 2;
+        int nextWord = lyric.indexOf("der", gap);
+        int chordAt = chord.indexOf("A/C#");
+        assertTrue("A/C# should sit in the gap after 'in':\n" + chord + "\n" + lyric,
+                chordAt >= gap && chordAt < nextWord);
+        assertTrue("Lyric gap should be widened so the chord fits:\n" + lyric, nextWord - gap >= "A/C#".length());
+        assertEquals('D', chord.charAt(lyric.indexOf("Schopfung")));
+        assertEquals(lyric.length(), Math.max(lyric.length(), chord.length()));
+        assertTrue(chord.startsWith("."));
+        assertTrue(lyric.startsWith(" "));
+    }
+
+    @Test
+    public void spacesChordOnlyLinesFromXPositions() {
+        List<PositionedText> glyphs = new ArrayList<>();
+        addProportional(glyphs, "INSTRUMENTAL", 40f, 40f, 14f, 0);
+        addWord(glyphs, "|", 64f, 70f, 6f, 12f, 0);
+        addWord(glyphs, "G", 90f, 70f, 9f, 12f, 0);
+        addWord(glyphs, "|", 150f, 70f, 6f, 12f, 0);
+        addWord(glyphs, "A", 176f, 70f, 9f, 12f, 0);
+        addWord(glyphs, "|", 236f, 70f, 6f, 12f, 0);
+        addWord(glyphs, "Bm7", 262f, 70f, 22f, 12f, 0);
+        addProportional(glyphs, "Eine Textzeile damit die Erkennung greift", 64f, 110f, 12f, 0);
+
+        ChordChartSong song = parser.parse(withMinimumPadding(glyphs));
+        String chordOnly = null;
+        for (String line : song.lyrics.split("\n")) {
+            if (line.startsWith(".") && line.contains("Bm7") && line.contains("|")) {
+                chordOnly = line;
+            }
+        }
+        assertTrue("Expected a spaced instrumental chord line in:\n" + song.lyrics, chordOnly != null);
+        int g = chordOnly.indexOf('G');
+        int a = chordOnly.indexOf('A');
+        int bm = chordOnly.indexOf("Bm7");
+        assertTrue(g > 1);
+        assertTrue("Relative spacing should keep A after G with a gap", a > g + 2);
+        assertTrue("Relative spacing should keep Bm7 after A with a gap", bm > a + 2);
+    }
+
+    @Test
+    public void recognisesExtendedChordsWithoutTreatingLyricAAsChordLine() {
+        assertTrue(ChordChartParser.looksLikeChordToken("Bm7b5"));
+        assertTrue(ChordChartParser.looksLikeChordToken("Bm7(b5)"));
+        assertTrue(ChordChartParser.looksLikeChordToken("C7#9"));
+        assertTrue(ChordChartParser.looksLikeChordToken("E7(#9)"));
+        assertTrue(ChordChartParser.looksLikeChordToken("G7b9"));
+        assertTrue(ChordChartParser.looksLikeChordToken("Csus2"));
+        assertTrue(ChordChartParser.looksLikeChordToken("Csus4"));
+        assertTrue(ChordChartParser.looksLikeChordToken("Am7"));
+        assertTrue(ChordChartParser.looksLikeChordToken("Cmmaj7"));
+        assertTrue(ChordChartParser.looksLikeChordToken("C6/9"));
+        assertTrue(ChordChartParser.looksLikeChordToken("Bø"));
+        assertTrue(ChordChartParser.looksLikeChordToken("C°"));
+        assertTrue(ChordChartParser.looksLikeChordToken("(G)"));
+        assertTrue(ChordChartParser.looksLikeChordToken("(D/F#)"));
+        assertTrue(ChordChartParser.isRepeatMarker("x2"));
+        assertTrue(ChordChartParser.isRepeatMarker("2x"));
+        assertTrue(ChordChartParser.isRepeatMarker("(2x)"));
+        assertTrue(ChordChartParser.isRepeatMarker("'x2'"));
+        assertTrue(ChordChartParser.isPassingMarker("-"));
+        assertTrue(ChordChartParser.isPassingMarker("/"));
+
+        List<PositionedText> glyphs = new ArrayList<>();
+        addProportional(glyphs, "A mighty fortress is our God", 64f, 80f, 12f, 0);
+        addProportional(glyphs, "A bulwark never failing", 64f, 100f, 12f, 0);
+        addWord(glyphs, "Bm7b5", 64f, 130f, 36f, 12f, 0);
+        addWord(glyphs, "C7#9", 120f, 130f, 28f, 12f, 0);
+        addWord(glyphs, "(2x)", 170f, 130f, 22f, 12f, 0);
+        addProportional(glyphs, "Unsere Burg und unser Gott", 64f, 146f, 12f, 0);
+
+        ChordChartSong song = parser.parse(withMinimumPadding(glyphs));
+        assertTrue(song.lyrics.contains(" A mighty fortress is our God"));
+        assertFalse(song.lyrics.contains(".A mighty"));
+        assertTrue(song.lyrics.contains("Bm7b5"));
+        assertTrue(song.lyrics.contains("C7#9"));
+        assertTrue(song.lyrics.contains("(2x)"));
+    }
+
+    @Test
     public void germanSectionHeadingsBecomeOpenSongTags() {
         assertEquals("[V1]", parser.toOpenSongTag("VERS 1"));
         assertEquals("[V2]", parser.toOpenSongTag("STROPHE 2"));
