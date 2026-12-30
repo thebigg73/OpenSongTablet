@@ -724,6 +724,7 @@
     <string name="lyrics_monospace_font">Monoprostorni font</string>
     <string name="main_song_display">Prikaz glavne pesme</string>
     <string name="mainfoldername">PESME</string>
+    <string name="edit_song_tab_main">PESME</string>
     <string name="mandolin">Mandolina</string>
     <string name="manual">Ručno</string>
     <string name="margins">Margine</string>
@@ -1024,6 +1025,7 @@
     <string name="presentation">Prezentaciju</string>
     <string name="presentation_mode_info">Upravljajte ekranom na projektoru</string>
     <string name="presentation_order">Redosled prezentacije</string>
+    <string name="presentation_order_short">Redosled prezentacije</string>
     <string name="presentation_order_info">Redosled prezentacije pesme je prikazan ispod. Možete da prevučete stavke da biste promenili redosled i prevucite da biste ih uklonili.</string>
     <string name="presentation_order_use">Ako postoji redosled prezentacije za pesmu, koristite ovo za kreiranje prikaza</string>
     <string name="presenter">Prezentator</string>
@@ -1430,6 +1432,7 @@
     <string name="tab">Kartici</string>
     <string name="tabs_scale">Razmera teksta kartice (gitara, bubnjevi itd.)</string>
     <string name="tag">Oznaka</string>
+    <string name="edit_song_tab_tags">Oznaka</string>
     <string name="tag_add_remove">Istaknute pesme sadrže izabranu oznaku. Kliknite na bilo koju pesmu da biste dodali/uklonili izabranu oznaku.</string>
     <string name="tag_background">Pozadina oznake</string>
     <string name="tag_new">Kliknite ovde da biste kreirali novu oznaku koju možete dodati pesmama</string>

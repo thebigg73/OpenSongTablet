@@ -110,8 +110,8 @@
                 android:id="@+id/drummer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/drummer"
-                android:hint="@string/drummer_player"
+                android:text="@string/drummer_player"
+                android:hint="@string/drummer"
                 app:size="large"/>
             <com.garethevans.church.opensongtablet.customviews.MyDivider
                 style="@style/MyDividerLine"/>
