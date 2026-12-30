@@ -724,6 +724,7 @@
     <string name="lyrics_monospace_font">Monospace-lettertipe</string>
     <string name="main_song_display">Hoofliedjie vertoon</string>
     <string name="mainfoldername">MAIN</string>
+    <string name="edit_song_tab_main">MAIN</string>
     <string name="mandolin">Mandolien</string>
     <string name="manual">Handleiding</string>
     <string name="margins">Marges</string>
@@ -1024,6 +1025,7 @@
     <string name="presentation">Aanbieding</string>
     <string name="presentation_mode_info">Beheer die skerm na \'n projektor</string>
     <string name="presentation_order">Aanbieding orde</string>
+    <string name="presentation_order_short">Aanbieding orde</string>
     <string name="presentation_order_info">Die volgorde van die aanbieding van die liedjie word hieronder getoon. Jy kan items sleep om die volgorde te herrangskik en swiep om te verwyder.</string>
     <string name="presentation_order_use">As aanbiedingsvolgorde vir die liedjie bestaan, gebruik dit om die vertoning te skep</string>
     <string name="presenter">Aanbieder</string>
@@ -1430,6 +1432,7 @@
     <string name="tab">Tab</string>
     <string name="tabs_scale">Skaal oortjie teks (kitaar, tromme, ens.)</string>
     <string name="tag">Tag</string>
+    <string name="edit_song_tab_tags">Tag</string>
     <string name="tag_add_remove">Gemerkte liedjies bevat die gekose merker. Klik op enige liedjie om die gekose merker by te voeg/verwyder.</string>
     <string name="tag_background">Tag agtergrond</string>
     <string name="tag_new">Klik hier om \'n nuwe merker te skep wat jy by liedjies kan voeg</string>

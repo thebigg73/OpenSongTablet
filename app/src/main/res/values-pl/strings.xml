@@ -724,6 +724,7 @@
     <string name="lyrics_monospace_font">Czcionka o stałej szerokości</string>
     <string name="main_song_display">Główny wyświetlacz piosenki</string>
     <string name="mainfoldername">GŁÓWNA</string>
+    <string name="edit_song_tab_main">GŁÓWNA</string>
     <string name="mandolin">Mandolina</string>
     <string name="manual">Podręcznik</string>
     <string name="margins">Marginesy</string>
@@ -1024,6 +1025,7 @@
     <string name="presentation">Prezentacja</string>
     <string name="presentation_mode_info">Kontroluj wyświetlanie na projektorze</string>
     <string name="presentation_order">Kolejność prezentacji</string>
+    <string name="presentation_order_short">Kolejność prezentacji</string>
     <string name="presentation_order_info">Kolejność prezentacji piosenek jest pokazana poniżej. Możesz przeciągać elementy, aby zmienić kolejność, i usunąć przez swipe.</string>
     <string name="presentation_order_use">Jeśli dla piosenki istnieje kolejność prezentacji, użyj jej do przygotowania wyświetlania</string>
     <string name="presenter">Prezenter</string>
@@ -1430,6 +1432,7 @@
     <string name="tab">Patka</string>
     <string name="tabs_scale">Skaluj tekst tabulatora (gitara, perkusja itp.)</string>
     <string name="tag">Etykieta</string>
+    <string name="edit_song_tab_tags">Etykieta</string>
     <string name="tag_add_remove">Wyróżnione piosenki zawierają wybraną etykietę. Kliknij dowolną piosenkę, aby dodać/usunąć wybraną etykietę.</string>
     <string name="tag_background">Tło etykiety</string>
     <string name="tag_new">Kliknij tutaj, aby utworzyć nową etykietę, którą możesz dodać do piosenek</string>
