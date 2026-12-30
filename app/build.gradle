@@ -70,13 +70,6 @@ android {
             //noinspection NotShrinkingResources
             //shrinkResources = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            // Optional sideload suffix so a debug APK can sit beside the Play Store app.
-            // Pass -PopensongSideloadSuffix=.songselectdebug when building the test APK.
-            def sideloadSuffix = (findProperty("opensongSideloadSuffix") ?: "").toString()
-            if (!sideloadSuffix.isEmpty()) {
-                applicationIdSuffix sideloadSuffix
-                versionNameSuffix "-sideload"
-            }
         }
     }
 

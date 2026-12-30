@@ -291,12 +291,12 @@ public class ImportOptionsFragment extends Fragment {
             if (Build.VERSION.SDK_INT>=Build.VERSION_CODES.M && mainActivityInterface.getAppPermissions().hasGooglePlay()) {
                 cameraFilename += ".pdf";
                 file = mainActivityInterface.getStorageAccess().getAppSpecificFile("files", "export", cameraFilename);
-                uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
+                uri = FileProvider.getUriForFile(getContext(), "com.garethevans.church.opensongtablet.fileprovider", file);
                 launchDocumentScanner();
             } else {
                 cameraFilename += ".jpg";
                 file = mainActivityInterface.getStorageAccess().getAppSpecificFile("files", "export", cameraFilename);
-                uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
+                uri = FileProvider.getUriForFile(getContext(), "com.garethevans.church.opensongtablet.fileprovider", file);
                 takePhoto.launch(uri);
             }
         }
