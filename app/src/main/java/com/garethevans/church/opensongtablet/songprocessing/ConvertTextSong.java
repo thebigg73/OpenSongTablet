@@ -111,12 +111,18 @@ public class ConvertTextSong {
 
     private boolean stringContainsTag(Locale locale, String line) {
         Resources res = getLocalizedResources(locale);
-        return line.contains(res.getString(R.string.verse)) || line.contains(res.getString(R.string.chorus)) ||
-                line.contains(res.getString(R.string.bridge)) || line.contains(res.getString(R.string.ending)) ||
+        return SectionHeadingAliases.containsAny(line, SectionHeadingAliases.verse(c)) ||
+                SectionHeadingAliases.containsAny(line, SectionHeadingAliases.chorus(c)) ||
+                SectionHeadingAliases.containsAny(line, SectionHeadingAliases.bridge(c)) ||
+                line.contains(res.getString(R.string.ending)) ||
                 line.contains(res.getString(R.string.instrumental)) || line.contains(res.getString(R.string.interlude)) ||
-                line.contains(res.getString(R.string.intro)) || line.contains(res.getString(R.string.prechorus)) ||
-                line.contains(res.getString(R.string.refrain)) || line.contains(res.getString(R.string.tag)) ||
-                line.contains(res.getString(R.string.reprise));
+                line.contains(res.getString(R.string.intro)) ||
+                SectionHeadingAliases.containsAny(line, SectionHeadingAliases.prechorus(c)) ||
+                line.contains(res.getString(R.string.refrain)) ||
+                SectionHeadingAliases.containsAny(line, SectionHeadingAliases.tag(c)) ||
+                line.contains(res.getString(R.string.reprise)) ||
+                line.contains("Vers") || line.contains("Vorspiel") || line.contains("Zwischenteil") ||
+                line.contains("Markierung") || line.contains("Chorus");
     }
 
     @NonNull

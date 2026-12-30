@@ -1299,9 +1299,11 @@ public class ConvertChoPro {
             // This is a heading line.  Try to detect which
             String textOnly = line.replaceAll("\\d","");
             String numberOnly = line.replaceAll("\\D", "");
-            String simpleText = textOnly.replace(c.getString(R.string.verse),"V").replace("Verse","V").replace("verse","V");
-            simpleText = simpleText.replace(c.getString(R.string.bridge),"B").replace("Bridge","B").replace("bridge","B");
-            simpleText = simpleText.replace(c.getString(R.string.chorus),"C").replace("Chorus","C").replace("chorus","C");
+            String simpleText = textOnly;
+            simpleText = SectionHeadingAliases.replaceBadHeadingAliases(simpleText, "P", SectionHeadingAliases.prechorus(c));
+            simpleText = SectionHeadingAliases.replaceBadHeadingAliases(simpleText, "V", SectionHeadingAliases.verse(c));
+            simpleText = SectionHeadingAliases.replaceBadHeadingAliases(simpleText, "B", SectionHeadingAliases.bridge(c));
+            simpleText = SectionHeadingAliases.replaceBadHeadingAliases(simpleText, "C", SectionHeadingAliases.chorus(c));
             simpleText = simpleText.toLowerCase().trim();
 
             // Now we should have something like [c],[b],[v], [p], or [....]

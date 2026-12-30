@@ -397,10 +397,7 @@ public class LinksBottomSheet extends BottomSheetCommon {
 
     private void setShareRecipientEnabled(boolean enable) {
         if (getContext() == null) return;
-        android.content.ComponentName alias = new android.content.ComponentName(
-                getContext().getPackageName(),
-                getContext().getPackageName() + ".YouTubeShareAlias"
-        );
+        android.content.ComponentName alias = com.garethevans.church.opensongtablet.AppComponents.youtubeShareAlias(getContext());
         int newState = enable
                 ? android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
                 : android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED;

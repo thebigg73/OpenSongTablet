@@ -724,6 +724,7 @@
     <string name="lyrics_monospace_font">Fonte monoespaçada</string>
     <string name="main_song_display">Exibição da música principal</string>
     <string name="mainfoldername">PRINCIPAL</string>
+    <string name="edit_song_tab_main">PRINCIPAL</string>
     <string name="mandolin">Mandolim</string>
     <string name="manual">Manual</string>
     <string name="margins">Margens</string>
@@ -1024,6 +1025,7 @@
     <string name="presentation">Apresentação</string>
     <string name="presentation_mode_info">Controlar a exibição para um projetor</string>
     <string name="presentation_order">Ordem de apresentação</string>
+    <string name="presentation_order_short">Ordem de apresentação</string>
     <string name="presentation_order_info">A ordem de apresentação das músicas é mostrada abaixo. Você pode arrastar itens para reorganizar o pedido e deslizar para remover.</string>
     <string name="presentation_order_use">Se houver ordem de apresentação para a música, use-a para criar a exibição</string>
     <string name="presenter">Apresentador</string>
@@ -1430,6 +1432,7 @@
     <string name="tab">Aba</string>
     <string name="tabs_scale">Dimensionar o texto da aba (guitarra, bateria, etc.)</string>
     <string name="tag">Etiqueta</string>
+    <string name="edit_song_tab_tags">Etiqueta</string>
     <string name="tag_add_remove">As músicas destacadas contêm a tag escolhida. Clique em qualquer música para adicionar/remover a tag escolhida.</string>
     <string name="tag_background">Tag fundo</string>
     <string name="tag_new">Clique aqui para criar uma nova tag que você pode adicionar às músicas</string>

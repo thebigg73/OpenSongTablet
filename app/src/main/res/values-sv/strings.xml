@@ -724,6 +724,7 @@
     <string name="lyrics_monospace_font">Monospace-teckensnitt</string>
     <string name="main_song_display">Huvudsångsdisplay</string>
     <string name="mainfoldername">HUVUDSAKLIG</string>
+    <string name="edit_song_tab_main">HUVUDSAKLIG</string>
     <string name="mandolin">Mandolin</string>
     <string name="manual">Manuell</string>
     <string name="margins">Marginaler</string>
@@ -1024,6 +1025,7 @@
     <string name="presentation">Presentation</string>
     <string name="presentation_mode_info">Styr skärmen till en projektor</string>
     <string name="presentation_order">Presentationsorder</string>
+    <string name="presentation_order_short">Presentationsorder</string>
     <string name="presentation_order_info">Låtpresentationsordningen visas nedan. Du kan dra objekt för att ändra ordningen och svepa för att ta bort.</string>
     <string name="presentation_order_use">Om det finns presentationsordning för låten, använd denna för att skapa displayen</string>
     <string name="presenter">Presentatör</string>
@@ -1430,6 +1432,7 @@
     <string name="tab">Flik</string>
     <string name="tabs_scale">Skala fliktext (gitarr, trummor, etc.)</string>
     <string name="tag">Märka</string>
+    <string name="edit_song_tab_tags">Märka</string>
     <string name="tag_add_remove">Markerade låtar innehåller den valda taggen. Klicka på valfri låt för att lägga till/ta bort den valda taggen.</string>
     <string name="tag_background">Tag bakgrund</string>
     <string name="tag_new">Klicka här för att skapa en ny tagg som du kan lägga till i låtar</string>
