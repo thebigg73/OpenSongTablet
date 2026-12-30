@@ -448,7 +448,7 @@ public class ChordChartParser {
         line.text = collapseSpaces(text.toString());
         line.charX = toCharXArray(line.text, text.toString(), charX);
         line.glyphs = glyphs;
-        line.tokens = mergeChordExtensions(tokens);
+        line.tokens = splitBarsGluedToChords(mergeChordExtensions(tokens));
         line.text = rebuildTextFromTokens(line.tokens, line.text);
         line.charX = rebuildCharX(line);
         return line;
@@ -471,6 +471,42 @@ public class ChordChartParser {
             merged.add(current);
         }
         return merged;
+    }
+
+    /**
+     * SongSelect sometimes prints a bar directly against the next chord, for example "|E".
+     * Split that into a bar token and a chord token so the line is still recognised as chords.
+     */
+    private List<PositionedText> splitBarsGluedToChords(List<PositionedText> tokens) {
+        List<PositionedText> split = new ArrayList<>();
+        for (PositionedText token : tokens) {
+            String text = token.text == null ? "" : token.text.trim();
+            int start = 0;
+            int end = text.length();
+            while (start < end && (text.charAt(start) == '|' || text.charAt(start) == ':')) {
+                start++;
+            }
+            while (end > start && (text.charAt(end - 1) == '|' || text.charAt(end - 1) == ':')) {
+                end--;
+            }
+            String chord = text.substring(start, end);
+            if (start == 0 && end == text.length() || !looksLikeChordToken(chord)) {
+                split.add(token);
+                continue;
+            }
+            float charWidth = token.width / Math.max(text.length(), 1);
+            if (start > 0) {
+                split.add(new PositionedText(text.substring(0, start), token.x, token.y,
+                        charWidth * start, token.height, token.fontSize, token.page));
+            }
+            split.add(new PositionedText(chord, token.x + charWidth * start, token.y,
+                    charWidth * chord.length(), token.height, token.fontSize, token.page));
+            if (end < text.length()) {
+                split.add(new PositionedText(text.substring(end), token.x + charWidth * end, token.y,
+                        charWidth * (text.length() - end), token.height, token.fontSize, token.page));
+            }
+        }
+        return split;
     }
 
     private String rebuildTextFromTokens(List<PositionedText> tokens, String fallback) {
@@ -776,7 +812,7 @@ public class ChordChartParser {
         if (tempo.find()) {
             song.tempo = tempo.group(1);
         }
-        Matcher time = Pattern.compile("(?i)(?:Time|Takt)\\s*[-:]\\s*(\\d+\\s*/\\s*\\d+)").matcher(text);
+        Matcher time = Pattern.compile("(?i)(?:Time|Takt(?:art)?)\\s*[-:]\\s*(\\d+\\s*/\\s*\\d+)").matcher(text);
         if (time.find()) {
             song.timeSig = time.group(1).replace(" ", "");
         }
