@@ -45,6 +45,9 @@ public class BootUpFragment extends Fragment {
     private MainActivityInterface mainActivityInterface;
     private String deeplink_set_storage="", processing="", storage="", wait="", success="",
             mode_performance="", mainfoldername="", welcome="", set_string="", initialising="";
+    // startOrSetUp() runs from MainActivity and again from onResume(). After the quick index
+    // clears indexSkipAllowed, a second run must not force a full index.
+    private boolean bootDecisionMade;
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -113,15 +116,20 @@ public class BootUpFragment extends Fragment {
             Log.d(TAG,"now runningStartOrSetup()");
 
             if (storageIsCorrectlySet()) {
-                if (!mainActivityInterface.getAlertChecks().showUpdateInfo() &&
-                        mainActivityInterface.getPreferences().getMyPreferenceBoolean("indexSkipAllowed", false)) {
+                boolean showUpdateInfo = mainActivityInterface.getAlertChecks().showUpdateInfo();
+                boolean indexSkipAllowed = mainActivityInterface.getPreferences()
+                        .getMyPreferenceBoolean("indexSkipAllowed", false);
+                if (BootIndexDecision.shouldOfferIndexDialog(bootDecisionMade, showUpdateInfo, indexSkipAllowed)) {
+                    bootDecisionMade = true;
                     try {
                         BootUpIndexBottomSheet bootUpIndexBottomSheet = new BootUpIndexBottomSheet(this);
                         bootUpIndexBottomSheet.show(mainActivityInterface.getMyFragmentManager(), "BootUpIndexing");
                     } catch (Exception e) {
                         e.printStackTrace();
+                        bootDecisionMade = false;
                     }
-                } else {
+                } else if (BootIndexDecision.shouldForceFullIndex(bootDecisionMade, showUpdateInfo, indexSkipAllowed)) {
+                    bootDecisionMade = true;
                     startBootProcess(true, true);
                 }
             } else {
@@ -160,6 +168,7 @@ public class BootUpFragment extends Fragment {
                 || activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
+        bootDecisionMade = true;
 
         java.util.concurrent.ThreadPoolExecutor executor = mainActivityInterface.getThreadPoolExecutor();
         if (executor == null || executor.isShutdown() || executor.isTerminating()) {
