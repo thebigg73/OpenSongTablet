@@ -67,6 +67,13 @@ public class LoadSong {
         if (thisSong.getFiletype()==null) {
             thisSong.setFiletype(mainActivityInterface.getStorageAccess().tryToFixFileTypeFromNull(thisSong.getFilename()));
         }
+        if ("XML".equals(thisSong.getFiletype()) && thisSong.getFilename() != null && !thisSong.getFilename().contains(".")) {
+            Uri songUri = mainActivityInterface.getStorageAccess().getUriForItem("Songs", thisSong.getFolder(), thisSong.getFilename());
+            String detected = mainActivityInterface.getStorageAccess().resolveFileType(thisSong.getFilename(), songUri);
+            if (SongContentType.isBinarySongType(detected)) {
+                thisSong.setFiletype(detected);
+            }
+        }
         if (!mainActivityInterface.getSongListBuildIndex().getIndexComplete() ||
                 mainActivityInterface.getSongListBuildIndex().getCurrentlyIndexing() ||
                 thisSong.getFolder().contains("**") || thisSong.getFolder().startsWith("../") ||
@@ -82,6 +89,14 @@ public class LoadSong {
             } else {
                 thisSong = mainActivityInterface.getSQLiteHelper().getSpecificSong(
                         thisSong.getFolder(), thisSong.getFilename());
+                if (thisSong != null && ("XML".equals(thisSong.getFiletype()) || thisSong.getFiletype() == null)
+                        && thisSong.getFilename() != null && !thisSong.getFilename().contains(".")) {
+                    Uri songUri = mainActivityInterface.getStorageAccess().getUriForItem("Songs", thisSong.getFolder(), thisSong.getFilename());
+                    String detected = mainActivityInterface.getStorageAccess().resolveFileType(thisSong.getFilename(), songUri);
+                    if (SongContentType.isBinarySongType(detected)) {
+                        thisSong.setFiletype(detected);
+                    }
+                }
                 // IV - A Database song still needs cleaning -odd?
                 // Fix all the rogue code
                 if (thisSong.getLyrics()==null || thisSong.getLyrics().isEmpty()) {
@@ -155,6 +170,12 @@ public class LoadSong {
 
             if (thisSong.getFiletype()==null) {
                 thisSong.setFiletype(mainActivityInterface.getStorageAccess().tryToFixFileTypeFromNull(thisSong.getFilename()));
+            }
+            if ("XML".equals(thisSong.getFiletype())) {
+                String detected = mainActivityInterface.getStorageAccess().resolveFileType(thisSong.getFilename(), uri);
+                if (SongContentType.isBinarySongType(detected)) {
+                    thisSong.setFiletype(detected);
+                }
             }
             if (!thisSong.getFiletype().equals("PDF") && !thisSong.getFiletype().equals("IMG") &&
                     !thisSong.getFiletype().equals("DOC") && !thisSong.getFilename().equals("ZIP")) {
@@ -417,6 +438,11 @@ public class LoadSong {
         if (thisSong.getFiletype()==null) {
             thisSong.setFiletype(mainActivityInterface.getStorageAccess().tryToFixFileTypeFromNull(thisSong.getFilename()));
         }
+        String detectedType = mainActivityInterface.getStorageAccess().resolveFileType(thisSong.getFilename(), uri);
+        if (SongContentType.isBinarySongType(detectedType)) {
+            thisSong.setFiletype(detectedType);
+            return thisSong;
+        }
         if ((importingFile && thisSong.getFiletype().equals("XML")) || !mainActivityInterface.getStorageAccess().badFileExtension(thisSong.getFilename())) {
             // Extract all of the key bits of the song
             if (mainActivityInterface.getStorageAccess().uriIsFile(uri) || mainActivityInterface.getStorageAccess().uriExists(uri)) {
@@ -615,7 +641,9 @@ public class LoadSong {
                                 Log.d(TAG,thisSong.getFilename()+" isn't XML - caught exception when trying to read XML");
                                 if (thisSong.getFiletype().equals("XML") &&
                                         thisSong.getFilename() != null &&
-                                        !thisSong.getFilename().toLowerCase(Locale.ROOT).endsWith(".pdf")) {
+                                        !thisSong.getFilename().toLowerCase(Locale.ROOT).endsWith(".pdf") &&
+                                        !SongContentType.isBinarySongType(mainActivityInterface.getStorageAccess().detectBinaryFileType(uri)) &&
+                                        !alreadyFailedRepair(thisSong)) {
                                     // This was an XML file and it wasn't a simple issue
                                     // Sometimes songs get weird extra bits added after the closing tag
                                     // Try to remove that after we are finished indexing
@@ -661,8 +689,41 @@ public class LoadSong {
     }
 
     public void promptToFixSongs() {
+        dropSongsAlreadyKnownUnrepairable();
         if (songsToFix!=null && !songsToFix.isEmpty()) {
             mainActivityInterface.showRepairSongs();
+        }
+    }
+
+    private boolean alreadyFailedRepair(Song song) {
+        if (song == null) {
+            return false;
+        }
+        return failedRepairKeys().contains(SongRepairTracker.songKey(song.getFolder(), song.getFilename()));
+    }
+
+    private java.util.Set<String> failedRepairKeys() {
+        return SongRepairTracker.parse(mainActivityInterface.getPreferences()
+                .getMyPreferenceString("songsRepairFailed", ""));
+    }
+
+    private void rememberFailedRepair(Song song) {
+        java.util.Set<String> keys = failedRepairKeys();
+        keys.add(SongRepairTracker.songKey(song.getFolder(), song.getFilename()));
+        mainActivityInterface.getPreferences().setMyPreferenceString("songsRepairFailed", SongRepairTracker.format(keys));
+    }
+
+    private void dropSongsAlreadyKnownUnrepairable() {
+        if (songsToFix == null || songsToFix.isEmpty()) {
+            return;
+        }
+        java.util.Set<String> failed = failedRepairKeys();
+        java.util.Iterator<Song> iterator = songsToFix.iterator();
+        while (iterator.hasNext()) {
+            Song song = iterator.next();
+            if (song == null || failed.contains(SongRepairTracker.songKey(song.getFolder(), song.getFilename()))) {
+                iterator.remove();
+            }
         }
     }
     public ArrayList<Song> getSongsToFix() {
@@ -676,14 +737,24 @@ public class LoadSong {
                 if (thisSong.getFiletype()==null) {
                     thisSong.setFiletype(mainActivityInterface.getStorageAccess().tryToFixFileTypeFromNull(thisSong.getFilename()));
                 }
+                Uri thisSongUri = mainActivityInterface.getStorageAccess().getUriForItem("Songs", thisSong.getFolder(), thisSong.getFilename());
+                String detectedType = mainActivityInterface.getStorageAccess().resolveFileType(thisSong.getFilename(), thisSongUri);
+                if (SongContentType.isBinarySongType(detectedType)) {
+                    // A PDF or image is not broken XML. Do not rewrite it.
+                    rememberFailedRepair(thisSong);
+                    continue;
+                }
                 if (thisSong.getFiletype()!=null &&
                         (thisSong.getFiletype().equals("XML") || thisSong.getFiletype().equals("TXT")) &&
                         thisSong.getFilename()!=null &&
                         !thisSong.getFilename().toLowerCase(Locale.ROOT).endsWith(".pdf")) {
                     mainActivityInterface.getStorageAccess().updateFileActivityLog(TAG + " Fix Songs/" + thisSong.getFolder() + "/" + thisSong.getFilename() + "  deleteOld=true");
-                    Uri thisSongUri = mainActivityInterface.getStorageAccess().getUriForItem("Songs", thisSong.getFolder(), thisSong.getFilename());
                     InputStream inputStream = mainActivityInterface.getStorageAccess().getInputStream(thisSongUri);
                     String content = mainActivityInterface.getStorageAccess().readTextFileToString(inputStream);
+                    if (!SongContentType.looksLikeXml(content) && !"TXT".equals(thisSong.getFiletype())) {
+                        rememberFailedRepair(thisSong);
+                        continue;
+                    }
                     boolean success = false;
                     try {
                         inputStream.close();
@@ -741,6 +812,8 @@ public class LoadSong {
                     }
                     if (success) {
                         mainActivityInterface.getSQLiteHelper().updateSong(thisSong);
+                    } else {
+                        rememberFailedRepair(thisSong);
                     }
                 } else if (thisSong.getFiletype().equals("TXT")) {
                     Log.d(TAG,"THIS IS A TEXT SONG!!!!");

@@ -1080,7 +1080,7 @@
     <string name="rename_info">Gespeicherte Setlist umbenennen oder Kategorie ändern</string>
     <string name="repair_songs">Lieder automatisch reparieren</string>
     <string name="repair_songs_found">Zu reparierende Lieder</string>
-    <string name="repair_songs_info">Im Speicher wurden Lieder mit kleinen Problemen gefunden (meist einfache XML-Formatfehler). Diese Dateien müssen repariert werden, damit die Indexierung klappt.</string>
+    <string name="repair_songs_info">Im Speicher wurden Lieder mit kleinen Problemen gefunden (meist einfache XML-Formatfehler). Diese Dateien müssen repariert werden, damit die Indexierung klappt. Wenn eine Datei kein OpenSong-XML ist, benenne sie mit der richtigen Endung um, zum Beispiel .pdf. Eine Datei, die nicht repariert werden kann, wird nur einmal angezeigt.</string>
     <string name="repeat_mode">Wiederholungsmodus</string>
     <string name="repeat_mode_count">Anzahl der Taste-hoch-Befehle, die als langes Drücken gelten (in der oben genannten Zeit)</string>
     <string name="repeat_mode_info">Bei Pedalen, die wiederholte Taste-runter- und Taste-hoch-Befehle senden, kann das langes Drücken simulieren</string>
