@@ -495,7 +495,7 @@ public class BackupOSBFragment extends Fragment {
                 mainActivityInterface.getPreferences().setMyPreferenceInt("runssincebackup", 0);
 
                 // For safe sharing
-                Uri newUri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
+                Uri newUri = FileProvider.getUriForFile(getContext(), "com.garethevans.church.opensongtablet.fileprovider", file);
 
                 Intent intent = mainActivityInterface.getExportActions().exportBackup(newUri, backupFilename);
                 startActivity(Intent.createChooser(intent, string_backup_info));
