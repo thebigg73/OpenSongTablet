@@ -3919,7 +3919,8 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
 
         final int gen = setLoadGeneration.incrementAndGet();
 
-        getThreadPoolExecutor().execute(() -> {
+        try {
+            getThreadPoolExecutor().execute(() -> {
             try {
                 if (gen != setLoadGeneration.get()) return;
 
@@ -3992,6 +3993,18 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
                     }
                 } else {
                     originalKey = sqLiteHelper.getKey(setFolder, setFilename);
+                    // The database key can be empty even when the song file has one.
+                    // Without a key, a set transpose is treated as "same key" and the song is not rebuilt.
+                    if (originalKey == null || originalKey.isEmpty()) {
+                        Song keySong = new Song();
+                        keySong.setFolder(setFolder);
+                        keySong.setFilename(setFilename);
+                        keySong = getLoadSong().doLoadSongFile(keySong, false);
+                        if (keySong != null && keySong.getKey() != null) {
+                            originalKey = keySong.getKey();
+                            quickSong = keySong;
+                        }
+                    }
                 }
 
                 boolean isKeyVariation = setKey != null && originalKey != null && !setKey.isEmpty() &&
@@ -4001,8 +4014,7 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
                     // Could be just a key variation, or a standard variation needing adjusted
 
                     boolean needToTranspose = false;
-                    Uri targetUri;
-                    String targetFilename;
+                    String targetFilename = null;
 
                     if (isNormalVariation) {
                         // We must already have the variation file, so we can edit directly
@@ -4011,9 +4023,8 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
                     } else {
                         // Look for an already created key Variation file so we don't need to do it again
                         targetFilename = getVariations().getKeyVariationFilename(originalFolder, originalFilename, setKey);
-                        targetUri = getVariations().getKeyVariationUri(targetFilename);
 
-                        if (!getStorageAccess().uriExists(targetUri)) {
+                        if (!getVariations().keyVariationUsableForSet(targetFilename, setKey, originalKey)) {
                             needToTranspose = true;
                         }
 
@@ -4028,15 +4039,35 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
                         if (quickSong == null) {
                             // This was a straightforward song (i.e. not a standard variation)
                             // Get the song object from the database
-                            if (getStorageAccess().isSpecificFileExtension("imageorpdf", setFilename)) {
+                            if (getStorageAccess().isSpecificFileExtension("imageorpdf", originalFilename)) {
                                 quickSong = nonOpenSongSQLiteHelper.getSpecificSong(originalFolder, originalFilename);
                             } else {
-                                quickSong = sqLiteHelper.getSpecificSong(originalFolder, originalFilename);
+                                // Use the same loader as opening the song, including a later file-freshness check.
+                                Song source = new Song();
+                                source.setFolder(originalFolder);
+                                source.setFilename(originalFilename);
+                                quickSong = getLoadSong().doLoadSong(source, false);
                             }
                         } else if (quickSong.getLyrics() == null || quickSong.getLyrics().isEmpty()) {
                             quickSong = getLoadSong().doLoadSong(quickSong, false);
                         }
-                        getVariations().makeKeyVariation(quickSong, setKey, false, !isNormalVariation);
+                        if (quickSong != null && (quickSong.getLyrics() == null || quickSong.getLyrics().isEmpty())
+                                && !getStorageAccess().isSpecificFileExtension("imageorpdf", originalFilename)) {
+                            Song fromFile = new Song();
+                            fromFile.setFolder(originalFolder);
+                            fromFile.setFilename(originalFilename);
+                            quickSong = getLoadSong().doLoadSongFile(fromFile, false);
+                        }
+                        // Rewrite when the existing cache file is missing or unusable.
+                        if (quickSong != null) {
+                            getVariations().makeKeyVariation(quickSong, setKey, true, !isNormalVariation);
+                        }
+                        if (!isNormalVariation && (targetFilename == null
+                                || !getVariations().keyVariationUsableForSet(targetFilename, setKey, originalKey))) {
+                            // Do not point the loader at a blank or untransposed cache file.
+                            setFolder = originalFolder;
+                            setFilename = originalFilename;
+                        }
 
                     } else if (!getVariations().getIsNormalOrKeyVariation(setFolder, setFilename)) {
                         // Load the song in the original key
@@ -4060,7 +4091,18 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
             } catch (Exception e) {
                 e.printStackTrace();
             }
-        });
+            });
+        } catch (java.util.concurrent.RejectedExecutionException rejected) {
+            // The shared pool rejects work when its queue is full. The set key is already
+            // updated, so retry the reload instead of leaving the song untransposed.
+            rejected.printStackTrace();
+            final int retryPosition = position;
+            mainLooper.postDelayed(() -> {
+                if (gen == setLoadGeneration.get()) {
+                    loadSongFromSet(retryPosition);
+                }
+            }, 300);
+        }
     }
 
     @Override
