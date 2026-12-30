@@ -228,6 +228,50 @@ public class ChordChartParserTest {
     }
 
     @Test
+    public void parsesGermanSongSelectMetadataAndIntroChordLine() {
+        List<PositionedText> glyphs = new ArrayList<>();
+        addProportional(glyphs, "Niemand gleicht dem Herrn", 40f, 33f, 14f, 0);
+        addProportional(glyphs, "Aliyah Stamper | Eniola Abioye", 40f, 54f, 9f, 0);
+        addProportional(glyphs, "Tonart - C#m | Tempo - 72 | Taktart - 4/4", 40f, 75f, 10f, 0);
+        addProportional(glyphs, "INTRO", 40f, 101f, 14f, 0);
+        // Same token spacing as the German SongSelect chart, including bars glued to chords.
+        addWord(glyphs, "||:", 40f, 120f, 16f, 12f, 0);
+        addWord(glyphs, "C#m", 64f, 120f, 22f, 12f, 0);
+        addWord(glyphs, "Bsus/D#", 110f, 120f, 42f, 12f, 0);
+        addWord(glyphs, "|E", 170f, 120f, 14f, 12f, 0);
+        addWord(glyphs, "F#m7", 210f, 120f, 28f, 12f, 0);
+        addWord(glyphs, "|A", 260f, 120f, 14f, 12f, 0);
+        addWord(glyphs, "Bsus", 290f, 120f, 28f, 12f, 0);
+        addWord(glyphs, "|", 330f, 120f, 6f, 12f, 0);
+        addWord(glyphs, "C#m", 350f, 120f, 22f, 12f, 0);
+        addWord(glyphs, ":||", 390f, 120f, 16f, 12f, 0);
+        addProportional(glyphs, "VERS 1", 40f, 150f, 14f, 0);
+        addWord(glyphs, "E", 64f, 170f, 9f, 12f, 0);
+        addProportional(glyphs, "Einer sitzt auf dem Thron", 84f, 182f, 12f, 0);
+
+        ChordChartSong song = parser.parse(glyphs);
+        assertTrue(song.usable);
+        assertEquals("C#m", song.key);
+        assertEquals("72", song.tempo);
+        assertEquals("4/4", song.timeSig);
+        assertTrue(song.lyrics.contains("[I]"));
+
+        String intro = null;
+        for (String line : song.lyrics.split("\n")) {
+            if (line.startsWith(".") && line.contains("Bsus/D#") && line.contains("F#m7")) {
+                intro = line;
+            }
+        }
+        assertTrue("INTRO line should be a chord line:\n" + song.lyrics, intro != null);
+        int csm = intro.indexOf("C#m");
+        int bsus = intro.indexOf("Bsus/D#");
+        int fshm = intro.indexOf("F#m7");
+        assertTrue(csm > 0);
+        assertTrue("Bsus/D# should stay to the right of the first C#m", bsus > csm + 3);
+        assertTrue("F#m7 should stay to the right of Bsus/D#", fshm > bsus + 6);
+    }
+
+    @Test
     public void germanSectionHeadingsBecomeOpenSongTags() {
         assertEquals("[V1]", parser.toOpenSongTag("VERS 1"));
         assertEquals("[V2]", parser.toOpenSongTag("STROPHE 2"));
