@@ -237,10 +237,23 @@ public class EditSongFragment extends Fragment implements EditSongFragmentInterf
     }
 
     private boolean alreadySaving = false;
+
+    private void commitLyricsFromEditor() {
+        if (getActivity() == null) {
+            return;
+        }
+        for (androidx.fragment.app.Fragment fragment : getChildFragmentManager().getFragments()) {
+            if (fragment instanceof EditSongFragmentLyrics) {
+                ((EditSongFragmentLyrics) fragment).commitPendingLyrics();
+            }
+        }
+    }
+
     private void doSaveChanges() {
         try {
             if (!alreadySaving) {
                 alreadySaving = true;
+                commitLyricsFromEditor();
                 // Make sure the soft keyboard is closed
                 mainActivityInterface.getWindowFlags().hideKeyboard();
 

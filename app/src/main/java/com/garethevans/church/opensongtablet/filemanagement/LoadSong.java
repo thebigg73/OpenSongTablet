@@ -87,6 +87,8 @@ public class LoadSong {
                 if (thisSong.getLyrics()==null || thisSong.getLyrics().isEmpty()) {
                     thisSong.setLyrics(" ");
                 }
+                // Songs opened from SQLite skip the XML reader. parseLyrics restores
+                // line markers and keeps the spaces that place chords over lyrics.
                 thisSong.setLyrics(mainActivityInterface.getProcessSong().parseLyrics(mainActivityInterface.getLocale(), thisSong, true));
 
                 sortLoadingSuccessful(thisSong);

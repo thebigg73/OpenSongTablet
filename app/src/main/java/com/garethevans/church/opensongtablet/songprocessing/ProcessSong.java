@@ -317,7 +317,7 @@ public class ProcessSong {
         myNEWXML += "  <midi>" + parseToHTMLEntities(thisSong.getMidi()).trim() + "</midi>\n";
         myNEWXML += "  <midi_index>" + parseToHTMLEntities(thisSong.getMidiindex()).trim() + "</midi_index>\n";
         myNEWXML += "  <notes>" + parseToHTMLEntities(thisSong.getNotes()).trim() + "</notes>\n";
-        myNEWXML += "  <lyrics>" + parseToHTMLEntities(thisSong.getLyrics()).trim() + "</lyrics>\n";
+        myNEWXML += "  <lyrics>" + parseToHTMLEntities(ChordLyricSpacing.lyricsForSongFile(thisSong.getLyrics())) + "</lyrics>\n";
         myNEWXML += "  <pad_file>" + parseToHTMLEntities(thisSong.getPadfile()).trim() + "</pad_file>\n";
         myNEWXML += "  <custom_chords>" + parseToHTMLEntities(thisSong.getCustomchords()).trim() + "</custom_chords>\n";
         myNEWXML += "  <link_youtube>" + parseToHTMLEntities(thisSong.getLinkyoutube()).trim() + "</link_youtube>\n";
@@ -698,43 +698,7 @@ public class ProcessSong {
     }
 
     public String[] getChordPositions(String chord, String lyric) {
-        ArrayList<String> chordpositions = new ArrayList<>();
-
-        // IV - Set ready for the loop
-        boolean thischordcharempty;
-        boolean prevchordcharempty = false;
-        boolean prevlyriccharempty;
-        boolean prevlyricempty = true;
-
-        for (int x = 1; x < (chord.length()); x++) {
-            // IV - The first chord char is considered empty
-            thischordcharempty = chord.startsWith(" ", x);
-            prevlyriccharempty = lyric.startsWith(" ", x - 1);
-            prevlyricempty = prevlyricempty && prevlyriccharempty;
-
-            // Add the start position of a chord
-            if (!thischordcharempty && prevchordcharempty) {
-                // Remove the previous chord end position when in a run of chords over lyric spaces
-                if ((prevlyricempty && lyric.startsWith(" ", x))) {
-                    chordpositions.remove(chordpositions.size() - 1);
-                }
-                chordpositions.add(String.valueOf(x));
-                prevlyricempty = true;
-                // Add the end position of a chord if it ends over a lyric space
-            } else if (thischordcharempty && !prevchordcharempty && prevlyriccharempty) {
-                if (lyric.startsWith(";;")) {
-                    chordpositions.add(String.valueOf(x-2));
-                } else {
-                    chordpositions.add(String.valueOf(x));
-                }
-                prevlyricempty = true;
-            }
-
-            prevchordcharempty = thischordcharempty;
-        }
-        String[] chordpos = new String[chordpositions.size()];
-
-        return chordpositions.toArray(chordpos);
+        return ChordLyricSpacing.getChordPositions(chord, lyric);
     }
 
     public String[] getSections(String string, String[] pos_string) {
@@ -849,6 +813,8 @@ public class ProcessSong {
                 .replace("\\xBB", "")
                 .replace("\\xFF", "");
 
+        myLyrics = ChordLyricSpacing.prepareLyricsForAlignment(myLyrics);
+        myLyrics = fixStartOfLines(myLyrics);
         song.setLyrics(myLyrics);
         return myLyrics;
     }
@@ -1367,10 +1333,9 @@ public class ProcessSong {
                                 if (!showChords) {
                                     // IV - Remove typical word splits, white space and beautify!
                                     str = fixLyricsOnlySpace(str);
-                                } else {
-                                    if (applyFixExcessSpaces) {
-                                        str = fixExcessSpaces(str);
-                                    }
+                                } else if (ChordLyricSpacing.shouldCollapseLyricSpaces(showChords, trimWordSpacing)
+                                        && applyFixExcessSpaces) {
+                                    str = fixExcessSpaces(str);
                                 }
                                 SpannableStringBuilder spannableString = getSpannableBracketString(str);
                                 if (boldText) {
@@ -1395,10 +1360,9 @@ public class ProcessSong {
                                 if (!showChords) {
                                     // IV - Remove typical word splits, white space and beautify!
                                     str = fixLyricsOnlySpace(str);
-                                } else {
-                                    if (applyFixExcessSpaces) {
-                                        str = fixExcessSpaces(str);
-                                    }
+                                } else if (ChordLyricSpacing.shouldCollapseLyricSpaces(showChords, trimWordSpacing)
+                                        && applyFixExcessSpaces) {
+                                    str = fixExcessSpaces(str);
                                 }
 
                                 SpannableStringBuilder spannableString = getSpannableBracketString(str);
@@ -1419,8 +1383,8 @@ public class ProcessSong {
                             }
                             break;
                         default:
-                            // Just set the text
-                            if (applyFixExcessSpaces) {
+                            // Just set the text. Chord groups keep alignment spaces.
+                            if (!showChords && applyFixExcessSpaces) {
                                 str = fixExcessSpaces(str);
                             }
                             SpannableStringBuilder spannableString = getSpannableBracketString(str);
@@ -2343,6 +2307,9 @@ public class ProcessSong {
         if (song.getLyrics()==null) {
             song.setLyrics("");
         }
+        // Repair chord markers and unicode spaces before the lines are classified.
+        // Display after an editor save uses this in-memory text and does not reload the file.
+        song.setLyrics(fixStartOfLines(ChordLyricSpacing.prepareLyricsForAlignment(song.getLyrics())));
         if (!song.getLyrics().trim().startsWith("[")) {
             song.setLyrics("[ ]\n"+song.getLyrics());
         }
