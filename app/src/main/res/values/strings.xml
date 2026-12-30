@@ -548,6 +548,9 @@
     <string name="drummer_transition">Drummer transition</string>
     <string name="drummer_variation">Variation beat</string>
     <string name="drummer_variation_fill">Variation fill</string>
+    <string name="drummer_none_for_timesig">No drum track for this time signature – create one in the drum sequencer</string>
+    <string name="drummer_need_timesig">Set a time signature first</string>
+    <string name="drummer_missing">missing</string>
     <string name="duplicate">Duplicate</string>
     <string name="duplicate_sections">You have used the same tag multiple times in the song.  This can cause problems when setting the order.</string>
     <string name="duplicate_song">Create a copy of this song</string>

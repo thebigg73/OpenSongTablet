@@ -433,6 +433,9 @@
     <string name="drummer_transition">Übergang</string>
     <string name="drummer_variation">Variationsschlag</string>
     <string name="drummer_variation_fill">Variations-Fill</string>
+    <string name="drummer_none_for_timesig">Keine Schlagzeugspur für diese Taktart – im Drum-Sequenzer anlegen</string>
+    <string name="drummer_need_timesig">Zuerst eine Taktart setzen</string>
+    <string name="drummer_missing">fehlt</string>
     <string name="duplicate">Duplikat</string>
     <string name="duplicate_sections">Dasselbe Tag wurde mehrfach im Lied verwendet. Das kann Probleme bei der Reihenfolge geben.</string>
     <string name="duplicate_song">Kopie dieses Liedes erstellen</string>
