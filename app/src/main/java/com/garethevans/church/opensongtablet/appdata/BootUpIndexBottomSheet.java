@@ -34,7 +34,7 @@ public class BootUpIndexBottomSheet extends BottomSheetCommon {
     private TimerTask timerTask;
     private int countdownNumber = 10;
     boolean actionChosen = false;
-    boolean needIndex = false, fullIndex = false;
+    boolean needIndex = true, fullIndex = false;
 
     public BootUpIndexBottomSheet() {
         // Default constructor required to avoid re-instantiation failures
@@ -86,6 +86,7 @@ public class BootUpIndexBottomSheet extends BottomSheetCommon {
 
         String text = indexing_string + " (" + quick_string + ")";
         myView.quickIndexButton.setText(text);
+        myView.quickIndexButton.setStrokeWidth(Math.round(2 * getResources().getDisplayMetrics().density));
         text = indexing_string + " (" + full_string + ")";
         myView.fullIndexButton.setText(text);
 
@@ -147,11 +148,11 @@ public class BootUpIndexBottomSheet extends BottomSheetCommon {
             @Override
             public void run() {
                 try {
-                        String message = skip_string + " (" + countdownNumber + ")";
+                        String message = indexing_string + " (" + quick_string + ") (" + countdownNumber + ")";
                         if (myView != null) {
                             mainActivityInterface.getMainHandler().post(() -> {
                             if (myView!=null) {
-                                myView.skipButton.setText(message);
+                                myView.quickIndexButton.setText(message);
                             }
                             });
                         }
@@ -165,7 +166,7 @@ public class BootUpIndexBottomSheet extends BottomSheetCommon {
                             if (myView != null) {
                                 mainActivityInterface.getMainHandler().post(() -> {
                                     if (myView!=null) {
-                                        myView.skipButton.performClick();
+                                        myView.quickIndexButton.performClick();
                                     }
                                 });
                             }

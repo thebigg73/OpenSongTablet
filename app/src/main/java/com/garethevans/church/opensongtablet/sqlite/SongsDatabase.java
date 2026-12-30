@@ -12,7 +12,7 @@ import java.util.concurrent.locks.ReentrantLock;
 
 public class SongsDatabase extends SQLiteOpenHelper {
     private static volatile SongsDatabase instance;
-    private static final int DATABASE_VERSION = 11;
+    private static final int DATABASE_VERSION = SongIndexSchema.DATABASE_VERSION;
     private static final String TAG = "SongsDatabase";
     private static final ReentrantLock lock = new ReentrantLock();
 
@@ -66,8 +66,15 @@ public class SongsDatabase extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + SQLite.TABLE_NAME);
-        onCreate(db);
+        // Keep existing song rows. Version 12 only adds file fingerprint columns.
+        for (String statement : SongIndexSchema.upgradeStatements(oldVersion)) {
+            try {
+                db.execSQL(statement);
+            } catch (Exception e) {
+                // Column already present if a previous upgrade was interrupted.
+                Log.d(TAG, "Upgrade statement skipped: " + statement + " (" + e.getMessage() + ")");
+            }
+        }
     }
 
     @Override

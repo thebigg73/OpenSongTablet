@@ -24,6 +24,9 @@ public class Song implements Serializable {
     private int id;
     private String uuid="";
     private String lastModified="";
+    // Filesystem fingerprint. -1 means not stored yet.
+    private long fileLastModified = -1L;
+    private long fileSize = -1L;
     private String songid="";
     private String filename="";
     private String folder="";
@@ -99,6 +102,12 @@ public class Song implements Serializable {
     }
     public String getLastModified() {
         return lastModified;
+    }
+    public long getFileLastModified() {
+        return fileLastModified;
+    }
+    public long getFileSize() {
+        return fileSize;
     }
     public String getSongid() {
         return songid;
@@ -275,6 +284,12 @@ public class Song implements Serializable {
     }
     public void setLastModified(String lastModified) {
         this.lastModified = lastModified;
+    }
+    public void setFileLastModified(long fileLastModified) {
+        this.fileLastModified = fileLastModified;
+    }
+    public void setFileSize(long fileSize) {
+        this.fileSize = fileSize;
     }
     public void setSongid(String songid) {
         this.songid = songid;
@@ -453,6 +468,8 @@ public class Song implements Serializable {
         this.songid = toCopy.songid;
         this.uuid = toCopy.uuid;
         this.lastModified = toCopy.lastModified;
+        this.fileLastModified = toCopy.fileLastModified;
+        this.fileSize = toCopy.fileSize;
         this.filename = toCopy.filename;
         this.folder = toCopy.folder;
         this.title = toCopy.title;
