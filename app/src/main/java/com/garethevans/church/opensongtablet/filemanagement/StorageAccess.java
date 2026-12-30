@@ -2241,6 +2241,47 @@ public class StorageAccess {
         }
     }
 
+    /**
+     * One metadata query for a single song file.
+     * Returns null when the file is not there.
+     */
+    public SongFileMeta querySongFileMeta(String folder, String filename) {
+        Uri uri = getUriForItem("Songs", folder, filename);
+        if (uri == null) {
+            return null;
+        }
+        if (!lollipopOrLater()) {
+            if (uri.getPath() == null) {
+                return null;
+            }
+            File file = new File(uri.getPath());
+            if (!file.isFile()) {
+                return null;
+            }
+            return new SongFileMeta(file.lastModified(), file.length());
+        }
+        try (Cursor cursor = c.getContentResolver().query(uri, new String[] {
+                DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                DocumentsContract.Document.COLUMN_SIZE}, null, null, null)) {
+            if (cursor == null || !cursor.moveToFirst()) {
+                return null;
+            }
+            long modified = 0L;
+            long size = -1L;
+            if (!cursor.isNull(0)) {
+                modified = cursor.getLong(0);
+            }
+            if (!cursor.isNull(1)) {
+                size = cursor.getLong(1);
+            }
+            return new SongFileMeta(modified, size);
+        } catch (Exception e) {
+            Log.d(TAG, "Could not read song file metadata for " + folder + "/" + filename);
+            // Unknown, not missing. The opener will re-read the file instead of deleting the database row.
+            return new SongFileMeta(-1L, -1L);
+        }
+    }
+
     public SongFileMeta getSongFileMeta(String folder, String filename) {
         if (folder == null || filename == null) {
             return null;
