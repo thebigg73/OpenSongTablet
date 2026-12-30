@@ -17,12 +17,18 @@ public class ChordChartParser {
 
     private static final Pattern CHORD_TOKEN = Pattern.compile(
             "^[A-GH](?:#|b|♯|♭)?"
-                    + "(?:maj|min|m|M|sus|add|dim|aug)?"
-                    + "[0-9]{0,2}"
-                    + "(?:(?:sus|add|maj|dim|aug|no)[0-9]{0,2})?"
-                    + "(?:/[A-GH](?:#|b|♯|♭)?)?$");
-    private static final Pattern REPEAT_TOKEN = Pattern.compile("^\\(?\\d+[xX]\\)?$");
+                    + "(?:maj|min|mmaj|m|M|sus|add|dim|aug|ø|°|o)?"
+                    + "(?:[0-9]{1,2})?"
+                    + "(?:(?:maj|sus|add|dim|aug|no)[0-9]{0,2})?"
+                    + "(?:[b#♯♭](?:5|6|9|11|13))?"
+                    + "(?:\\((?:b|#|♯|♭)?[0-9]{1,2}\\))?"
+                    + "(?:sus[24]?)?"
+                    + "(?:/[A-GH](?:#|b|♯|♭)?)?"
+                    + "(?:/9)?$");
+    private static final Pattern REPEAT_TOKEN = Pattern.compile(
+            "^'?(?:\\(\\d+[xX]\\)|\\d+[xX]|[xX]\\d+)'?$");
     private static final Pattern BAR_TOKEN = Pattern.compile("^[|:]+$");
+    private static final Pattern PASSING_TOKEN = Pattern.compile("^[-/]$");
     private static final Pattern SECTION_HEADING = Pattern.compile(
             "^(VERS|VERSE|STROPHE|COUPLET|CHORUS|REFRAIN|KEHRVERS|BRIDGE|BRUCKE|BRÜCKE|"
                     + "INSTRUMENTAL|INSTR|INTRO|SCHLUSS|ENDING|OUTRO|CODA|TAG|"
@@ -67,18 +73,32 @@ public class ChordChartParser {
      * Exposed for unit tests.
      */
     public String alignChordLine(String lyric, float[] lyricCharX, List<PositionedText> chords) {
+        return alignChordAndLyric(lyric, lyricCharX, chords).chords;
+    }
+
+    /**
+     * Align chords to lyrics by x position. Chords that sit in a gap between
+     * words stay in that gap; if the lyric gap is too narrow, extra spaces are
+     * inserted into the lyric line so later columns stay consistent.
+     */
+    public AlignedLines alignChordAndLyric(String lyric, float[] lyricCharX, List<PositionedText> chords) {
         if (lyric == null) {
             lyric = "";
         }
         if (lyricCharX == null || lyricCharX.length != lyric.length()) {
             lyricCharX = evenlySpaced(lyric);
         }
-        char[] chordChars = new char[Math.max(lyric.length(), 1)];
-        for (int i = 0; i < chordChars.length; i++) {
-            chordChars[i] = ' ';
+
+        StringBuilder lyricBuf = new StringBuilder(lyric);
+        List<Float> xs = new ArrayList<>();
+        for (float x : lyricCharX) {
+            xs.add(x);
         }
 
-        List<PositionedText> ordered = new ArrayList<>(chords);
+        List<PositionedText> ordered = new ArrayList<>();
+        if (chords != null) {
+            ordered.addAll(chords);
+        }
         Collections.sort(ordered, new Comparator<PositionedText>() {
             @Override
             public int compare(PositionedText a, PositionedText b) {
@@ -86,13 +106,25 @@ public class ChordChartParser {
             }
         });
 
+        char[] chordChars = new char[Math.max(lyricBuf.length(), 1)];
+        for (int i = 0; i < chordChars.length; i++) {
+            chordChars[i] = ' ';
+        }
+
         int occupiedUntil = 0;
         for (PositionedText chord : ordered) {
             String token = chord.text == null ? "" : chord.text.trim();
             if (token.isEmpty()) {
                 continue;
             }
-            int index = lyric.isEmpty() ? occupiedUntil : nearestLyricIndex(lyric, lyricCharX, chord.x);
+            float[] currentX = toFloatArray(xs);
+            int index;
+            if (lyricBuf.length() == 0) {
+                index = occupiedUntil;
+            } else {
+                index = placementIndex(lyricBuf.toString(), currentX, chord.x);
+                index = widenGapIfNeeded(lyricBuf, xs, index, token.length(), chord.x);
+            }
             if (index < occupiedUntil) {
                 index = occupiedUntil;
             }
@@ -104,12 +136,16 @@ public class ChordChartParser {
                 }
                 chordChars = grown;
             }
+            while (lyricBuf.length() < index) {
+                lyricBuf.append(' ');
+                xs.add(xs.isEmpty() ? chord.x : xs.get(xs.size() - 1) + 1f);
+            }
             for (int i = 0; i < token.length(); i++) {
                 chordChars[index + i] = token.charAt(i);
             }
             occupiedUntil = index + token.length() + 1;
         }
-        return new String(chordChars).replaceAll("\\s+$", "");
+        return new AlignedLines(lyricBuf.toString(), new String(chordChars).replaceAll("\\s+$", ""));
     }
 
     private List<PositionedText> normalizeItems(List<PositionedText> items) {
@@ -550,7 +586,7 @@ public class ChordChartParser {
         if (SECTION_HEADING.matcher(text).matches()) {
             return LineKind.SECTION;
         }
-        if (looksLikeChordLine(line)) {
+        if (looksLikeChordLine(line) && hasChordLineContext(line, index, lines)) {
             return LineKind.CHORD;
         }
         if (line.page == 0 && song.title.isEmpty() && index < 3 && !looksLikeChordLine(line)) {
@@ -592,7 +628,7 @@ public class ChordChartParser {
             if (token.isEmpty()) {
                 continue;
             }
-            if (looksLikeChordToken(token) || BAR_TOKEN.matcher(token).matches() || REPEAT_TOKEN.matcher(token).matches()) {
+            if (isChordLineToken(token)) {
                 if (looksLikeChordToken(token)) {
                     chords++;
                 }
@@ -613,7 +649,7 @@ public class ChordChartParser {
             String text = token.text.trim();
             if (looksLikeChordToken(text)) {
                 chords++;
-            } else if (!BAR_TOKEN.matcher(text).matches() && !REPEAT_TOKEN.matcher(text).matches()) {
+            } else if (!isChordLineToken(text)) {
                 other++;
             }
         }
@@ -625,10 +661,110 @@ public class ChordChartParser {
             return false;
         }
         String trimmed = token.trim();
+        if (trimmed.isEmpty() || isRepeatMarker(trimmed) || isPassingMarker(trimmed) || BAR_TOKEN.matcher(trimmed).matches()) {
+            return false;
+        }
+        if (trimmed.startsWith("(") && trimmed.endsWith(")") && trimmed.length() > 2) {
+            trimmed = trimmed.substring(1, trimmed.length() - 1).trim();
+        }
         if (trimmed.equalsIgnoreCase("N.C.") || trimmed.equalsIgnoreCase("NC")) {
             return true;
         }
         return CHORD_TOKEN.matcher(trimmed).matches();
+    }
+
+    static boolean isRepeatMarker(String token) {
+        return token != null && REPEAT_TOKEN.matcher(token.trim()).matches();
+    }
+
+    static boolean isPassingMarker(String token) {
+        return token != null && PASSING_TOKEN.matcher(token.trim()).matches();
+    }
+
+    private boolean isChordLineToken(String token) {
+        if (token == null) {
+            return false;
+        }
+        String trimmed = token.trim();
+        return looksLikeChordToken(trimmed) || BAR_TOKEN.matcher(trimmed).matches()
+                || isRepeatMarker(trimmed) || isPassingMarker(trimmed);
+    }
+
+    private boolean hasChordLineContext(ChartLine line, int index, List<ChartLine> lines) {
+        if (!isAmbiguousChordLine(line)) {
+            return true;
+        }
+        ChartLine next = nextContentLine(lines, index);
+        if (next != null && !looksLikeChordLine(next) && !SECTION_HEADING.matcher(next.text.trim()).matches()
+                && hasNonChordWords(next)) {
+            return true;
+        }
+        ChartLine previous = previousContentLine(lines, index);
+        if (previous != null && (previous.kind == LineKind.SECTION || looksLikeChordLine(previous))) {
+            return next == null || (!looksLikeChordLine(next) && hasNonChordWords(next));
+        }
+        if (next != null && Math.abs(line.height - next.height) >= Math.max(1.5f, line.height * 0.18f)) {
+            return true;
+        }
+        return false;
+    }
+
+    private boolean isAmbiguousChordLine(ChartLine line) {
+        int chordTokens = 0;
+        for (PositionedText token : line.tokens) {
+            String text = token.text.trim();
+            if (looksLikeChordToken(text)) {
+                chordTokens++;
+                if (!isBareRootChord(text)) {
+                    return false;
+                }
+            } else if (!isChordLineToken(text)) {
+                return false;
+            } else if (BAR_TOKEN.matcher(text).matches()) {
+                return false;
+            }
+        }
+        return chordTokens == 1;
+    }
+
+    private boolean isBareRootChord(String token) {
+        String trimmed = token.trim();
+        if (trimmed.startsWith("(") && trimmed.endsWith(")") && trimmed.length() > 2) {
+            trimmed = trimmed.substring(1, trimmed.length() - 1).trim();
+        }
+        return trimmed.matches("^[A-GH](?:#|b|♯|♭)?m?$");
+    }
+
+    private boolean hasNonChordWords(ChartLine line) {
+        for (PositionedText token : line.tokens) {
+            String text = token.text.trim();
+            if (!text.isEmpty() && !isChordLineToken(text)) {
+                return true;
+            }
+        }
+        return line.text.trim().split("\\s+").length >= 2;
+    }
+
+    private ChartLine nextContentLine(List<ChartLine> lines, int index) {
+        for (int i = index + 1; i < lines.size(); i++) {
+            ChartLine candidate = lines.get(i);
+            if (candidate.kind == LineKind.HEADER || candidate.kind == LineKind.FOOTER) {
+                continue;
+            }
+            return candidate;
+        }
+        return null;
+    }
+
+    private ChartLine previousContentLine(List<ChartLine> lines, int index) {
+        for (int i = index - 1; i >= 0; i--) {
+            ChartLine candidate = lines.get(i);
+            if (candidate.kind == LineKind.HEADER || candidate.kind == LineKind.FOOTER) {
+                continue;
+            }
+            return candidate;
+        }
+        return null;
     }
 
     private void parseKeyInfo(String text, ChordChartSong song) {
@@ -683,17 +819,16 @@ public class ChordChartParser {
                         out.append("[V1]\n");
                         wroteSection = true;
                     }
-                    String lyricText = lyric.text;
-                    String chordLine = alignChordLine(lyricText, lyric.charX, chordTokens(line));
-                    out.append('.').append(chordLine).append('\n');
-                    out.append(' ').append(lyricText).append('\n');
+                    AlignedLines aligned = alignChordAndLyric(lyric.text, lyric.charX, chordTokens(line));
+                    out.append('.').append(aligned.chords).append('\n');
+                    out.append(' ').append(aligned.lyric).append('\n');
                     lyric.consumed = true;
                 } else {
                     if (!wroteSection) {
                         out.append("[V1]\n");
                         wroteSection = true;
                     }
-                    out.append('.').append(line.text).append('\n');
+                    out.append('.').append(formatChordOnlyLine(line, estimateLyricCharWidth(lines))).append('\n');
                 }
                 continue;
             }
@@ -726,7 +861,7 @@ public class ChordChartParser {
         List<PositionedText> chords = new ArrayList<>();
         for (PositionedText token : line.tokens) {
             String text = token.text.trim();
-            if (looksLikeChordToken(text) || BAR_TOKEN.matcher(text).matches() || REPEAT_TOKEN.matcher(text).matches()) {
+            if (isChordLineToken(text)) {
                 chords.add(token);
             }
         }
@@ -781,34 +916,163 @@ public class ChordChartParser {
         return lyrics > 0 && (chords > 0 || sections > 0);
     }
 
-    private int nearestLyricIndex(String lyric, float[] lyricCharX, float chordX) {
-        int firstContent = 0;
-        while (firstContent < lyric.length() && lyric.charAt(firstContent) == ' ') {
-            firstContent++;
-        }
-        if (firstContent >= lyric.length()) {
+    private int placementIndex(String lyric, float[] lyricCharX, float chordX) {
+        List<WordSpan> words = findWords(lyric, lyricCharX);
+        if (words.isEmpty()) {
             return 0;
         }
-        if (chordX <= lyricCharX[firstContent]) {
-            return firstContent;
+        WordSpan first = words.get(0);
+        if (chordX <= first.x) {
+            return first.start;
         }
-
-        int best = firstContent;
-        float bestDist = Math.abs(lyricCharX[firstContent] - chordX);
-        for (int i = firstContent; i < lyric.length(); i++) {
-            if (lyric.charAt(i) == ' ') {
-                continue;
+        for (WordSpan word : words) {
+            if (chordX >= word.x - 0.6f && chordX < word.right + 0.4f) {
+                return nearestCharInWord(lyric, lyricCharX, word, chordX);
             }
+        }
+        for (int i = 0; i < words.size() - 1; i++) {
+            WordSpan left = words.get(i);
+            WordSpan right = words.get(i + 1);
+            if (chordX >= left.right - 0.2f && chordX < right.x) {
+                float snap = Math.max(3.0f, (right.right - right.x) / Math.max(right.end - right.start, 1) * 0.7f);
+                if (right.x - chordX <= snap) {
+                    return right.start;
+                }
+                return left.end;
+            }
+        }
+        return lyric.length();
+    }
+
+    private int nearestCharInWord(String lyric, float[] lyricCharX, WordSpan word, float chordX) {
+        int best = word.start;
+        float bestDist = Math.abs(lyricCharX[word.start] - chordX);
+        for (int i = word.start; i < word.end; i++) {
             float dist = Math.abs(lyricCharX[i] - chordX);
-            // Prefer the start of a syllable/word when distances are close.
-            boolean wordStart = i == 0 || lyric.charAt(i - 1) == ' ' || lyric.charAt(i - 1) == '-';
-            boolean bestWordStart = best == 0 || lyric.charAt(best - 1) == ' ' || lyric.charAt(best - 1) == '-';
-            if (dist + 0.01f < bestDist || (Math.abs(dist - bestDist) <= 0.4f && wordStart && !bestWordStart)) {
+            if (dist + 0.01f < bestDist) {
                 best = i;
                 bestDist = dist;
             }
         }
+        // Prefer the syllable start when the chord sits on or just before it.
+        if (Math.abs(lyricCharX[word.start] - chordX) <= 1.2f) {
+            return word.start;
+        }
         return best;
+    }
+
+    private int widenGapIfNeeded(StringBuilder lyric, List<Float> xs, int index, int chordLength, float chordX) {
+        String current = lyric.toString();
+        if (index < 0 || index >= current.length() || current.charAt(index) != ' ') {
+            return index;
+        }
+        int gapStart = index;
+        while (gapStart > 0 && current.charAt(gapStart - 1) == ' ') {
+            gapStart--;
+        }
+        int gapEnd = index;
+        while (gapEnd < current.length() && current.charAt(gapEnd) == ' ') {
+            gapEnd++;
+        }
+        int gapSpaces = gapEnd - gapStart;
+        int needed = chordLength + (gapEnd < current.length() ? 1 : 0);
+        if (gapSpaces >= needed && index + chordLength <= gapEnd) {
+            return gapStart;
+        }
+        int insertAt = gapEnd;
+        int extra = Math.max(needed - gapSpaces, (index + chordLength) - gapEnd);
+        if (extra < 1) {
+            extra = 1;
+        }
+        float leftX = gapStart > 0 && gapStart - 1 < xs.size() ? xs.get(gapStart - 1) : chordX;
+        float rightX = gapEnd < xs.size() ? xs.get(gapEnd) : leftX + extra + 1f;
+        for (int i = 0; i < extra; i++) {
+            lyric.insert(insertAt, ' ');
+            float fraction = (i + 1f) / (extra + 1f);
+            xs.add(insertAt, leftX + (rightX - leftX) * fraction);
+        }
+        return gapStart;
+    }
+
+    private List<WordSpan> findWords(String lyric, float[] lyricCharX) {
+        List<WordSpan> words = new ArrayList<>();
+        int i = 0;
+        while (i < lyric.length()) {
+            while (i < lyric.length() && lyric.charAt(i) == ' ') {
+                i++;
+            }
+            if (i >= lyric.length()) {
+                break;
+            }
+            int start = i;
+            while (i < lyric.length() && lyric.charAt(i) != ' ') {
+                i++;
+            }
+            float x = start < lyricCharX.length ? lyricCharX[start] : start;
+            float right;
+            if (i < lyricCharX.length) {
+                right = lyricCharX[i];
+            } else if (i - 1 < lyricCharX.length && i - 2 >= start && i - 2 < lyricCharX.length) {
+                right = lyricCharX[i - 1] + Math.max(lyricCharX[i - 1] - lyricCharX[i - 2], 1f);
+            } else if (i - 1 < lyricCharX.length) {
+                right = lyricCharX[i - 1] + 4f;
+            } else {
+                right = x + (i - start);
+            }
+            words.add(new WordSpan(start, i, x, right));
+        }
+        return words;
+    }
+
+    private String formatChordOnlyLine(ChartLine line, float charWidth) {
+        List<PositionedText> tokens = chordTokens(line);
+        if (tokens.isEmpty()) {
+            return line.text;
+        }
+        float left = tokens.get(0).x;
+        for (PositionedText token : tokens) {
+            left = Math.min(left, token.x);
+        }
+        float width = charWidth > 0.5f ? charWidth : 6f;
+        StringBuilder sb = new StringBuilder();
+        int cursor = 0;
+        for (PositionedText token : tokens) {
+            int col = Math.max(0, Math.round((token.x - left) / width));
+            if (col < cursor) {
+                col = cursor;
+            }
+            while (sb.length() < col) {
+                sb.append(' ');
+            }
+            sb.append(token.text);
+            cursor = sb.length() + 1;
+        }
+        return sb.toString();
+    }
+
+    private float estimateLyricCharWidth(List<ChartLine> lines) {
+        float sum = 0f;
+        int count = 0;
+        for (ChartLine line : lines) {
+            if (line.kind != LineKind.LYRIC) {
+                continue;
+            }
+            for (PositionedText token : line.tokens) {
+                if (token.text != null && token.text.length() > 0 && token.width > 0f) {
+                    sum += token.width / token.text.length();
+                    count++;
+                }
+            }
+        }
+        return count == 0 ? 6f : sum / count;
+    }
+
+    private float[] toFloatArray(List<Float> values) {
+        float[] xs = new float[values.size()];
+        for (int i = 0; i < values.size(); i++) {
+            xs[i] = values.get(i);
+        }
+        return xs;
     }
 
     private float[] evenlySpaced(String lyric) {
@@ -869,8 +1133,32 @@ public class ChordChartParser {
         return count == 0 ? 10f : sum / count;
     }
 
+    public static class AlignedLines {
+        public final String lyric;
+        public final String chords;
+
+        public AlignedLines(String lyric, String chords) {
+            this.lyric = lyric;
+            this.chords = chords;
+        }
+    }
+
     private enum LineKind {
         TITLE, AUTHOR, KEYINFO, COPYRIGHT, CCLI, FOOTER, HEADER, SECTION, CHORD, LYRIC
+    }
+
+    private static class WordSpan {
+        final int start;
+        final int end;
+        final float x;
+        final float right;
+
+        WordSpan(int start, int end, float x, float right) {
+            this.start = start;
+            this.end = end;
+            this.x = x;
+            this.right = right;
+        }
     }
 
     private static class ChartLine {
