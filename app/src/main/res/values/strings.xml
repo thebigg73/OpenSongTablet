@@ -750,9 +750,9 @@
     <string name="index_songs_error">There was an error building the song index</string>
     <string name="index_songs_full">Full</string>
     <string name="index_songs_full_info">Index every song in your OpenSong/Songs folder</string>
-    <string name="index_songs_info">Indexing songs is required if you have edited, created or deleted songs outwith OpenSongApp (including synchronising devices) or if this is a new installation.  You can skip this if nothing has changed and speed up the boot process.</string>
+    <string name="index_songs_info">Indexing songs is required if you have edited, created or deleted songs outwith OpenSongApp (including synchronising devices) or if this is a new installation. The quick index is the default and only re-reads songs whose file date or size has changed. You can skip this if nothing has changed.</string>
     <string name="index_songs_quick">Quick</string>
-    <string name="index_songs_quick_info">Only index songs that have changed since the index was last built</string>
+    <string name="index_songs_quick_info">Only re-read songs whose file date or size has changed since the last index</string>
     <string name="index_songs_rebuild">Rebuild song index</string>
     <string name="index_songs_start">Building the song index</string>
     <string name="index_songs_wait">Please wait until song indexing is completed</string>

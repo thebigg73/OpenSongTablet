@@ -269,6 +269,15 @@ public class CommonSQL {
         values.put(SQLite.COLUMN_PRESENTATIONORDER, thisSong.getPresentationorder());
         values.put(SQLite.COLUMN_FILETYPE, thisSong.getFiletype());
         values.put(SQLite.COLUMN_LAST_MODIFIED, thisSong.getLastModified());
+        // Only write the filesystem fingerprint when indexing has supplied one.
+        // A normal song save leaves the previous fingerprint in place so the next
+        // quick index can notice that the file changed.
+        if (thisSong.getFileLastModified() >= 0L) {
+            values.put(SQLite.COLUMN_FILE_LAST_MODIFIED, thisSong.getFileLastModified());
+        }
+        if (thisSong.getFileSize() >= 0L) {
+            values.put(SQLite.COLUMN_FILE_SIZE, thisSong.getFileSize());
+        }
 
         int row = db.update(SQLite.TABLE_NAME, values, SQLite.COLUMN_SONGID + "=?",
                 new String[]{String.valueOf(thisSong.getSongid())});
@@ -894,6 +903,14 @@ public class CommonSQL {
         }
         thisSong.setUuid(uuid);
         thisSong.setLastModified(getValue(cursor, SQLite.COLUMN_LAST_MODIFIED));
+        int fileModifiedIndex = cursor.getColumnIndex(SQLite.COLUMN_FILE_LAST_MODIFIED);
+        if (fileModifiedIndex >= 0 && !cursor.isNull(fileModifiedIndex)) {
+            thisSong.setFileLastModified(cursor.getLong(fileModifiedIndex));
+        }
+        int fileSizeIndex = cursor.getColumnIndex(SQLite.COLUMN_FILE_SIZE);
+        if (fileSizeIndex >= 0 && !cursor.isNull(fileSizeIndex)) {
+            thisSong.setFileSize(cursor.getLong(fileSizeIndex));
+        }
     }
     public String getKey(SQLiteDatabase db, String folder, String filename) {
         String songId = getAnySongId(folder, filename);

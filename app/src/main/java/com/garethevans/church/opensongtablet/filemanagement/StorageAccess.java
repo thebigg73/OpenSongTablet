@@ -27,6 +27,7 @@ import androidx.documentfile.provider.DocumentFile;
 
 import com.garethevans.church.opensongtablet.R;
 import com.garethevans.church.opensongtablet.interfaces.MainActivityInterface;
+import com.garethevans.church.opensongtablet.songmenu.SongFileMeta;
 import com.garethevans.church.opensongtablet.songprocessing.Song;
 
 import java.io.BufferedOutputStream;
@@ -46,10 +47,12 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -81,6 +84,8 @@ public class StorageAccess {
     private int updateCrashLogAttempts = 0;
     private DocumentFile uriTreeDF, songsDF;
     private long databaseLastUpdate;
+    // Filled by listSongs(). Key is the song id (folder/filename).
+    private final Map<String, SongFileMeta> songFileMeta = new HashMap<>();
 
     // Permissions for accessing non OpenSong folder uris
     public int getTakePersistentReadUriFlags() {
@@ -2224,6 +2229,7 @@ public class StorageAccess {
         String mainfolder = c.createConfigurationContext(configuration).getResources().getString(R.string.mainfoldername);
         try {
             // Decide if we are using storage access framework or not
+            songFileMeta.clear();
             if (lollipopOrLater()) {
                 return listSongs_SAF(mainfolder, showAllIncludingBad);
             } else {
@@ -2233,6 +2239,13 @@ public class StorageAccess {
             Log.d(TAG,"No songs or folder isn't ready yet");
             return noSongs;
         }
+    }
+
+    public SongFileMeta getSongFileMeta(String folder, String filename) {
+        if (folder == null || filename == null) {
+            return null;
+        }
+        return songFileMeta.get(folder + "/" + filename);
     }
     @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
     private ArrayList<String> listSongs_SAF(String mainfolder, boolean showAll) {
@@ -2256,15 +2269,37 @@ public class StorageAccess {
         while (!dirNodes.isEmpty()) {
             Uri currentDir = dirNodes.remove(0);
 
-            // Query projection for performance
+            // One query per folder: name, type, modified time and size.
+            // Avoids a separate DocumentFile lookup for every song later.
             String[] projection = {
                     DocumentsContract.Document.COLUMN_DOCUMENT_ID,
                     DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                    DocumentsContract.Document.COLUMN_MIME_TYPE
+                    DocumentsContract.Document.COLUMN_MIME_TYPE,
+                    DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                    DocumentsContract.Document.COLUMN_SIZE
             };
 
-            try (Cursor cursor = contentResolver.query(currentDir, projection, null, null, null)) {
+            Cursor cursor = null;
+            try {
+                cursor = contentResolver.query(currentDir, projection, null, null, null);
+            } catch (Exception e) {
+                // Some providers reject the extra columns. Fall back to the old projection.
+                Log.d(TAG, "Folder query with file metadata failed, retrying without it");
+                projection = new String[] {
+                        DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                        DocumentsContract.Document.COLUMN_MIME_TYPE
+                };
+                try {
+                    cursor = contentResolver.query(currentDir, projection, null, null, null);
+                } catch (Exception retryError) {
+                    retryError.printStackTrace();
+                }
+            }
+            try {
                 if (cursor != null) {
+                    int modifiedIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED);
+                    int sizeIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE);
                     while (cursor.moveToNext()) {
                         final String docId = cursor.getString(0);
                         final String displayName = cursor.getString(1);
@@ -2282,6 +2317,15 @@ public class StorageAccess {
                             String relativePath = songFolderAndFileOnly(docId, mainfolder);
                             if (relativePath != null && !relativePath.isEmpty()) {
                                 songIds.add(relativePath);
+                                long modified = 0L;
+                                long size = -1L;
+                                if (modifiedIndex >= 0 && !cursor.isNull(modifiedIndex)) {
+                                    modified = cursor.getLong(modifiedIndex);
+                                }
+                                if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) {
+                                    size = cursor.getLong(sizeIndex);
+                                }
+                                songFileMeta.put(relativePath, new SongFileMeta(modified, size));
                             }
                         }
                     }
@@ -2289,6 +2333,10 @@ public class StorageAccess {
             } catch (Exception e) {
                 // Log this explicitly so user bug reports catch traversal crashes
                 e.printStackTrace();
+            } finally {
+                if (cursor != null) {
+                    cursor.close();
+                }
             }
         }
 
@@ -2326,7 +2374,9 @@ public class StorageAccess {
                         songIds.add(songFolderAndFileOnly(item.getPath(), mainfolder) + "/");
                         num = foldersToIndex.size();
                     } else if (item.isFile()) {
-                        songIds.add(songFolderAndFileOnly(item.getPath(), mainfolder));
+                        String relativePath = songFolderAndFileOnly(item.getPath(), mainfolder);
+                        songIds.add(relativePath);
+                        songFileMeta.put(relativePath, new SongFileMeta(item.lastModified(), item.length()));
                     }
                 }
             }

@@ -33,7 +33,7 @@ public class NonOpenSongSQLiteHelper extends SQLiteOpenHelper {
     private boolean initialiseUserDB = false;
 
     // Database Version
-    private static final int DATABASE_VERSION = 11;
+    private static final int DATABASE_VERSION = SongIndexSchema.DATABASE_VERSION;
 
     private static String getDatabasePath(Context c) {
         MainActivityInterface mai = (MainActivityInterface) c;
@@ -332,6 +332,10 @@ public class NonOpenSongSQLiteHelper extends SQLiteOpenHelper {
         if (oldVersion < 11) {
             addColumnIfMissing(db, SQLite.COLUMN_DRUMMER, "TEXT");
             addColumnIfMissing(db, SQLite.COLUMN_DRUMMER_KIT, "TEXT");
+        }
+        if (oldVersion < SongIndexSchema.VERSION_WITH_FILE_FINGERPRINT) {
+            addColumnIfMissing(db, SQLite.COLUMN_FILE_LAST_MODIFIED, "INTEGER");
+            addColumnIfMissing(db, SQLite.COLUMN_FILE_SIZE, "INTEGER");
         }
     }
 
