@@ -223,10 +223,16 @@ public class SongListBuildIndex {
                             // Check if we need to index
                             boolean needToUpdate = fullIndexRequired || mainActivityInterface.getStorageAccess().checkModifiedDate(uri);
 
+                            // Files without an extension are normally OpenSong XML, but a PDF or image
+                            // can be saved without ".pdf"/".png". Detect that from the file header.
+                            String detectedType = mainActivityInterface.getStorageAccess().resolveFileType(
+                                    mainActivityInterface.getIndexingSong().getFilename(), uri);
+                            boolean binarySong = com.garethevans.church.opensongtablet.filemanagement.SongContentType.isBinarySongType(detectedType);
+
                             // Now try to get the file as an XML.  If it encounters an error, it is treated in the catch statements
                             // We only do this if we either need to update (newer than last database), or fullIndexing
                             // Both are caught now by the needToUpdate boolean
-                            if (needToUpdate && filenameIsOk(mainActivityInterface.getIndexingSong().getFilename())) {
+                            if (!binarySong && needToUpdate && filenameIsOk(mainActivityInterface.getIndexingSong().getFilename())) {
                                 try {
                                     // All going well all the other details for sqLite are now set!
 
@@ -242,26 +248,33 @@ public class SongListBuildIndex {
                                     songinfo = songinfo + "Not XML file";
                                     mainActivityInterface.setIndexingSong(tryToFixSong(mainActivityInterface.getIndexingSong(), uri));
                                 }
-                            } else if (needToUpdate || fullIndexRequired) {
+                            } else if (binarySong || needToUpdate || fullIndexRequired) {
+                                String folder = mainActivityInterface.getIndexingSong().getFolder();
+                                String filename = mainActivityInterface.getIndexingSong().getFilename();
                                 // Look for data in the nonopensong persistent database import
-                                Song nonOpenSongSong = mainActivityInterface.getNonOpenSongSQLiteHelper().getSpecificSong(mainActivityInterface.getIndexingSong().getFolder(), mainActivityInterface.getIndexingSong().getFilename());
-                                mainActivityInterface.setIndexingSong(nonOpenSongSong);
-                                if (mainActivityInterface.getStorageAccess().isSpecificFileExtension("pdf", mainActivityInterface.getIndexingSong().getFilename())) {
-                                    // This is a PDF
+                                Song nonOpenSongSong = mainActivityInterface.getNonOpenSongSQLiteHelper().getSpecificSong(folder, filename);
+                                if (nonOpenSongSong != null) {
+                                    mainActivityInterface.setIndexingSong(nonOpenSongSong);
+                                    if (mainActivityInterface.getIndexingSong().getFolder() == null || mainActivityInterface.getIndexingSong().getFolder().isEmpty()) {
+                                        mainActivityInterface.getIndexingSong().setFolder(folder);
+                                    }
+                                    if (mainActivityInterface.getIndexingSong().getFilename() == null || mainActivityInterface.getIndexingSong().getFilename().isEmpty()) {
+                                        mainActivityInterface.getIndexingSong().setFilename(filename);
+                                    }
+                                }
+                                if ("PDF".equals(detectedType) || mainActivityInterface.getStorageAccess().isSpecificFileExtension("pdf", filename)) {
                                     mainActivityInterface.getIndexingSong().setFiletype("PDF");
                                     songinfo = songinfo + "PDF file";
-                                } else if (mainActivityInterface.getStorageAccess().isSpecificFileExtension("image", mainActivityInterface.getIndexingSong().getFilename())) {
-                                    // This is an Image
+                                } else if ("IMG".equals(detectedType) || mainActivityInterface.getStorageAccess().isSpecificFileExtension("image", filename)) {
                                     mainActivityInterface.getIndexingSong().setFiletype("IMG");
                                     songinfo = songinfo + "IMG file";
                                 } else {
-                                    // Unknown
                                     mainActivityInterface.getIndexingSong().setFiletype("?");
                                     songinfo = songinfo + "Unknown file";
                                 }
                             }
 
-                            if (needToUpdate || fullIndexRequired) {
+                            if (binarySong || needToUpdate || fullIndexRequired) {
                                 // Only check this until we find a song (or if we are actually fixing them)
                                 if (!needToSaveAgain || checkForUUIDLastMod) {
                                     boolean newUUID = false;
