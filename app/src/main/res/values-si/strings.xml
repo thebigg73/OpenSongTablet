@@ -724,6 +724,7 @@
     <string name="lyrics_monospace_font">ඒකඅවකාශ අකුරු</string>
     <string name="main_song_display">ප්රධාන ගීත සංදර්ශකය</string>
     <string name="mainfoldername">ප්රධාන</string>
+    <string name="edit_song_tab_main">ප්රධාන</string>
     <string name="mandolin">මැන්ඩලින්</string>
     <string name="manual">අත්පොත</string>
     <string name="margins">මායිම්</string>
@@ -1024,6 +1025,7 @@
     <string name="presentation">ඉදිරිපත් කිරීම</string>
     <string name="presentation_mode_info">ප්‍රොජෙක්ටරයකට සංදර්ශකය පාලනය කරන්න</string>
     <string name="presentation_order">ඉදිරිපත් කිරීමේ නියෝගය</string>
+    <string name="presentation_order_short">ඉදිරිපත් කිරීමේ නියෝගය</string>
     <string name="presentation_order_info">ගීත ඉදිරිපත් කිරීමේ අනුපිළිවෙල පහත දැක්වේ.  ඔබට ඇණවුම නැවත සකස් කිරීමට අයිතම ඇදගෙන ගොස් ඉවත් කිරීමට ස්වයිප් කරන්න.</string>
     <string name="presentation_order_use">ගීතය සඳහා ඉදිරිපත් කිරීමේ අනුපිළිවෙල තිබේ නම්, සංදර්ශකය නිර්මාණය කිරීමට මෙය භාවිතා කරන්න</string>
     <string name="presenter">ඉදිරිපත් කරන්නා</string>
@@ -1430,6 +1432,7 @@
     <string name="tab">ටැබ්</string>
     <string name="tabs_scale">පරිමාණ ටැබ් පෙළ (ගිටාර්, බෙර, ආදිය)</string>
     <string name="tag">ටැග් කරන්න</string>
+    <string name="edit_song_tab_tags">ටැග් කරන්න</string>
     <string name="tag_add_remove">උද්දීපනය කරන ලද ගීතවල තෝරාගත් ටැගය අඩංගු වේ.  තෝරාගත් ටැගය එක් කිරීමට/ඉවත් කිරීමට ඕනෑම ගීතයක් මත ක්ලික් කරන්න.</string>
     <string name="tag_background">ටැග් පසුබිම</string>
     <string name="tag_new">ඔබට ගීතවලට එක් කළ හැකි නව ටැගයක් සෑදීමට මෙතැන ක්ලික් කරන්න</string>

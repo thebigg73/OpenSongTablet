@@ -128,6 +128,9 @@ public class SQLite {
     public static final String COLUMN_FILETYPE = "filetype";
     public static final String COLUMN_UUID = "uuid";
     public static final String COLUMN_LAST_MODIFIED = "lastmodified";
+    // Filesystem fingerprint used by the quick index. Separate from the song XML last_modified field.
+    public static final String COLUMN_FILE_LAST_MODIFIED = "filelastmodified";
+    public static final String COLUMN_FILE_SIZE = "filesize";
 
 
     // For analytics
@@ -187,7 +190,9 @@ public class SQLite {
                     + COLUMN_PRESENTATIONORDER + " TEXT,"
                     + COLUMN_FILETYPE + " TEXT,"
                     + COLUMN_UUID + " TEXT,"
-                    + COLUMN_LAST_MODIFIED + " TEXT"
+                    + COLUMN_LAST_MODIFIED + " TEXT,"
+                    + COLUMN_FILE_LAST_MODIFIED + " INTEGER,"
+                    + COLUMN_FILE_SIZE + " INTEGER"
                     + ");";
 
     public static final String CREATE_ANALYTICS_TABLE = "CREATE TABLE IF NOT EXISTS " + ANALYTICS_TABLE_NAME + " ("

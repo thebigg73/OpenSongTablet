@@ -165,7 +165,7 @@
                     android:layout_marginTop="8dp"
                     android:layout_marginBottom="8dp"
                     android:layout_weight="0.5"
-                    android:hint="@string/presentation_order" />
+                    android:hint="@string/presentation_order_short" />
             </LinearLayout>
             <com.garethevans.church.opensongtablet.customviews.MyDivider
                 style="@style/MyDividerLine"/>

@@ -151,9 +151,11 @@ public class SongMenuBottomSheet extends BottomSheetCommon {
         myView.rebuildIndexQuick.setOnClickListener(v -> {
             if (mainActivityInterface.getSongListBuildIndex().getIndexComplete()) {
                 mainActivityInterface.getThreadPoolExecutor().execute(() -> {
-                    // Make this a complete rebuild of the database, rather than an update scan
+                    // Refresh the file list so new and deleted songs are noticed,
+                    // then re-read only files whose date or size changed.
                     mainActivityInterface.getSongListBuildIndex().setFullIndexRequired(false);
                     mainActivityInterface.getSongListBuildIndex().setIndexRequired(true);
+                    mainActivityInterface.getSongListBuildIndex().buildBasicFromFiles();
                     mainActivityInterface.indexSongs();
                 });
                 dismiss();
