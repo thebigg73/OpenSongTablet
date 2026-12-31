@@ -14,6 +14,10 @@ import android.util.SparseIntArray;
 import androidx.annotation.RequiresApi;
 
 import com.garethevans.church.opensongtablet.interfaces.MainActivityInterface;
+import com.garethevans.church.opensongtablet.pdf.chart.ChordChartParser;
+import com.garethevans.church.opensongtablet.pdf.chart.ChordChartSong;
+import com.garethevans.church.opensongtablet.pdf.chart.PdfSongImporter;
+import com.garethevans.church.opensongtablet.pdf.chart.PositionedText;
 import com.google.android.gms.tasks.Task;
 import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.text.Text;
@@ -22,22 +26,54 @@ import com.google.mlkit.vision.text.TextRecognizer;
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class OCR {
 
     private ArrayList<String> pdfPages;
     private int pageCount;
     private String filename = null;
+    private final Context context;
     private final MainActivityInterface mainActivityInterface;
     private final String TAG = "OCR", blockSplitStart = "__BLOCKSTART_", blockSplitEnd = "_BLOCKEND_",
             blockSplitStartFinal = "_BLOCKSTARTFINAL__", blockSplitEndFinal = "_BLOCKENDFINAL__";
     private int pageHeightRunning = 0, maxTop = 0, totalLineHeight = 0, totalLineCount = 0;
+    private ChordChartSong extractedSong;
+    private boolean alreadyFormatted;
+    private final List<PositionedText> ocrGlyphs = Collections.synchronizedList(new ArrayList<PositionedText>());
 
     public OCR(Context c) {
+        context = c;
         mainActivityInterface = (MainActivityInterface) c;
     }
     @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
     public void getTextFromPDF(String folder, String filename, boolean useCropped) {
+        // Prefer the PDF text layer when the file is digitally generated (SongSelect).
+        // Fall back to OCR for scans and image-only PDFs.
+
+        this.filename = filename;
+        extractedSong = null;
+        alreadyFormatted = false;
+        ocrGlyphs.clear();
+
+        mainActivityInterface.getThreadPoolExecutor().execute(() -> {
+            Uri uri = mainActivityInterface.getStorageAccess().getUriForItem("Songs", folder, filename);
+            ChordChartSong song = new PdfSongImporter().tryImport(context, uri);
+            if (song != null && song.usable) {
+                extractedSong = song;
+                alreadyFormatted = true;
+                pdfPages = new ArrayList<>();
+                pdfPages.add(song.lyrics);
+                mainActivityInterface.getMainHandler().post(this::runCompleteTask);
+            } else {
+                mainActivityInterface.getMainHandler().post(() -> extractPdfWithOcr(folder, filename, useCropped));
+            }
+        });
+    }
+
+    @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
+    private void extractPdfWithOcr(String folder, String filename, boolean useCropped) {
         // This uses most bits of the ProcessSong methods used to display the pdf as an image
         // However we will iterate through each page and send the bitmap off for ocr recognition
         // It also processes images (png, jpg, gif) and camera intents using the same logic with 1 page
@@ -92,6 +128,9 @@ public class OCR {
     }
 
     public void getTextFromImageFile(String folder, String filename) {
+        extractedSong = null;
+        alreadyFormatted = false;
+        ocrGlyphs.clear();
         Uri uri = mainActivityInterface.getStorageAccess().getUriForItem("Songs",folder,filename);
         Bitmap bitmap = mainActivityInterface.getProcessSong().getBitmapFromUri(uri,0,0);
         getTextFromImage(bitmap);
@@ -100,6 +139,9 @@ public class OCR {
     public void getTextFromImage(Bitmap bmp) {
         // Just a plain jpg, png or gif converted to a bitmap
         // Pretending it is from a 1 page pdf
+        extractedSong = null;
+        alreadyFormatted = false;
+        ocrGlyphs.clear();
         pdfPages = new ArrayList<>();
         pageCount = 1;
         if (bmp!=null) {
@@ -110,6 +152,9 @@ public class OCR {
     public void getTextFromCamera(Uri uri) {
         // The camera saves to Backgrounds/camera_capture.png (_cache) received in the call
         // Pretending it is from a 1 page pdf
+        extractedSong = null;
+        alreadyFormatted = false;
+        ocrGlyphs.clear();
         pdfPages = new ArrayList<>();
         pageCount = 1;
         Bitmap bmp = mainActivityInterface.getProcessSong().getBitmapFromUri(uri,0,0);
@@ -126,6 +171,8 @@ public class OCR {
         TextRecognizer textRecognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
         Task<Text> task = textRecognizer.process(image);
         task.addOnSuccessListener(text -> {
+            collectOcrElements(text, page, pageHeightToAdd);
+
             // Use an array where the index is the top position
             SparseArray<String> stringSparseArray = new SparseArray<>();
 
@@ -287,6 +334,7 @@ public class OCR {
             pageHeightRunning = maxTop;
             if (pdfPages.size()==pageCount) {
                 // We're done
+                maybeReplaceOcrPagesWithAlignedChart();
                 runCompleteTask();
             }
         });
@@ -295,9 +343,51 @@ public class OCR {
             Log.d(TAG,"Error on page "+currpage);
             if (pdfPages.size()==pageCount) {
                 // We're done
+                maybeReplaceOcrPagesWithAlignedChart();
                 runCompleteTask();
             }
         });
+    }
+
+    private void collectOcrElements(Text text, int page, int pageHeightToAdd) {
+        for (Text.TextBlock block : text.getTextBlocks()) {
+            for (Text.Line line : block.getLines()) {
+                List<Text.Element> elements = line.getElements();
+                if (elements == null || elements.isEmpty()) {
+                    Rect box = line.getBoundingBox();
+                    if (box != null) {
+                        ocrGlyphs.add(new PositionedText(line.getText(), box.left, box.top + pageHeightToAdd,
+                                box.width(), box.height(), box.height(), page));
+                    }
+                    continue;
+                }
+                for (Text.Element element : elements) {
+                    Rect box = element.getBoundingBox();
+                    if (box == null) {
+                        continue;
+                    }
+                    ocrGlyphs.add(new PositionedText(element.getText(), box.left, box.top + pageHeightToAdd,
+                            box.width(), box.height(), box.height(), page));
+                }
+            }
+        }
+    }
+
+    private void maybeReplaceOcrPagesWithAlignedChart() {
+        if (ocrGlyphs.isEmpty()) {
+            return;
+        }
+        try {
+            ChordChartSong song = new ChordChartParser().parse(new ArrayList<>(ocrGlyphs));
+            if (song != null && song.usable) {
+                extractedSong = song;
+                alreadyFormatted = true;
+                pdfPages = new ArrayList<>();
+                pdfPages.add(song.lyrics);
+            }
+        } catch (Exception e) {
+            Log.d(TAG, "OCR box alignment failed, keeping original OCR text", e);
+        }
     }
 
     private void runCompleteTask() {
@@ -307,8 +397,10 @@ public class OCR {
             filename = mainActivityInterface.getSong().getFilename();
         }
         // Send the array of pages to the Bottom sheet for the user to decide what to do
-        PDFExtractBottomSheet pdfExtractBottomSheet = new PDFExtractBottomSheet(pdfPages,filename);
+        PDFExtractBottomSheet pdfExtractBottomSheet = new PDFExtractBottomSheet(pdfPages,filename, extractedSong, alreadyFormatted);
         pdfExtractBottomSheet.show(mainActivityInterface.getMyFragmentManager(),"PDFExtractBottomSheet");
         filename = null;
+        extractedSong = null;
+        alreadyFormatted = false;
     }
 }

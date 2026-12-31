@@ -301,9 +301,16 @@ public class EditSongFragmentLyrics extends Fragment {
 
             @Override
             public void afterTextChanged(Editable editable) {
+                // Keep the song text current immediately. The delay below only groups undo steps.
+                // Saving used to read tempSong before this runnable ran, so freshly typed spaces were dropped.
+                if (mainActivityInterface != null && mainActivityInterface.getTempSong() != null) {
+                    mainActivityInterface.getTempSong().setLyrics(editable.toString());
+                }
                 handler.removeCallbacks(runnable);
                 runnable = ()-> {
-                    mainActivityInterface.getTempSong().setLyrics(editable.toString());
+                    if (mainActivityInterface != null && mainActivityInterface.getTempSong() != null) {
+                        mainActivityInterface.getTempSong().setLyrics(editable.toString());
+                    }
                     checkForRtl();
                     // If we are not undoing/redoing add the changes to the undo list
                     if (addUndoStep) {
@@ -806,6 +813,16 @@ public class EditSongFragmentLyrics extends Fragment {
         }
         return "";
     }
+    public void commitPendingLyrics() {
+        if (handler != null && runnable != null) {
+            handler.removeCallbacks(runnable);
+        }
+        if (myView != null && myView.lyrics != null && myView.lyrics.getText() != null
+                && mainActivityInterface != null && mainActivityInterface.getTempSong() != null) {
+            mainActivityInterface.getTempSong().setLyrics(myView.lyrics.getText().toString());
+        }
+    }
+
     @Override
     public void onDetach() {
         super.onDetach();

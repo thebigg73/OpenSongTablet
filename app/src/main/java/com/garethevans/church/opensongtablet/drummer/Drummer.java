@@ -308,9 +308,9 @@ public class Drummer {
         ArrayList<String> drumFiles = mainActivityInterface.getStorageAccess().listFilesAtUri(drumFolder);
         ArrayList<String> drummerFileNames = new ArrayList<>();
 
-        String matchText = timeSig!=null && timeSig.contains("/") ? timeSig.replace("/","_")+".json" : null;
+        boolean filterByTimeSig = timeSig!=null && timeSig.contains("/");
         for (String drumFile : drumFiles) {
-            if (matchText==null || drumFile.contains(matchText)) {
+            if (!filterByTimeSig || DrummerFiles.matchesTimeSignature(drumFile, timeSig)) {
                 drummerFileNames.add(niceNames ? getNiceNameFromFilename(drumFile) : drumFile);
             }
         }

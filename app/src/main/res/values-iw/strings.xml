@@ -725,6 +725,7 @@
     <string name="lyrics_monospace_font">גופן מונוספייס</string>
     <string name="main_song_display">תצוגת שיר ראשית</string>
     <string name="mainfoldername">רָאשִׁי</string>
+    <string name="edit_song_tab_main">רָאשִׁי</string>
     <string name="mandolin">מנדולינה</string>
     <string name="manual">יָדָנִי</string>
     <string name="margins">שוליים</string>
@@ -1025,6 +1026,7 @@
     <string name="presentation">הַצָגָה</string>
     <string name="presentation_mode_info">שלוט על התצוגה למקרן</string>
     <string name="presentation_order">סדר ההצגה</string>
+    <string name="presentation_order_short">סדר ההצגה</string>
     <string name="presentation_order_info">סדר הצגת השירים מוצג למטה. ניתן לגרור פריטים כדי לשנות את הסדר ולהחליק כדי להסיר.</string>
     <string name="presentation_order_use">אם קיים סדר הצגה עבור השיר, השתמשו בזה כדי ליצור את התצוגה</string>
     <string name="presenter">מַגִישׁ</string>
@@ -1431,6 +1433,7 @@
     <string name="tab">טאב</string>
     <string name="tabs_scale">טקסט טאבים בקנה מידה (גיטרה, תופים וכו\')</string>
     <string name="tag">תָג</string>
+    <string name="edit_song_tab_tags">תָג</string>
     <string name="tag_add_remove">שירים מסומנים מכילים את התגית שנבחרה. לחץ על כל שיר כדי להוסיף/להסיר את התגית שנבחרה.</string>
     <string name="tag_background">רקע התגית</string>
     <string name="tag_new">לחץ כאן כדי ליצור תגית חדשה שתוכל להוסיף לשירים</string>

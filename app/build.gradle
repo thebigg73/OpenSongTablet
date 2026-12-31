@@ -189,6 +189,7 @@ dependencies {
     implementation 'com.squareup.retrofit2:converter-gson:3.0.0'        // Retrofit for web access
     //noinspection NewerVersionAvailable,GradleDependency - Updating this above 1.5.0 breaks it!!!
     implementation 'org.zwobble.mammoth:mammoth:1.5.0'                  // Don't UPDATE                 // To extract text from docx files
+    implementation 'com.tom-roush:pdfbox-android:2.0.27.0'              // Apache-2.0 PDF text layer extraction with glyph positions
 
     // To include jar libraries
     implementation fileTree(dir: 'libs', include: ['*.jar'])
@@ -205,6 +206,7 @@ dependencies {
     androidTestImplementation 'androidx.test.ext:junit:1.3.0'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
     testImplementation 'org.mockito:mockito-core:5.23.0'
+    testImplementation 'org.apache.pdfbox:pdfbox:2.0.27'                 // JVM PDF generation/extraction for chord-chart tests
 
     // 1. Ktor 2.3.x is the stable choice for Android
     implementation "io.ktor:ktor-server-core:2.3.12"

@@ -724,6 +724,7 @@
     <string name="lyrics_monospace_font">Monospace písmo</string>
     <string name="main_song_display">Zobrazení hlavní skladby</string>
     <string name="mainfoldername">HLAVNÍ</string>
+    <string name="edit_song_tab_main">HLAVNÍ</string>
     <string name="mandolin">Mandolína</string>
     <string name="manual">Manuál</string>
     <string name="margins">边距</string>
@@ -1024,6 +1025,7 @@
     <string name="presentation">Prezentace</string>
     <string name="presentation_mode_info">Ovládejte zobrazení na projektoru</string>
     <string name="presentation_order">Objednávka prezentace</string>
+    <string name="presentation_order_short">Objednávka prezentace</string>
     <string name="presentation_order_info">Pořadí prezentace skladeb je uvedeno níže. Přetažením položek můžete změnit pořadí a přejetím prstem odstranit.</string>
     <string name="presentation_order_use">Pokud pro skladbu existuje pořadí prezentace, použijte toto k vytvoření zobrazení</string>
     <string name="presenter">Přednášející</string>
@@ -1430,6 +1432,7 @@
     <string name="tab">Tab</string>
     <string name="tabs_scale">Text karty Měřítko (kytara, bicí atd.)</string>
     <string name="tag">Tag</string>
+    <string name="edit_song_tab_tags">Tag</string>
     <string name="tag_add_remove">Zvýrazněné skladby obsahují vybranou značku. Kliknutím na libovolnou skladbu přidáte/odstraníte vybranou značku.</string>
     <string name="tag_background">Tag pozadí</string>
     <string name="tag_new">Kliknutím sem vytvoříte novou značku, kterou můžete přidat ke skladbám</string>

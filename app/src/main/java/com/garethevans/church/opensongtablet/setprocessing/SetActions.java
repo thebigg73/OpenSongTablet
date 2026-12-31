@@ -134,6 +134,7 @@ public class SetActions {
                     // Get the title from the database
                     Song thisSong = mainActivityInterface.getSQLiteHelper().getSpecificSong(folder,filename);
                     setItemInfo.songtitle = thisSong.getTitle();
+                    setItemInfo.songcapo = capoForSetItem(folder, filename, thisSong.getCapo());
                 } else {
                     // Temporarily use the filename as the title - updated after indexing
                     setItemInfo.songtitle = filename;
@@ -151,6 +152,23 @@ public class SetActions {
 
         // Try to update the set title (might not be initialised)
         mainActivityInterface.getCurrentSet().updateSetTitleView();
+    }
+
+    // Capo is not stored in the set XML. Read it from the song database, and from
+    // the song file when the database row has not been filled yet.
+    public String capoForSetItem(String folder, String filename, String knownCapo) {
+        String capo = SetCapo.capoForDisplay(knownCapo, "");
+        if (SetCapo.isPresent(capo)) {
+            return capo;
+        }
+        if (folder == null || filename == null) {
+            return "";
+        }
+        capo = SetCapo.capoForDisplay("", mainActivityInterface.getSQLiteHelper().getCapo(folder, filename));
+        if (SetCapo.isPresent(capo)) {
+            return capo;
+        }
+        return mainActivityInterface.getLoadSong().readCapoFromSongFile(folder, filename);
     }
 
     private String getKey(String setItem) {
@@ -185,7 +203,8 @@ public class SetActions {
 
                         mainActivityInterface.getCurrentSet().getSetItemInfo(x).songtitle = tempSong.getTitle();
                         mainActivityInterface.getCurrentSet().getSetItemInfo(x).songitem = x + 1;
-                        mainActivityInterface.getCurrentSet().getSetItemInfo(x).songcapo = tempSong.getCapo();
+                        mainActivityInterface.getCurrentSet().getSetItemInfo(x).songcapo =
+                                capoForSetItem(folder, filename, tempSong.getCapo());
 
                         if (folder.equals("**Slides")) {
                             mainActivityInterface.getCurrentSet().getSetItemInfo(x).songicon = "Slides";
@@ -836,6 +855,10 @@ public class SetActions {
         // Now we have the entire set contents, save it to our preferences
         saveTheSet();
 
+        // The set file stores prefKey only. Capo comes from each song and must be
+        // copied onto the set items after the file has been read.
+        updateSetTitlesAndIndexes();
+
         // Now update the view
         mainActivityInterface.getCurrentSet().updateSetTitleView();
     }
@@ -958,7 +981,7 @@ public class SetActions {
         String key = "";
         if (xpp.getAttributeCount()>2) {
             // Assume a key has been set as well
-            key = xpp.getAttributeValue("", "prefKey");
+            key = xpp.getAttributeValue(null, "prefKey");
         }
 
         key = fixNull(key);
@@ -969,7 +992,7 @@ public class SetActions {
 
         if (!asExport && currentSet!=null) {
             // Only add to the current set if we aren't just preparing an export
-            currentSet.addItemToSet(path,name,name,key,"",true);
+            currentSet.addItemToSet(path,name,name,key,capoForSetItem(path, name, ""),true);
         }
         xpp.next();
     }

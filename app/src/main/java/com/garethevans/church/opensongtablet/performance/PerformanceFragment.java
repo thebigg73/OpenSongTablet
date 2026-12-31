@@ -601,13 +601,36 @@ public class PerformanceFragment extends Fragment {
                         keyInSet = mainActivityInterface.getCurrentSet().getSetItemInfo(mainActivityInterface.getCurrentSet().getIndexSongInSet()).songkey;
                         // Compare with the indexed value
                         String keyInSong = mainActivityInterface.getSQLiteHelper().getKey(folder,filename);
-                        if (keyInSong!=null && !keyInSong.isEmpty() && !keyInSet.isEmpty() && !keyInSong.equals(keyInSet)) {
+                        if ((keyInSong==null || keyInSong.isEmpty())
+                                && mainActivityInterface.getVariations().getIsKeyVariation(folder, filename)) {
+                            // Already pointing at a cache file: recover the original song key.
+                            String[] original = mainActivityInterface.getVariations().getPreVariationInfo(folder, filename, keyInSet);
+                            keyInSong = mainActivityInterface.getSQLiteHelper().getKey(original[0], original[1]);
+                        }
+                        if (keyInSong!=null && !keyInSong.isEmpty() && keyInSet!=null && !keyInSet.isEmpty() && !keyInSong.equals(keyInSet)) {
                             // This is a key variation!
+                            // Build the cache name from the original folder. The cache folder
+                            // contains "../", and getKeyVariationFilename() drops that prefix.
+                            String sourceFolder = folder;
+                            String sourceFilename = filename;
+                            if (!com.garethevans.church.opensongtablet.variations.KeyVariationCache.folderCanNameCacheFile(folder)) {
+                                String[] original = mainActivityInterface.getVariations().getPreVariationInfo(folder, filename, keyInSet);
+                                sourceFolder = original[0];
+                                sourceFilename = original[1];
+                            }
+                            filename = mainActivityInterface.getVariations().getKeyVariationFilename(sourceFolder, sourceFilename, keyInSet);
                             folder = mainActivityInterface.getVariations().getKeyVariationsFolder();
-                            filename = mainActivityInterface.getVariations().getKeyVariationFilename(folder,filename,keyInSet);
-                            // Check if the file needs to be created
-                            Uri uriToCheck = mainActivityInterface.getVariations().getKeyVariationUri(filename);
-                            stillToCreateVariation = !mainActivityInterface.getStorageAccess().uriExists(uriToCheck);
+                            String capoInSong = mainActivityInterface.getSetActions()
+                                    .capoForSetItem(sourceFolder, sourceFilename, "");
+                            stillToCreateVariation = !mainActivityInterface.getVariations()
+                                    .keyVariationUsableForSet(filename, keyInSet, keyInSong, capoInSong);
+                        } else if (mainActivityInterface.getVariations().getIsKeyVariation(folder, filename)
+                                && keyInSet != null && !keyInSet.isEmpty()) {
+                            String[] original = mainActivityInterface.getVariations().getPreVariationInfo(folder, filename, keyInSet);
+                            String capoInSong = mainActivityInterface.getSetActions()
+                                    .capoForSetItem(original[0], original[1], "");
+                            stillToCreateVariation = !mainActivityInterface.getVariations()
+                                    .keyVariationUsableForSet(filename, keyInSet, keyInSong, capoInSong);
                         } else {
                             // Either we are in the same key, or the set didn't have a key!
                             stillToCreateVariation = false;
@@ -639,8 +662,8 @@ public class PerformanceFragment extends Fragment {
                             // If we are pointing to variation file check the file exists and if not, create it
                             boolean useExisting = true;
                             if (mainActivityInterface.getSong().getFolder().contains(mainActivityInterface.getVariations().getKeyVariationsFolder())) {
-                                Uri uri = mainActivityInterface.getVariations().getKeyVariationUri(mainActivityInterface.getSong().getFilename());
-                                if (!mainActivityInterface.getStorageAccess().uriExists(uri)) {
+                                if (!mainActivityInterface.getVariations().keyVariationUsable(
+                                        mainActivityInterface.getSong().getFilename(), keyInSetFinal)) {
                                     String[] folderfilename = mainActivityInterface.getVariations().getPreVariationInfo(mainActivityInterface.getSong().getFolder(),mainActivityInterface.getSong().getFilename(),keyInSetFinal);
                                     mainActivityInterface.getSong().setFolder(folderfilename[0]);
                                     mainActivityInterface.getSong().setFilename(folderfilename[1]);
@@ -657,6 +680,7 @@ public class PerformanceFragment extends Fragment {
                         }
 
                         // Set the main song with the loaded song, or the key variation song
+                        restoreCapoFromSetSong(songToUse);
                         mainActivityInterface.setSong(songToUse);
 
                         mainActivityInterface.getMainHandler().post(() -> {
@@ -1417,6 +1441,41 @@ public class PerformanceFragment extends Fragment {
                 mainActivityInterface.getStorageAccess().updateCrashLog(e.toString());
                 e.printStackTrace();
             }
+        }
+    }
+
+    // The set file stores prefKey only. If the loaded song or cache copy has no capo,
+    // put back the capo from the original song so capo chords and the capo position stay.
+    private void restoreCapoFromSetSong(Song songToUse) {
+        if (songToUse == null) {
+            return;
+        }
+        if (songToUse.getCapo() != null && !songToUse.getCapo().isEmpty()
+                && !"0".equals(songToUse.getCapo().replaceAll("\\D", ""))) {
+            return;
+        }
+        int index = mainActivityInterface.getCurrentSet().getIndexSongInSet();
+        if (index < 0 || index >= mainActivityInterface.getCurrentSet().getCurrentSetSize()) {
+            return;
+        }
+        com.garethevans.church.opensongtablet.setmenu.SetItemInfo setItemInfo =
+                mainActivityInterface.getCurrentSet().getSetItemInfo(index);
+        if (setItemInfo == null) {
+            return;
+        }
+        String folder = setItemInfo.songfolder;
+        String filename = setItemInfo.songfilename;
+        if (mainActivityInterface.getVariations().getIsNormalOrKeyVariation(folder, filename)
+                || (songToUse.getFolder() != null && songToUse.getFolder().startsWith("../"))) {
+            String[] original = mainActivityInterface.getVariations().getPreVariationInfo(
+                    songToUse.getFolder(), songToUse.getFilename(), setItemInfo.songkey);
+            folder = original[0];
+            filename = original[1];
+        }
+        String capo = mainActivityInterface.getSetActions().capoForSetItem(folder, filename, setItemInfo.songcapo);
+        if (capo != null && !capo.isEmpty()) {
+            songToUse.setCapo(capo);
+            setItemInfo.songcapo = capo;
         }
     }
 

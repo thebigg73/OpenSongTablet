@@ -158,6 +158,46 @@ public class Variations {
         return mainActivityInterface.getStorageAccess().getUriForItem(folderVariations, cache, variationFilename);
     }
 
+    // A cache entry only counts when the written song is actually in the requested key.
+    // uriExists() is true for a blank file left behind by a failed write, and that blank
+    // file then blocks every later transpose until the cache is cleared on restart.
+    public boolean keyVariationUsable(String variationFilename, String expectedKey) {
+        Uri uri = getKeyVariationUri(variationFilename);
+        if (!mainActivityInterface.getStorageAccess().uriExists(uri)) {
+            return false;
+        }
+        InputStream inputStream = mainActivityInterface.getStorageAccess().getInputStream(uri);
+        String xml = mainActivityInterface.getStorageAccess().readTextFileToString(inputStream);
+        return KeyVariationCache.isUsable(xml, expectedKey);
+    }
+
+    public boolean keyVariationUsableForSet(String variationFilename, String expectedKey, String originalKey) {
+        Uri uri = getKeyVariationUri(variationFilename);
+        if (!mainActivityInterface.getStorageAccess().uriExists(uri)) {
+            return false;
+        }
+        InputStream inputStream = mainActivityInterface.getStorageAccess().getInputStream(uri);
+        String xml = mainActivityInterface.getStorageAccess().readTextFileToString(inputStream);
+        return KeyVariationCache.isUsableForSet(xml, expectedKey, originalKey);
+    }
+
+    public boolean keyVariationUsableForSet(String variationFilename, String expectedKey, String originalKey, String originalCapo) {
+        Uri uri = getKeyVariationUri(variationFilename);
+        if (!mainActivityInterface.getStorageAccess().uriExists(uri)) {
+            return false;
+        }
+        InputStream inputStream = mainActivityInterface.getStorageAccess().getInputStream(uri);
+        String xml = mainActivityInterface.getStorageAccess().readTextFileToString(inputStream);
+        return KeyVariationCache.isUsableForSet(xml, expectedKey, originalKey, originalCapo);
+    }
+
+    public void deleteKeyVariation(String variationFilename) {
+        Uri uri = getKeyVariationUri(variationFilename);
+        if (mainActivityInterface.getStorageAccess().uriExists(uri)) {
+            mainActivityInterface.getStorageAccess().deleteFile(uri);
+        }
+    }
+
     // Make a custom slide xml from the variotion song
     public StringBuilder buildVariation(Song tempSong) {
         StringBuilder sb = new StringBuilder();
@@ -325,10 +365,19 @@ public class Variations {
         transposeTimes = Math.abs(transposeTimes);
 
         songToTranspose.setKey(originalKey); // This will be transposed in the following...
+        // Capo is not part of the set key. Keep the song capo on the transposed copy.
+        String capo = songToTranspose.getCapo();
+        String capoPrint = songToTranspose.getCapoprint();
 
         songToTranspose.setLyrics(mainActivityInterface.getTranspose().doTranspose(songToTranspose,
                 transposeDirection, transposeTimes, songToTranspose.getDetectedChordFormat(),
                 songToTranspose.getDesiredChordFormat()).getLyrics());
+        if (capo != null) {
+            songToTranspose.setCapo(capo);
+        }
+        if (capoPrint != null) {
+            songToTranspose.setCapoprint(capoPrint);
+        }
 
         // Get the song XML
         String songXML = mainActivityInterface.getProcessSong().getXML(songToTranspose);
@@ -348,9 +397,15 @@ public class Variations {
             }
 
             if (targetUri != null && requireUpdate) {
-                // Write the transposed file
-                OutputStream outputStream = mainActivityInterface.getStorageAccess().getOutputStream(targetUri);
-                mainActivityInterface.getStorageAccess().writeFileFromString(songXML, outputStream);
+                // Write through the storage helper so a missing stream cannot leave a blank cache file.
+                // getOutputStream() returns null when the new file is not yet readable, and the old
+                // write ignored that failure. The blank file then made uriExists() succeed.
+                boolean written = mainActivityInterface.getStorageAccess().writeFileFromString(
+                        folderVariations, cache, targetFilename, songXML, false);
+                if (!written || !keyVariationUsable(targetFilename, null)) {
+                    Log.d(TAG, "Key variation write failed, removing " + targetFilename);
+                    deleteKeyVariation(targetFilename);
+                }
             }
         }
         return songToTranspose;

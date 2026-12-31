@@ -338,7 +338,10 @@ public class CurrentSet {
             song.setTitle(setItemInfo.songtitle);
             song.setFolder(setItemInfo.songfolder);
             song.setKey(setItemInfo.songkey);
-            song.setCapo(setItemInfo.songcapo);
+            // The set file has no capo. Only copy a capo that was read from the song.
+            if (setItemInfo.songcapo != null && !setItemInfo.songcapo.isEmpty()) {
+                song.setCapo(setItemInfo.songcapo);
+            }
             songsInSet.add(song);
         }
         return songsInSet;

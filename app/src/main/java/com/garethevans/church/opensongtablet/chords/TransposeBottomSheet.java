@@ -108,6 +108,9 @@ public class TransposeBottomSheet extends BottomSheetCommon {
 
             // Show the set options
             SetItemInfo setItemInfo = mainActivityInterface.getCurrentSet().getSetItemInfo(position);
+            // Keep the set item's own folder. The displayed song may already be a cache
+            // variation ("../Variations/_cache"), and that path contains "Variation".
+            setFolder = setItemInfo.songfolder;
 
             if (setItemInfo.songfolder.contains("**Variation") || setItemInfo.songfolder.contains(string_variation)) {
                 // Hide variation creation and the set item transpose
