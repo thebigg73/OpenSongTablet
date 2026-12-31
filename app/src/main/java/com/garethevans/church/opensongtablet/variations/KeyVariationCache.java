@@ -52,6 +52,11 @@ public final class KeyVariationCache {
         return originalKey == null || originalKey.trim().isEmpty() || !storedKey.equals(originalKey.trim());
     }
 
+    public static boolean isUsableForSet(String xml, String expectedKey, String originalKey, String originalCapo) {
+        return isUsableForSet(xml, expectedKey, originalKey)
+                && com.garethevans.church.opensongtablet.setprocessing.SetCapo.cacheKeepsCapo(xml, originalCapo);
+    }
+
     /**
      * Cache names are built from the original song folder. Passing the cache
      * folder itself drops that prefix, so the loader looks for the wrong file.

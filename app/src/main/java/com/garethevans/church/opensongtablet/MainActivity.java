@@ -4024,7 +4024,8 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
                         // Look for an already created key Variation file so we don't need to do it again
                         targetFilename = getVariations().getKeyVariationFilename(originalFolder, originalFilename, setKey);
 
-                        if (!getVariations().keyVariationUsableForSet(targetFilename, setKey, originalKey)) {
+                        String originalCapo = getSetActions().capoForSetItem(originalFolder, originalFilename, "");
+                        if (!getVariations().keyVariationUsableForSet(targetFilename, setKey, originalKey, originalCapo)) {
                             needToTranspose = true;
                         }
 
@@ -4060,10 +4061,14 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
                         }
                         // Rewrite when the existing cache file is missing or unusable.
                         if (quickSong != null) {
+                            if (quickSong.getCapo() == null || quickSong.getCapo().isEmpty()) {
+                                quickSong.setCapo(getLoadSong().readCapoFromSongFile(originalFolder, originalFilename));
+                            }
                             getVariations().makeKeyVariation(quickSong, setKey, true, !isNormalVariation);
                         }
+                        String capoForCache = quickSong != null ? quickSong.getCapo() : "";
                         if (!isNormalVariation && (targetFilename == null
-                                || !getVariations().keyVariationUsableForSet(targetFilename, setKey, originalKey))) {
+                                || !getVariations().keyVariationUsableForSet(targetFilename, setKey, originalKey, capoForCache))) {
                             // Do not point the loader at a blank or untransposed cache file.
                             setFolder = originalFolder;
                             setFilename = originalFilename;

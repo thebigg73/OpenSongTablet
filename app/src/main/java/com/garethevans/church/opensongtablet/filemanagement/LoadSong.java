@@ -33,6 +33,21 @@ public class LoadSong {
     // The song object is sent to get the folder/filename, but it is returned after adding to it
     // Since this could be an indexing action, getting the next key or an actual load, 
     // we just receive the song object (can't assume mainActivityInterface.getSong()
+    // Used when a set is loaded: the set XML has no capo, so read it from the song file.
+    public String readCapoFromSongFile(String folder, String filename) {
+        if (folder == null || filename == null || filename.isEmpty()) {
+            return "";
+        }
+        Song fileSong = new Song();
+        fileSong.setFolder(folder);
+        fileSong.setFilename(filename);
+        fileSong = doLoadSongFile(fileSong, true);
+        if (fileSong == null || fileSong.getCapo() == null) {
+            return "";
+        }
+        return fileSong.getCapo().replaceAll("\\D", "").trim();
+    }
+
     public Song doLoadSong(Song thisSong, boolean indexing) {
         // If we have finished song indexing, we get the song from the SQL database.
         // Unless, of course it is a custom file.

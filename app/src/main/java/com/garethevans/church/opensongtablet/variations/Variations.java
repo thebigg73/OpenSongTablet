@@ -181,6 +181,16 @@ public class Variations {
         return KeyVariationCache.isUsableForSet(xml, expectedKey, originalKey);
     }
 
+    public boolean keyVariationUsableForSet(String variationFilename, String expectedKey, String originalKey, String originalCapo) {
+        Uri uri = getKeyVariationUri(variationFilename);
+        if (!mainActivityInterface.getStorageAccess().uriExists(uri)) {
+            return false;
+        }
+        InputStream inputStream = mainActivityInterface.getStorageAccess().getInputStream(uri);
+        String xml = mainActivityInterface.getStorageAccess().readTextFileToString(inputStream);
+        return KeyVariationCache.isUsableForSet(xml, expectedKey, originalKey, originalCapo);
+    }
+
     public void deleteKeyVariation(String variationFilename) {
         Uri uri = getKeyVariationUri(variationFilename);
         if (mainActivityInterface.getStorageAccess().uriExists(uri)) {
@@ -355,10 +365,19 @@ public class Variations {
         transposeTimes = Math.abs(transposeTimes);
 
         songToTranspose.setKey(originalKey); // This will be transposed in the following...
+        // Capo is not part of the set key. Keep the song capo on the transposed copy.
+        String capo = songToTranspose.getCapo();
+        String capoPrint = songToTranspose.getCapoprint();
 
         songToTranspose.setLyrics(mainActivityInterface.getTranspose().doTranspose(songToTranspose,
                 transposeDirection, transposeTimes, songToTranspose.getDetectedChordFormat(),
                 songToTranspose.getDesiredChordFormat()).getLyrics());
+        if (capo != null) {
+            songToTranspose.setCapo(capo);
+        }
+        if (capoPrint != null) {
+            songToTranspose.setCapoprint(capoPrint);
+        }
 
         // Get the song XML
         String songXML = mainActivityInterface.getProcessSong().getXML(songToTranspose);
