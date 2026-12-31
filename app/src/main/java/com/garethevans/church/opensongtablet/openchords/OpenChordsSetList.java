@@ -11,11 +11,12 @@ import java.util.ArrayList;
 public class OpenChordsSetList {
     // This gets the set from the folder object
 
-    // Matches v1.0.7
+    // Matches v1.1.0
     @Nullable
     private String id;
     @Nullable private String title;
     @Nullable private String notes;
+    @Nullable private String eventDate;         // Not used by OpenSongApp
     @Nullable private ArrayList<OpenChordsSetListItem> items;
     @Nullable private ArrayList<OpenChordsSongStructureItem> structure;
     @Nullable private String lastUpdated;
@@ -32,6 +33,9 @@ public class OpenChordsSetList {
     }
     @Nullable public String getNotes() {
         return notes;
+    }
+    @Nullable public String getEventDate() {
+        return eventDate;
     }
     @Nullable public ArrayList<OpenChordsSetListItem> getItems() {
         return items;
@@ -54,6 +58,9 @@ public class OpenChordsSetList {
     }
     public void setNotes(@Nullable String notes) {
         this.notes = notes;
+    }
+    public void setEventDate(@Nullable String eventDate) {
+        this.eventDate = eventDate;
     }
     public void setItems(@Nullable ArrayList<OpenChordsSetListItem> items) {
         this.items = items;
