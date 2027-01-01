@@ -724,6 +724,7 @@
     <string name="lyrics_monospace_font">Carattere a spaziatura fissa</string>
     <string name="main_song_display">Visualizzazione del brano principale</string>
     <string name="mainfoldername">MAIN</string>
+    <string name="edit_song_tab_main">MAIN</string>
     <string name="mandolin">Mandolino</string>
     <string name="manual">Manuale</string>
     <string name="margins">Margini</string>
@@ -1024,6 +1025,7 @@
     <string name="presentation">Presentazione</string>
     <string name="presentation_mode_info">Mostra il contenuto dello schermo tramite un proiettore</string>
     <string name="presentation_order">Ordine di presentazione</string>
+    <string name="presentation_order_short">Ordine di presentazione</string>
     <string name="presentation_order_info">L\'ordine di presentazione del brano è mostrato di seguito. Puoi trascinare gli elementi per riordinare l\'ordine e scorrere a lato per rimuoverli.</string>
     <string name="presentation_order_use">Se esiste un ordine di presentazione per il brano, verrà utilizzato per riempire lo schermo</string>
     <string name="presenter">Presentatore</string>
@@ -1430,6 +1432,7 @@
     <string name="tab">Scheda</string>
     <string name="tabs_scale">Dimensione tablature (chitarra, ukulele, ecc.)</string>
     <string name="tag">Etichetta</string>
+    <string name="edit_song_tab_tags">Etichetta</string>
     <string name="tag_add_remove">I brani in evidenza contengono l\'etichetta scelta. Tocca un qualsiasi brano per aggiungere o rimuovere l\'etichetta scelta.</string>
     <string name="tag_background">Sfondo dell\'etichetta</string>
     <string name="tag_new">Tocca qui per creare una nuova etichetta da potere aggiungere ai brani</string>

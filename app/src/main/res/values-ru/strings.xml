@@ -724,6 +724,7 @@
     <string name="lyrics_monospace_font">Моноширинный шрифт</string>
     <string name="main_song_display">Основной экран песни</string>
     <string name="mainfoldername">ГЛАВНАЯ</string>
+    <string name="edit_song_tab_main">ГЛАВНАЯ</string>
     <string name="mandolin">Mандолина</string>
     <string name="manual">Руководство</string>
     <string name="margins">Поля</string>
@@ -1024,6 +1025,7 @@
     <string name="presentation">Презентация</string>
     <string name="presentation_mode_info">Управление вывода на проектор</string>
     <string name="presentation_order">Порядок презентации</string>
+    <string name="presentation_order_short">Порядок презентации</string>
     <string name="presentation_order_info">Порядок показа (презентации) разделов в песне показан ниже. Вы можете перетаскивать элементы, чтобы изменить порядок, и смахивать их, чтобы удалить</string>
     <string name="presentation_order_use">Если для песни задан порядок презентации, используйте его же для настройки порядка отображения</string>
     <string name="presenter">Ведущий</string>
@@ -1430,6 +1432,7 @@
     <string name="tab">Вкладка</string>
     <string name="tabs_scale">Текст вкладки гаммы (гитара, ударные и т.д.)</string>
     <string name="tag">Тэг</string>
+    <string name="edit_song_tab_tags">Тэг</string>
     <string name="tag_add_remove">Подсвеченные песни содержат выбранный тег. Нажмите на любую песню, чтобы добавить/удалить выбранный тег.</string>
     <string name="tag_background">Фон тегов</string>
     <string name="tag_new">Нажмите здесь, чтобы создать новый тег, который можно добавить к песням</string>

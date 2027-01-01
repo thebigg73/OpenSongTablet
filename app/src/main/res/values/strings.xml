@@ -899,6 +899,7 @@
     <string name="lyrics_monospace_font">Monospace font</string>
     <string name="main_song_display">Main song display</string>
     <string name="mainfoldername">MAIN</string>
+    <string name="edit_song_tab_main">Main</string>
     <string name="mandolin">Mandolin</string>
     <string name="manual">Manual</string>
     <string name="margins">Margins</string>
@@ -1219,6 +1220,7 @@
     <string name="presentation">Presentation</string>
     <string name="presentation_mode_info">Control the display to a projector</string>
     <string name="presentation_order">Presentation order</string>
+    <string name="presentation_order_short">Presentation order</string>
     <string name="presentation_order_info">The song presentation order is shown below.  You can drag items to rearrange the order and swipe to remove.</string>
     <string name="presentation_order_use">If presentation order exists for the song, use this to create the display</string>
     <string name="presenter">Presenter</string>
@@ -1416,7 +1418,7 @@
     <string name="smaller">Smaller</string>
     <string name="song">Song</string>
     <string name="song_actions">Song actions</string>
-    <string name="song_actions_description">Adjust settings for song actions</string>
+    <string name="song_actions_description">Edit, import, share and more</string>
     <string name="song_alignment_content">Song content alignment</string>
     <string name="song_alignment_information">Song information alignment</string>
     <string name="song_display">Song display</string>
@@ -1628,6 +1630,7 @@
     <string name="tab">Tab</string>
     <string name="tabs_scale">Scale tab text (guitar, drums, etc.)</string>
     <string name="tag">Tag</string>
+    <string name="edit_song_tab_tags">Tags</string>
     <string name="tag_add_remove">Highlighted songs contain the chosen tag.  Click on any song to add/remove the chosen tag.</string>
     <string name="tag_background">Tag background</string>
     <string name="tag_new">Click here to create a new tag that you can add to songs</string>

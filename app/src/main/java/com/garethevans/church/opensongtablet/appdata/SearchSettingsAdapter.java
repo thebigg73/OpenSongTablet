@@ -565,7 +565,7 @@ public class SearchSettingsAdapter extends RecyclerView.Adapter<SearchSettingsVi
                         c.getString(R.string.deeplink_drummer_settings),
                         settings+"/"+utilities+"/"+drummer),
 
-                new SettingItem(drummer + " ("+song+")",c.getString(R.string.drummer_player),
+                new SettingItem(c.getString(R.string.drummer_player) + " ("+song+")",c.getString(R.string.drummer_player),
                         Arrays.asList(song,songs,metronome,drummer,drumsequencer,click,drum,tempo,time,signature,bpm),
                         "action_drummer",
                         settings+"/"+songactions+"/"+drummer),
