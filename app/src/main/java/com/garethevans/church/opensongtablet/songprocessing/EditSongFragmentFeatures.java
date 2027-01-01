@@ -24,6 +24,7 @@ import com.garethevans.church.opensongtablet.customviews.ExposedDropDown;
 import com.garethevans.church.opensongtablet.customviews.ExposedDropDownArrayAdapter;
 import com.garethevans.church.opensongtablet.databinding.EditSongFeaturesBinding;
 import com.garethevans.church.opensongtablet.drummer.DrumCalculations;
+import com.garethevans.church.opensongtablet.drummer.DrummerFiles;
 import com.garethevans.church.opensongtablet.interfaces.EditSongFragmentInterface;
 import com.garethevans.church.opensongtablet.interfaces.MainActivityInterface;
 import com.garethevans.church.opensongtablet.metronome.MetronomeTapTempo;
@@ -38,6 +39,10 @@ public class EditSongFragmentFeatures extends Fragment {
     private EditSongFragmentInterface editSongFragmentInterface;
     private String whichLink = "audio";
     private String pad_auto_string="";
+    private String drummer_none_for_timesig_string="";
+    private String drummer_need_timesig_string="";
+    private String drummer_missing_string="";
+    private String drummer_missing_display="";
     private String link_audio_string="";
     private String off_string="";
     private String tempo_string="";
@@ -128,6 +133,9 @@ public class EditSongFragmentFeatures extends Fragment {
             use_default_string = getString(R.string.use_default);
             drum_kit_acoustic = getString(R.string.drum_kit_acoustic);
             drum_kit_percussion = getString(R.string.drum_kit_percussion);
+            drummer_none_for_timesig_string = getString(R.string.drummer_none_for_timesig);
+            drummer_need_timesig_string = getString(R.string.drummer_need_timesig);
+            drummer_missing_string = getString(R.string.drummer_missing);
             instruments = mainActivityInterface.getChordDisplayProcessing().getSongInstruments();
         }
     }
@@ -585,43 +593,74 @@ public class EditSongFragmentFeatures extends Fragment {
     private void updateDrummerAdapter() {
         Uri drumFolder = mainActivityInterface.getStorageAccess().getUriForItem("Drummer","","");
         ArrayList<String> drumFiles = mainActivityInterface.getStorageAccess().listFilesAtUri(drumFolder);
-        ArrayList<String> drummerFileNames = new ArrayList<>();
+        final ArrayList<String> drummerFileNames = new ArrayList<>();
         String timeSig = mainActivityInterface.getTempSong().getTimesig();
-        String timeSigInFilename;
-        if (timeSig!=null && !timeSig.isEmpty()) {
-            timeSigInFilename = timeSig.replace("/","_");
+        boolean hasTimeSig = timeSig!=null && timeSig.contains("/");
+        int matchingTracks = 0;
+        if (hasTimeSig) {
             for (String drumFile : drumFiles) {
-                if (drumFile!=null && drumFile.contains(timeSigInFilename+".json")) {
+                if (DrummerFiles.matchesTimeSignature(drumFile, timeSig)) {
                     String name = mainActivityInterface.getDrumViewModel().getDrummer().getNiceNameFromFilename(drumFile);
                     drummerFileNames.add(name);
+                    matchingTracks++;
                 }
             }
-
-            drummerFileNames.add(0,"");
-            
-            if (getContext()!=null) {
-                myView.drummer.post(() -> {
-                    if (getContext()!=null) {
-                        ExposedDropDownArrayAdapter drumArrayAdapter = new ExposedDropDownArrayAdapter(getContext(),
-                                myView.drummer, R.layout.view_exposed_dropdown_item, drummerFileNames);
-                        myView.drummer.setAdapter(drumArrayAdapter);
-                        String drummerFilename = mainActivityInterface.getTempSong().getDrummer();
-                        if (drummerFilename == null) {
-                            drummerFilename = "";
-                        }
-                        String niceName = mainActivityInterface.getDrumViewModel().getDrummer().getNiceNameFromFilename(drummerFilename);
-                        if (drummerFileNames.contains(niceName)) {
-                            myView.drummer.setText(niceName);
-                        } else {
-                            myView.drummer.setText("");
-                            mainActivityInterface.getTempSong().setDrummer("");
-                        }
-                    }
-                });
-            }
-
         }
 
+        drummerFileNames.add(0,"");
+        final String hintEntry;
+        if (!hasTimeSig) {
+            hintEntry = drummer_need_timesig_string;
+            drummerFileNames.add(hintEntry);
+        } else if (matchingTracks==0) {
+            hintEntry = drummer_none_for_timesig_string;
+            drummerFileNames.add(hintEntry);
+        } else {
+            hintEntry = "";
+        }
+
+        String drummerFilename = mainActivityInterface.getTempSong().getDrummer();
+        if (DrummerFiles.isUnassigned(drummerFilename)) {
+            drummer_missing_display = "";
+        } else {
+            String niceName = mainActivityInterface.getDrumViewModel().getDrummer().getNiceNameFromFilename(drummerFilename);
+            if (drummerFileNames.contains(niceName)) {
+                drummer_missing_display = "";
+            } else {
+                // Keep the assignment. Showing it as missing stops a later save from wiping it.
+                drummer_missing_display = niceName + " (" + drummer_missing_string + ")";
+                drummerFileNames.add(drummer_missing_display);
+            }
+        }
+
+        if (getContext()!=null) {
+            myView.drummer.post(() -> {
+                if (getContext()!=null) {
+                    ExposedDropDownArrayAdapter drumArrayAdapter = new ExposedDropDownArrayAdapter(getContext(),
+                            myView.drummer, R.layout.view_exposed_dropdown_item, drummerFileNames) {
+                        @Override
+                        public boolean areAllItemsEnabled() {
+                            return hintEntry.isEmpty();
+                        }
+
+                        @Override
+                        public boolean isEnabled(int position) {
+                            String item = getItem(position);
+                            return item==null || hintEntry.isEmpty() || !item.equals(hintEntry);
+                        }
+                    };
+                    myView.drummer.setAdapter(drumArrayAdapter);
+                    String assigned = mainActivityInterface.getTempSong().getDrummer();
+                    if (DrummerFiles.isUnassigned(assigned)) {
+                        myView.drummer.setText("");
+                    } else if (!drummer_missing_display.isEmpty()) {
+                        myView.drummer.setText(drummer_missing_display);
+                    } else {
+                        myView.drummer.setText(mainActivityInterface.getDrumViewModel().getDrummer().getNiceNameFromFilename(assigned));
+                    }
+                }
+            });
+        }
     }
 
     private String niceTextFromPref(String prefText) {
@@ -680,8 +719,18 @@ public class EditSongFragmentFeatures extends Fragment {
                 case "drummer":
                     if (editable!=null) {
                         String niceName = editable.toString();
-                        String fileName = mainActivityInterface.getDrumViewModel().getDrummer().getFilenameFromNiceName(niceName);
-                        mainActivityInterface.getTempSong().setDrummer(fileName);
+                        if (niceName.equals(drummer_none_for_timesig_string)
+                                || niceName.equals(drummer_need_timesig_string)
+                                || (!drummer_missing_display.isEmpty() && niceName.equals(drummer_missing_display))) {
+                            // Hints and a missing assignment are display-only and must not be saved.
+                            break;
+                        }
+                        if (niceName.trim().isEmpty()) {
+                            mainActivityInterface.getTempSong().setDrummer("");
+                        } else {
+                            String fileName = mainActivityInterface.getDrumViewModel().getDrummer().getFilenameFromNiceName(niceName);
+                            mainActivityInterface.getTempSong().setDrummer(fileName);
+                        }
                     }
                     break;
                 case "drummerKit":

@@ -724,6 +724,7 @@
     <string name="lyrics_monospace_font">等宽字体</string>
     <string name="main_song_display">主曲显示</string>
     <string name="mainfoldername">MAIN</string>
+    <string name="edit_song_tab_main">MAIN</string>
     <string name="mandolin">曼多林</string>
     <string name="manual">手动的</string>
     <string name="margins">边距</string>
@@ -1024,6 +1025,7 @@
     <string name="presentation">推介会</string>
     <string name="presentation_mode_info">控制显示器到投影仪</string>
     <string name="presentation_order">为了演示</string>
+    <string name="presentation_order_short">为了演示</string>
     <string name="presentation_order_info">歌曲呈现顺序如下所示。 您可以拖动项目以重新排列顺序并滑动以删除。</string>
     <string name="presentation_order_use">如果歌曲存在演示顺序，则使用它来创建显示</string>
     <string name="presenter">主持人</string>
@@ -1430,6 +1432,7 @@
     <string name="tab">Tab</string>
     <string name="tabs_scale">音阶选项卡文本（吉他、鼓等）</string>
     <string name="tag">标签</string>
+    <string name="edit_song_tab_tags">标签</string>
     <string name="tag_add_remove">突出显示的歌曲包含所选标签。单击任何歌曲以添加/删除所选标签。</string>
     <string name="tag_background">标签背景</string>
     <string name="tag_new">单击此处创建一个新标签，您可以将其添加到歌曲中</string>

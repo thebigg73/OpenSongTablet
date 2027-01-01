@@ -1122,6 +1122,58 @@ public class StorageAccess {
         return isvalid;
     }
 
+    public byte[] readFileHeader(Uri uri, int maxBytes) {
+        if (uri == null || maxBytes <= 0) {
+            return new byte[0];
+        }
+        InputStream inputStream = getInputStream(uri);
+        if (inputStream == null) {
+            return new byte[0];
+        }
+        try {
+            byte[] buffer = new byte[maxBytes];
+            int read = inputStream.read(buffer);
+            if (read <= 0) {
+                return new byte[0];
+            }
+            if (read == buffer.length) {
+                return buffer;
+            }
+            byte[] exact = new byte[read];
+            System.arraycopy(buffer, 0, exact, 0, read);
+            return exact;
+        } catch (Exception e) {
+            return new byte[0];
+        } finally {
+            try {
+                inputStream.close();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    public String detectBinaryFileType(Uri uri) {
+        byte[] header = readFileHeader(uri, 16);
+        return SongContentType.fromHeader(header, header.length);
+    }
+
+    /**
+     * Filename first, then file content when the name has no known extension.
+     * A PDF saved without ".pdf" is otherwise treated as OpenSong XML.
+     */
+    public String resolveFileType(String filename, Uri uri) {
+        String byName = tryToFixFileTypeFromNull(filename);
+        if (SongContentType.isBinarySongType(byName) || "DOC".equals(byName)
+                || "CHO".equals(byName) || "TXT".equals(byName) || "iOS".equals(byName)) {
+            return byName;
+        }
+        String byContent = detectBinaryFileType(uri);
+        if (byContent != null) {
+            return byContent;
+        }
+        return byName;
+    }
+
     public String tryToFixFileTypeFromNull(String filename) {
         if (filename==null) {
             filename = "";

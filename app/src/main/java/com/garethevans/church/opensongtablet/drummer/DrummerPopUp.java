@@ -90,7 +90,7 @@ public class DrummerPopUp {
         floatWindow.addView(myView);
 
         DialogHeader dialogHeader = myView.findViewById(R.id.dialogHeader);
-        dialogHeader.setText(c.getString(R.string.drummer));
+        dialogHeader.setText(c.getString(R.string.drummer_player));
         dialogHeader.setWebHelp(mainActivityInterface, c.getString(R.string.website_drummer));
         closeButton = dialogHeader.getCloseButton();
         drummerPlayStop = myView.findViewById(R.id.drummerPlayStop);
