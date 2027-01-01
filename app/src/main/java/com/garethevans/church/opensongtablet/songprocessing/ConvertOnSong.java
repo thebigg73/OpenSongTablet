@@ -397,7 +397,7 @@ public class ConvertOnSong {
         String[] lines = onSongText.split("\n");
         StringBuilder stringBuilder = new StringBuilder();
         String[] chorusIdentifiers = new String[] {"[C]","[C1]","[C2]","[C3]","[C4]","[C5]","[C6]",
-                "[C7]","[C8]","[C9]", string_chorus,"Chorus"};
+                "[C7]","[C8]","[C9]", string_chorus,"Chorus","Refrain"};
         for (String line:lines) {
             if (line.startsWith("#[")) {
                 // Check for chorus identifier and remove it if found

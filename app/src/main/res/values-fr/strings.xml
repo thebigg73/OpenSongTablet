@@ -724,6 +724,7 @@
     <string name="lyrics_monospace_font">Police à chasse fixe</string>
     <string name="main_song_display">Affichage principal de la chanson</string>
     <string name="mainfoldername">MAIN</string>
+    <string name="edit_song_tab_main">MAIN</string>
     <string name="mandolin">Mandoline</string>
     <string name="manual">Manuel</string>
     <string name="margins">Marges</string>
@@ -1024,6 +1025,7 @@
     <string name="presentation">Présentation</string>
     <string name="presentation_mode_info">Contrôler l\'affichage sur un projecteur</string>
     <string name="presentation_order">Ordre de présentation</string>
+    <string name="presentation_order_short">Ordre de présentation</string>
     <string name="presentation_order_info">L\'ordre de présentation des morceaux est indiqué ci-dessous. Vous pouvez faire glisser des éléments pour réorganiser l\'ordre et balayer pour les supprimer.</string>
     <string name="presentation_order_use">Si l\'ordre de présentation existe pour la chanson, utilisez-le pour créer l\'affichage</string>
     <string name="presenter">Présentateur</string>
@@ -1430,6 +1432,7 @@
     <string name="tab">Languette</string>
     <string name="tabs_scale">Texte de la tablature de gamme (guitare, batterie, etc.)</string>
     <string name="tag">Tag</string>
+    <string name="edit_song_tab_tags">Tag</string>
     <string name="tag_add_remove">Les chansons en surbrillance contiennent la balise choisie. Cliquez sur n\'importe quelle chanson pour ajouter/supprimer la balise choisie.</string>
     <string name="tag_background">Fond des Tags</string>
     <string name="tag_new">Cliquez ici pour créer un nouveau tag que vous pouvez ajouter aux chansons</string>

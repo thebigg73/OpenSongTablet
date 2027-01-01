@@ -561,7 +561,7 @@ public class MainActivity extends AppCompatActivity implements MainActivityInter
         // Make sure YouTube web link share (or any web share) doesn't try to link to OpenSongApp by default
         // Only enabled when using linkBottomSheet.
         if (!Intent.ACTION_SEND.equals(getIntent().getAction())) {
-            ComponentName alias = new ComponentName(this, getPackageName() + ".YouTubeShareAlias");
+            ComponentName alias = AppComponents.youtubeShareAlias(this);
             getPackageManager().setComponentEnabledSetting(
                     alias,
                     PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
