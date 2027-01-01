@@ -601,13 +601,31 @@ public class PerformanceFragment extends Fragment {
                         keyInSet = mainActivityInterface.getCurrentSet().getSetItemInfo(mainActivityInterface.getCurrentSet().getIndexSongInSet()).songkey;
                         // Compare with the indexed value
                         String keyInSong = mainActivityInterface.getSQLiteHelper().getKey(folder,filename);
-                        if (keyInSong!=null && !keyInSong.isEmpty() && !keyInSet.isEmpty() && !keyInSong.equals(keyInSet)) {
+                        if ((keyInSong==null || keyInSong.isEmpty())
+                                && mainActivityInterface.getVariations().getIsKeyVariation(folder, filename)) {
+                            // Already pointing at a cache file: recover the original song key.
+                            String[] original = mainActivityInterface.getVariations().getPreVariationInfo(folder, filename, keyInSet);
+                            keyInSong = mainActivityInterface.getSQLiteHelper().getKey(original[0], original[1]);
+                        }
+                        if (keyInSong!=null && !keyInSong.isEmpty() && keyInSet!=null && !keyInSet.isEmpty() && !keyInSong.equals(keyInSet)) {
                             // This is a key variation!
+                            // Build the cache name from the original folder. The cache folder
+                            // contains "../", and getKeyVariationFilename() drops that prefix.
+                            String sourceFolder = folder;
+                            String sourceFilename = filename;
+                            if (!com.garethevans.church.opensongtablet.variations.KeyVariationCache.folderCanNameCacheFile(folder)) {
+                                String[] original = mainActivityInterface.getVariations().getPreVariationInfo(folder, filename, keyInSet);
+                                sourceFolder = original[0];
+                                sourceFilename = original[1];
+                            }
+                            filename = mainActivityInterface.getVariations().getKeyVariationFilename(sourceFolder, sourceFilename, keyInSet);
                             folder = mainActivityInterface.getVariations().getKeyVariationsFolder();
-                            filename = mainActivityInterface.getVariations().getKeyVariationFilename(folder,filename,keyInSet);
-                            // Check if the file needs to be created
-                            Uri uriToCheck = mainActivityInterface.getVariations().getKeyVariationUri(filename);
-                            stillToCreateVariation = !mainActivityInterface.getStorageAccess().uriExists(uriToCheck);
+                            stillToCreateVariation = !mainActivityInterface.getVariations()
+                                    .keyVariationUsableForSet(filename, keyInSet, keyInSong);
+                        } else if (mainActivityInterface.getVariations().getIsKeyVariation(folder, filename)
+                                && keyInSet != null && !keyInSet.isEmpty()) {
+                            stillToCreateVariation = !mainActivityInterface.getVariations()
+                                    .keyVariationUsableForSet(filename, keyInSet, keyInSong);
                         } else {
                             // Either we are in the same key, or the set didn't have a key!
                             stillToCreateVariation = false;
@@ -639,8 +657,8 @@ public class PerformanceFragment extends Fragment {
                             // If we are pointing to variation file check the file exists and if not, create it
                             boolean useExisting = true;
                             if (mainActivityInterface.getSong().getFolder().contains(mainActivityInterface.getVariations().getKeyVariationsFolder())) {
-                                Uri uri = mainActivityInterface.getVariations().getKeyVariationUri(mainActivityInterface.getSong().getFilename());
-                                if (!mainActivityInterface.getStorageAccess().uriExists(uri)) {
+                                if (!mainActivityInterface.getVariations().keyVariationUsable(
+                                        mainActivityInterface.getSong().getFilename(), keyInSetFinal)) {
                                     String[] folderfilename = mainActivityInterface.getVariations().getPreVariationInfo(mainActivityInterface.getSong().getFolder(),mainActivityInterface.getSong().getFilename(),keyInSetFinal);
                                     mainActivityInterface.getSong().setFolder(folderfilename[0]);
                                     mainActivityInterface.getSong().setFilename(folderfilename[1]);

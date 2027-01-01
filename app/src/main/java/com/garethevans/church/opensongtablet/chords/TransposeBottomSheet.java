@@ -108,6 +108,9 @@ public class TransposeBottomSheet extends BottomSheetCommon {
 
             // Show the set options
             SetItemInfo setItemInfo = mainActivityInterface.getCurrentSet().getSetItemInfo(position);
+            // Keep the set item's own folder. The displayed song may already be a cache
+            // variation ("../Variations/_cache"), and that path contains "Variation".
+            setFolder = setItemInfo.songfolder;
 
             if (setItemInfo.songfolder.contains("**Variation") || setItemInfo.songfolder.contains(string_variation)) {
                 // Hide variation creation and the set item transpose
@@ -386,10 +389,80 @@ public class TransposeBottomSheet extends BottomSheetCommon {
         }
     }
 
+    private String keyAfterSlider(String key) {
+        if (key==null || key.isEmpty() || key.equals("0") || myView==null) {
+            return key==null ? "" : key;
+        }
+        float value = myView.transposeSlider.getValue();
+        String keyToNum = mainActivityInterface.getTranspose().keyToNumber(key);
+        String moved;
+        if (value<6) {
+            moved = mainActivityInterface.getTranspose().transposeNumber(keyToNum,"-1",(int)Math.abs(6-value));
+        } else if (value>6) {
+            moved = mainActivityInterface.getTranspose().transposeNumber(keyToNum,"+1",(int)Math.abs(value-6));
+        } else {
+            moved = keyToNum;
+        }
+        return mainActivityInterface.getTranspose().numberToKey(moved);
+    }
+
+    // Load the original song, transpose it from its own key to the chosen key, and save it.
+    // The set item then uses that key, and the old _K- copy is removed.
+    private void transposeOriginalSongFromSetCache(int setPosition) {
+        SetItemInfo setItemInfo = mainActivityInterface.getCurrentSet().getSetItemInfo(setPosition);
+        if (setItemInfo==null) {
+            return;
+        }
+        String targetKey = newKey;
+        if (targetKey==null || targetKey.isEmpty()) {
+            targetKey = startKey;
+        }
+        String oldSetKey = setItemInfo.songkey;
+        com.garethevans.church.opensongtablet.songprocessing.Song original =
+                new com.garethevans.church.opensongtablet.songprocessing.Song();
+        original.setFolder(setItemInfo.songfolder);
+        original.setFilename(setItemInfo.songfilename);
+        original = mainActivityInterface.getLoadSong().doLoadSong(original, false);
+        if (original==null || original.getLyrics()==null || original.getLyrics().isEmpty()) {
+            original = new com.garethevans.church.opensongtablet.songprocessing.Song();
+            original.setFolder(setItemInfo.songfolder);
+            original.setFilename(setItemInfo.songfilename);
+            original = mainActivityInterface.getLoadSong().doLoadSongFile(original, false);
+        }
+        if (original==null) {
+            return;
+        }
+        int semitones = com.garethevans.church.opensongtablet.setprocessing.SetTranspose.semitonesUp(
+                original.getKey(), targetKey);
+        int steps = com.garethevans.church.opensongtablet.setprocessing.SetTranspose.stepsFor(semitones);
+        String direction = com.garethevans.church.opensongtablet.setprocessing.SetTranspose.directionFor(semitones);
+        if (steps>0) {
+            mainActivityInterface.getTranspose().doTranspose(original, direction, steps, fromFormat, toFormat);
+        } else if (targetKey!=null && !targetKey.isEmpty()) {
+            original.setKey(targetKey);
+        }
+        mainActivityInterface.setSong(original);
+        mainActivityInterface.getSaveSong().updateSong(original, true);
+
+        setItemInfo.songkey = com.garethevans.church.opensongtablet.setprocessing.SetTranspose.setKeyAfterSavingOriginal(targetKey);
+
+        String oldCache = mainActivityInterface.getVariations().getKeyVariationFilename(
+                setItemInfo.songfolder, setItemInfo.songfilename, oldSetKey);
+        mainActivityInterface.getVariations().deleteKeyVariation(oldCache);
+        if (targetKey!=null && !targetKey.equals(oldSetKey)) {
+            String newCache = mainActivityInterface.getVariations().getKeyVariationFilename(
+                    setItemInfo.songfolder, setItemInfo.songfilename, targetKey);
+            mainActivityInterface.getVariations().deleteKeyVariation(newCache);
+        }
+    }
+
     private void doTranspose() {
         getValues();
         figureOutTransposeTimes();  // This sets the transpose times and direction
 
+        if (newKey==null || newKey.isEmpty()) {
+            newKey = keyAfterSlider(startKey);
+        }
         transposeSet = position>=0 && myView.transposeSetItem.getChecked() &&
                 myView.transposeSetItem.getVisibility()==View.VISIBLE;
         transposeVariation = myView.transposeVariation.getChecked();
@@ -423,13 +496,20 @@ public class TransposeBottomSheet extends BottomSheetCommon {
                     // Notify the set adapter (and the inline set)
                     mainActivityInterface.notifySetFragment("changed",position);
 
-                    if ((songFolder.equals("**Variation") || songFolder.equals(string_variation)) && (!setFolder.contains("**Variation") && !setFolder.contains(string_variation))) {
+                    if (com.garethevans.church.opensongtablet.setprocessing.SetTranspose.isSetCacheCopy(
+                            songFolder, mainActivityInterface.getSong().getFilename())
+                            && !transposeSet && !transposeVariation) {
+                        // The displayed song is the temporary set copy. Save the chosen key
+                        // into the original song, measured from that song's real key.
+                        transposeOriginalSongFromSetCache(position);
+                    } else if ((songFolder.equals("**Variation") || songFolder.equals(string_variation)) && (!setFolder.contains("**Variation") && !setFolder.contains(string_variation))) {
                         // This song is already a temp variation that is transposed
                         // We need to call the original file
                         mainActivityInterface.getSong().setFolder(setFolder);
                         mainActivityInterface.getLoadSong().doLoadSong(mainActivityInterface.getSong(), false);
                     }
-                    if ((setFolder!=null && !setFolder.contains("**Variation") && !setFolder.contains(string_variation)) && !transposeSet && !transposeVariation) {
+                    if ((setFolder!=null && !setFolder.contains("**Variation") && !setFolder.contains(string_variation)) && !transposeSet && !transposeVariation
+                            && (songFolder==null || !songFolder.contains("_cache"))) {
                         // If this is a normal song and want to actually transpose it normally, transpose and resave
                         mainActivityInterface.getSong().setFolder(setFolder);
                         mainActivityInterface.getTranspose().doTranspose(mainActivityInterface.getSong(),

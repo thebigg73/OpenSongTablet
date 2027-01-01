@@ -23,6 +23,7 @@ import com.garethevans.church.opensongtablet.interfaces.RetrofitInterface;
 import com.garethevans.church.opensongtablet.setprocessing.CurrentSet;
 import com.garethevans.church.opensongtablet.setprocessing.SetObject;
 import com.garethevans.church.opensongtablet.setprocessing.SetSlideGroupObject;
+import com.garethevans.church.opensongtablet.songprocessing.SectionHeadingAliases;
 import com.garethevans.church.opensongtablet.songprocessing.Song;
 import com.google.gson.Gson;
 import com.google.zxing.BarcodeFormat;
@@ -1337,16 +1338,16 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
                     song.setLyrics(song.getLyrics().replace("["+sectionHeading+"]\n","["+sectionHeading+"]\n"+instructionBefore+"\n"));
                 }
                 boolean numberedSectionCheck = true;
-                if (sectionHeading.startsWith(c.getString(R.string.chorus))) {
-                    sectionHeading = sectionHeading.replace(c.getString(R.string.chorus),"C");
-                } else if (sectionHeading.startsWith(c.getString(R.string.verse))) {
-                    sectionHeading = sectionHeading.replace(c.getString(R.string.verse),"V");
-                } else if (sectionHeading.startsWith(c.getString(R.string.bridge))) {
-                    sectionHeading = sectionHeading.replace(c.getString(R.string.bridge),"B");
-                } else if (sectionHeading.startsWith(c.getString(R.string.tag))) {
-                    sectionHeading = sectionHeading.replace(c.getString(R.string.tag),"T");
-                } else if (sectionHeading.startsWith(c.getString(R.string.prechorus))) {
-                    sectionHeading = sectionHeading.replace(c.getString(R.string.prechorus),"P");
+                if (SectionHeadingAliases.startsWithAny(sectionHeading, SectionHeadingAliases.prechorus(c))) {
+                    sectionHeading = replaceHeadingPrefix(sectionHeading, SectionHeadingAliases.prechorus(c), "P");
+                } else if (SectionHeadingAliases.startsWithAny(sectionHeading, SectionHeadingAliases.chorus(c))) {
+                    sectionHeading = replaceHeadingPrefix(sectionHeading, SectionHeadingAliases.chorus(c), "C");
+                } else if (SectionHeadingAliases.startsWithAny(sectionHeading, SectionHeadingAliases.verse(c))) {
+                    sectionHeading = replaceHeadingPrefix(sectionHeading, SectionHeadingAliases.verse(c), "V");
+                } else if (SectionHeadingAliases.startsWithAny(sectionHeading, SectionHeadingAliases.bridge(c))) {
+                    sectionHeading = replaceHeadingPrefix(sectionHeading, SectionHeadingAliases.bridge(c), "B");
+                } else if (SectionHeadingAliases.startsWithAny(sectionHeading, SectionHeadingAliases.tag(c))) {
+                    sectionHeading = replaceHeadingPrefix(sectionHeading, SectionHeadingAliases.tag(c), "T");
                 } else {
                     numberedSectionCheck = false;
                 }
@@ -3557,5 +3558,16 @@ public class OpenChordsAPI implements Callback<OpenChordsFolderObject> {
 
     public void receivedResponse() {
         removeCallbacks();
+    }
+
+    private String replaceHeadingPrefix(String heading, String[] aliases, String shortCode) {
+        String[] sorted = aliases.clone();
+        java.util.Arrays.sort(sorted, (a, b) -> Integer.compare(b.length(), a.length()));
+        for (String alias : sorted) {
+            if (alias != null && heading.regionMatches(true, 0, alias, 0, alias.length())) {
+                return shortCode + heading.substring(alias.length());
+            }
+        }
+        return heading;
     }
 }

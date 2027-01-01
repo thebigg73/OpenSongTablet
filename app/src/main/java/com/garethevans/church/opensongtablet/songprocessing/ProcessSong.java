@@ -317,7 +317,7 @@ public class ProcessSong {
         myNEWXML += "  <midi>" + parseToHTMLEntities(thisSong.getMidi()).trim() + "</midi>\n";
         myNEWXML += "  <midi_index>" + parseToHTMLEntities(thisSong.getMidiindex()).trim() + "</midi_index>\n";
         myNEWXML += "  <notes>" + parseToHTMLEntities(thisSong.getNotes()).trim() + "</notes>\n";
-        myNEWXML += "  <lyrics>" + parseToHTMLEntities(thisSong.getLyrics()).trim() + "</lyrics>\n";
+        myNEWXML += "  <lyrics>" + parseToHTMLEntities(ChordLyricSpacing.lyricsForSongFile(thisSong.getLyrics())) + "</lyrics>\n";
         myNEWXML += "  <pad_file>" + parseToHTMLEntities(thisSong.getPadfile()).trim() + "</pad_file>\n";
         myNEWXML += "  <custom_chords>" + parseToHTMLEntities(thisSong.getCustomchords()).trim() + "</custom_chords>\n";
         myNEWXML += "  <link_youtube>" + parseToHTMLEntities(thisSong.getLinkyoutube()).trim() + "</link_youtube>\n";
@@ -673,36 +673,17 @@ public class ProcessSong {
     }
 
     public String simplifySectionHeading(String line) {
-        if (line.startsWith("[Verse") || line.startsWith(c.getString(R.string.verse))) {
-            line = line.replace("[Verse ","[V");
-            line = line.replace("["+c.getString(R.string.verse)+" ","[V");
-            line = line.replace("[Verse","[V");
-            line = line.replace("["+c.getString(R.string.verse),"[V");
-
-        } else if (line.startsWith("[Chorus") || line.startsWith(c.getString(R.string.chorus))) {
-            line = line.replace("[Chorus ","[C");
-            line = line.replace("["+c.getString(R.string.chorus)+" ","[C");
-            line = line.replace("[Chorus","[C");
-            line = line.replace("["+c.getString(R.string.chorus),"[C");
-
-        } else if (line.startsWith("[Bridge") || line.startsWith(c.getString(R.string.bridge))) {
-            line = line.replace("[Bridge ","[B");
-            line = line.replace("["+c.getString(R.string.bridge)+" ","[B");
-            line = line.replace("[Bridge","[B");
-            line = line.replace("["+c.getString(R.string.bridge),"[B");
-
-        } else if (line.startsWith("[Pre-Chorus") || line.startsWith("[Prechorus")) {
-            line = line.replace("[Pre-Chorus ","[P");
-            line = line.replace("["+c.getString(R.string.prechorus)+" ","[P");
-            line = line.replace("[Pre-Chorus","[P");
-            line = line.replace("["+c.getString(R.string.prechorus),"[P");
-
-        } else if (line.startsWith("[Tag") || line.startsWith(c.getString(R.string.tag))) {
-            line = line.replace("[Tag ","[T");
-            line = line.replace("["+c.getString(R.string.tag)+" ","[T");
-            line = line.replace("[Tag","[T");
-            line = line.replace("["+c.getString(R.string.tag),"[T");
-
+        // Pre-chorus before chorus so "Pre-Chorus" is not treated as a chorus heading.
+        if (SectionHeadingAliases.startsWithAny(line, SectionHeadingAliases.prechorus(c))) {
+            line = SectionHeadingAliases.replaceHeadingAliases(line, "P", SectionHeadingAliases.prechorus(c));
+        } else if (SectionHeadingAliases.startsWithAny(line, SectionHeadingAliases.verse(c))) {
+            line = SectionHeadingAliases.replaceHeadingAliases(line, "V", SectionHeadingAliases.verse(c));
+        } else if (SectionHeadingAliases.startsWithAny(line, SectionHeadingAliases.chorus(c))) {
+            line = SectionHeadingAliases.replaceHeadingAliases(line, "C", SectionHeadingAliases.chorus(c));
+        } else if (SectionHeadingAliases.startsWithAny(line, SectionHeadingAliases.bridge(c))) {
+            line = SectionHeadingAliases.replaceHeadingAliases(line, "B", SectionHeadingAliases.bridge(c));
+        } else if (SectionHeadingAliases.startsWithAny(line, SectionHeadingAliases.tag(c))) {
+            line = SectionHeadingAliases.replaceHeadingAliases(line, "T", SectionHeadingAliases.tag(c));
         }
         return line;
     }
@@ -717,43 +698,7 @@ public class ProcessSong {
     }
 
     public String[] getChordPositions(String chord, String lyric) {
-        ArrayList<String> chordpositions = new ArrayList<>();
-
-        // IV - Set ready for the loop
-        boolean thischordcharempty;
-        boolean prevchordcharempty = false;
-        boolean prevlyriccharempty;
-        boolean prevlyricempty = true;
-
-        for (int x = 1; x < (chord.length()); x++) {
-            // IV - The first chord char is considered empty
-            thischordcharempty = chord.startsWith(" ", x);
-            prevlyriccharempty = lyric.startsWith(" ", x - 1);
-            prevlyricempty = prevlyricempty && prevlyriccharempty;
-
-            // Add the start position of a chord
-            if (!thischordcharempty && prevchordcharempty) {
-                // Remove the previous chord end position when in a run of chords over lyric spaces
-                if ((prevlyricempty && lyric.startsWith(" ", x))) {
-                    chordpositions.remove(chordpositions.size() - 1);
-                }
-                chordpositions.add(String.valueOf(x));
-                prevlyricempty = true;
-                // Add the end position of a chord if it ends over a lyric space
-            } else if (thischordcharempty && !prevchordcharempty && prevlyriccharempty) {
-                if (lyric.startsWith(";;")) {
-                    chordpositions.add(String.valueOf(x-2));
-                } else {
-                    chordpositions.add(String.valueOf(x));
-                }
-                prevlyricempty = true;
-            }
-
-            prevchordcharempty = thischordcharempty;
-        }
-        String[] chordpos = new String[chordpositions.size()];
-
-        return chordpositions.toArray(chordpos);
+        return ChordLyricSpacing.getChordPositions(chord, lyric);
     }
 
     public String[] getSections(String string, String[] pos_string) {
@@ -831,16 +776,6 @@ public class ProcessSong {
                 .replace("]]", "]");
 
         if (changeTagsToOpenSong) {
-            // To replace [<Verse>] with [V] and [<Verse> 1] with [V1]
-            String languageverseV = c.getResources().getString(R.string.verse);
-            String languageverse_lowercaseV = languageverseV.toLowerCase(locale);
-            String languageverse_uppercaseV = languageverseV.toUpperCase(locale);
-
-            // To replace [<Chorus>] with [C] and [<Chorus> 1] with [C1]
-            String languagechorusC = c.getResources().getString(R.string.chorus);
-            String languagechorus_lowercaseC = languagechorusC.toLowerCase(locale);
-            String languagechorus_uppercaseC = languagechorusC.toUpperCase(locale);
-
             myLyrics = myLyrics
                     .replace("Slide 1", "[V1]")
                     .replace("Slide 2", "[V2]")
@@ -855,42 +790,13 @@ public class ProcessSong {
                     .replace("[b", "[B")
                     .replace("[c", "[C")
                     .replace("[t", "[T")
-                    .replace("[p", "[P")
-                    // Replace [Verse] with [V] and [Verse 1] with [V1]
-                    .replace("[" + languageverse_lowercaseV, "[" + languageverseV)
-                    .replace("[" + languageverse_uppercaseV, "[" + languageverseV)
-                    .replace("[" + languageverseV + "]", "[V]")
-                    .replace("[" + languageverseV + " 1]", "[V1]")
-                    .replace("[" + languageverseV + " 2]", "[V2]")
-                    .replace("[" + languageverseV + " 3]", "[V3]")
-                    .replace("[" + languageverseV + " 4]", "[V4]")
-                    .replace("[" + languageverseV + " 5]", "[V5]")
-                    .replace("[" + languageverseV + " 6]", "[V6]")
-                    .replace("[" + languageverseV + " 7]", "[V7]")
-                    .replace("[" + languageverseV + " 8]", "[V8]")
-                    .replace("[" + languageverseV + " 9]", "[V9]")
-                    .replace("[" + languageverseV + "1]", "[V1]")
-                    .replace("[" + languageverseV + "2]", "[V2]")
-                    .replace("[" + languageverseV + "3]", "[V3]")
-                    .replace("[" + languageverseV + "4]", "[V4]")
-                    .replace("[" + languageverseV + "5]", "[V5]")
-                    .replace("[" + languageverseV + "6]", "[V6]")
-                    .replace("[" + languageverseV + "7]", "[V7]")
-                    .replace("[" + languageverseV + "8]", "[V8]")
-                    .replace("[" + languageverseV + "9]", "[V9]")
-                    // Replace [<Chorus>] with [C] and [<Chorus> 1] with [C1]
-                    .replace("[" + languagechorus_lowercaseC, "[" + languagechorusC)
-                    .replace("[" + languagechorus_uppercaseC, "[" + languagechorusC)
-                    .replace("[" + languagechorusC + "]", "[C]")
-                    .replace("[" + languagechorusC + " 1]", "[C1]")
-                    .replace("[" + languagechorusC + " 2]", "[C2]")
-                    .replace("[" + languagechorusC + " 3]", "[C3]")
-                    .replace("[" + languagechorusC + " 4]", "[C4]")
-                    .replace("[" + languagechorusC + " 5]", "[C5]")
-                    .replace("[" + languagechorusC + " 6]", "[C6]")
-                    .replace("[" + languagechorusC + " 7]", "[C7]")
-                    .replace("[" + languagechorusC + " 8]", "[C8]")
-                    .replace("[" + languagechorusC + " 9]", "[C9]");
+                    .replace("[p", "[P");
+            // Convert current, English and legacy German headings to short OpenSong tags
+            myLyrics = SectionHeadingAliases.convertBracketHeadings(myLyrics, "P", SectionHeadingAliases.prechorus(c));
+            myLyrics = SectionHeadingAliases.convertBracketHeadings(myLyrics, "V", SectionHeadingAliases.verse(c));
+            myLyrics = SectionHeadingAliases.convertBracketHeadings(myLyrics, "C", SectionHeadingAliases.chorus(c));
+            myLyrics = SectionHeadingAliases.convertBracketHeadings(myLyrics, "B", SectionHeadingAliases.bridge(c));
+            myLyrics = SectionHeadingAliases.convertBracketHeadings(myLyrics, "T", SectionHeadingAliases.tag(c));
         }
 
         myLyrics = myLyrics
@@ -907,6 +813,8 @@ public class ProcessSong {
                 .replace("\\xBB", "")
                 .replace("\\xFF", "");
 
+        myLyrics = ChordLyricSpacing.prepareLyricsForAlignment(myLyrics);
+        myLyrics = fixStartOfLines(myLyrics);
         song.setLyrics(myLyrics);
         return myLyrics;
     }
@@ -1042,13 +950,12 @@ public class ProcessSong {
             line = line.substring(line.indexOf(":") + 1);
         }
 
-        // Look for caps or English tags for non-English app users
-        line = replaceBadHeadings(line, "verse", "V");
-        line = replaceBadHeadings(line, "prechorus", "P");
-        line = replaceBadHeadings(line, "pre-chorus", "P");
-        line = replaceBadHeadings(line, "chorus", "C");
-        line = replaceBadHeadings(line, "tag", "T");
-        line = replaceBadHeadings(line, "bridge", "B");
+        // Look for caps, English and legacy localised tags for non-English app users
+        line = SectionHeadingAliases.replaceBadHeadingAliases(line, "P", SectionHeadingAliases.prechorus(c));
+        line = SectionHeadingAliases.replaceBadHeadingAliases(line, "V", SectionHeadingAliases.verse(c));
+        line = SectionHeadingAliases.replaceBadHeadingAliases(line, "C", SectionHeadingAliases.chorus(c));
+        line = SectionHeadingAliases.replaceBadHeadingAliases(line, "T", SectionHeadingAliases.tag(c));
+        line = SectionHeadingAliases.replaceBadHeadingAliases(line, "B", SectionHeadingAliases.bridge(c));
         line = replaceBadHeadings(line, "abc", "ABC");
 
         // IV - Test 1 char or 2 chars ending 0-9 or 3 chars ending 10
@@ -1426,10 +1333,9 @@ public class ProcessSong {
                                 if (!showChords) {
                                     // IV - Remove typical word splits, white space and beautify!
                                     str = fixLyricsOnlySpace(str);
-                                } else {
-                                    if (applyFixExcessSpaces) {
-                                        str = fixExcessSpaces(str);
-                                    }
+                                } else if (ChordLyricSpacing.shouldCollapseLyricSpaces(showChords, trimWordSpacing)
+                                        && applyFixExcessSpaces) {
+                                    str = fixExcessSpaces(str);
                                 }
                                 SpannableStringBuilder spannableString = getSpannableBracketString(str);
                                 if (boldText) {
@@ -1454,10 +1360,9 @@ public class ProcessSong {
                                 if (!showChords) {
                                     // IV - Remove typical word splits, white space and beautify!
                                     str = fixLyricsOnlySpace(str);
-                                } else {
-                                    if (applyFixExcessSpaces) {
-                                        str = fixExcessSpaces(str);
-                                    }
+                                } else if (ChordLyricSpacing.shouldCollapseLyricSpaces(showChords, trimWordSpacing)
+                                        && applyFixExcessSpaces) {
+                                    str = fixExcessSpaces(str);
                                 }
 
                                 SpannableStringBuilder spannableString = getSpannableBracketString(str);
@@ -1478,8 +1383,8 @@ public class ProcessSong {
                             }
                             break;
                         default:
-                            // Just set the text
-                            if (applyFixExcessSpaces) {
+                            // Just set the text. Chord groups keep alignment spaces.
+                            if (!showChords && applyFixExcessSpaces) {
                                 str = fixExcessSpaces(str);
                             }
                             SpannableStringBuilder spannableString = getSpannableBracketString(str);
@@ -2402,6 +2307,9 @@ public class ProcessSong {
         if (song.getLyrics()==null) {
             song.setLyrics("");
         }
+        // Repair chord markers and unicode spaces before the lines are classified.
+        // Display after an editor save uses this in-memory text and does not reload the file.
+        song.setLyrics(fixStartOfLines(ChordLyricSpacing.prepareLyricsForAlignment(song.getLyrics())));
         if (!song.getLyrics().trim().startsWith("[")) {
             song.setLyrics("[ ]\n"+song.getLyrics());
         }
@@ -3081,15 +2989,15 @@ public class ProcessSong {
     private int[] getBGColor(String line) {
         if (line.startsWith(";")) {
             return new int[]{mainActivityInterface.getMyThemeColors().getLyricsCommentColor(), 0};
-        } else if (beautifyHeading(line).contains(c.getString(R.string.verse))) {
+        } else if (SectionHeadingAliases.containsAny(beautifyHeading(line), SectionHeadingAliases.verse(c))) {
             return new int[]{mainActivityInterface.getMyThemeColors().getLyricsVerseColor(),0};
-        } else if (beautifyHeading(line).contains(c.getString(R.string.prechorus))) {
+        } else if (SectionHeadingAliases.containsAny(beautifyHeading(line), SectionHeadingAliases.prechorus(c))) {
             return new int[]{mainActivityInterface.getMyThemeColors().getLyricsPreChorusColor(),0};
-        } else if (beautifyHeading(line).contains(c.getString(R.string.chorus))) {
+        } else if (SectionHeadingAliases.containsAny(beautifyHeading(line), SectionHeadingAliases.chorus(c))) {
             return new int[]{mainActivityInterface.getMyThemeColors().getLyricsChorusColor(),1};
-        } else if (beautifyHeading(line).contains(c.getString(R.string.bridge))) {
+        } else if (SectionHeadingAliases.containsAny(beautifyHeading(line), SectionHeadingAliases.bridge(c))) {
             return new int[]{mainActivityInterface.getMyThemeColors().getLyricsBridgeColor(),0};
-        } else if (beautifyHeading(line).contains(c.getString(R.string.tag))) {
+        } else if (SectionHeadingAliases.containsAny(beautifyHeading(line), SectionHeadingAliases.tag(c))) {
             return new int[]{mainActivityInterface.getMyThemeColors().getLyricsTagColor(),0};
         } else if (beautifyHeading(line).contains(c.getString(R.string.custom))) {
             return new int[]{mainActivityInterface.getMyThemeColors().getLyricsCustomColor(),0};
@@ -3105,15 +3013,15 @@ public class ProcessSong {
     private int[] getPdfBGColor(String line) {
         if (line.startsWith(";")) {
             return new int[]{mainActivityInterface.getMyThemeColors().getPdfCommentColor(),0};
-        } else if (beautifyHeading(line).contains(c.getString(R.string.verse))) {
+        } else if (SectionHeadingAliases.containsAny(beautifyHeading(line), SectionHeadingAliases.verse(c))) {
             return new int[]{mainActivityInterface.getMyThemeColors().getPdfVerseColor(),0};
-        } else if (beautifyHeading(line).contains(c.getString(R.string.prechorus))) {
+        } else if (SectionHeadingAliases.containsAny(beautifyHeading(line), SectionHeadingAliases.prechorus(c))) {
             return new int[]{mainActivityInterface.getMyThemeColors().getPdfPreChorusColor(),0};
-        } else if (beautifyHeading(line).contains(c.getString(R.string.chorus))) {
+        } else if (SectionHeadingAliases.containsAny(beautifyHeading(line), SectionHeadingAliases.chorus(c))) {
             return new int[]{mainActivityInterface.getMyThemeColors().getPdfChorusColor(),1};
-        } else if (beautifyHeading(line).contains(c.getString(R.string.bridge))) {
+        } else if (SectionHeadingAliases.containsAny(beautifyHeading(line), SectionHeadingAliases.bridge(c))) {
             return new int[]{mainActivityInterface.getMyThemeColors().getPdfBridgeColor(),0};
-        } else if (beautifyHeading(line).contains(c.getString(R.string.tag))) {
+        } else if (SectionHeadingAliases.containsAny(beautifyHeading(line), SectionHeadingAliases.tag(c))) {
             return new int[]{mainActivityInterface.getMyThemeColors().getPdfTagColor(),0};
         } else if (beautifyHeading(line).contains(c.getString(R.string.custom))) {
             return new int[]{mainActivityInterface.getMyThemeColors().getPdfCustomColor(),0};

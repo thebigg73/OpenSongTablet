@@ -724,6 +724,7 @@
     <string name="lyrics_monospace_font">Γραμματοσειρά Monospace</string>
     <string name="main_song_display">Κύρια προβολή τραγουδιού</string>
     <string name="mainfoldername">ΚΕΝΤΡΙΚΟ</string>
+    <string name="edit_song_tab_main">ΚΕΝΤΡΙΚΟ</string>
     <string name="mandolin">Μαντολίνο</string>
     <string name="manual">Εγχειρίδιο</string>
     <string name="margins">Περιθώρια</string>
@@ -1024,6 +1025,7 @@
     <string name="presentation">Παρουσίαση</string>
     <string name="presentation_mode_info">Ελέγξτε την οθόνη σε έναν προβολέα</string>
     <string name="presentation_order">Σειρά παρουσίασης</string>
+    <string name="presentation_order_short">Σειρά παρουσίασης</string>
     <string name="presentation_order_info">Η σειρά παρουσίασης του τραγουδιού φαίνεται παρακάτω. Μπορείτε να σύρετε στοιχεία για να αναδιατάξετε τη σειρά και να σύρετε για κατάργηση.</string>
     <string name="presentation_order_use">Εάν υπάρχει σειρά παρουσίασης για το τραγούδι, χρησιμοποιήστε το για να δημιουργήσετε την οθόνη</string>
     <string name="presenter">Δωρητής</string>
@@ -1430,6 +1432,7 @@
     <string name="tab">Αυτί</string>
     <string name="tabs_scale">Κλιμάκωση κειμένου καρτέλας (κιθάρα, ντραμς κ.λπ.)</string>
     <string name="tag">Tag</string>
+    <string name="edit_song_tab_tags">Tag</string>
     <string name="tag_add_remove">Τα επισημασμένα τραγούδια περιέχουν την επιλεγμένη ετικέτα. Κάντε κλικ σε οποιοδήποτε τραγούδι για να προσθέσετε/αφαιρέσετε την επιλεγμένη ετικέτα.</string>
     <string name="tag_background">Tag background</string>
     <string name="tag_new">Κάντε κλικ εδώ για να δημιουργήσετε μια νέα ετικέτα που μπορείτε να προσθέσετε στα τραγούδια</string>
